@@ -1,0 +1,18 @@
+{
+  "loader": "fusion:model",
+  "type": "connecting",
+  "connections": [
+    {
+      "type": "match_block",
+      "ignore_missing": true,
+      "blocks": [
+        "new_horizoncore:blast_glass"
+      ]
+    }
+  ],
+  "parent": "minecraft:block/cube_all",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "all": "new_horizoncore:block/blast_glass_ctm"
+  }
+}

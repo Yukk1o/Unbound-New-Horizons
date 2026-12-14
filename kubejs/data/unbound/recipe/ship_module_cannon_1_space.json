@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "unbound:polished_lens"
+    },
+    "N": {
+      "item": "unbound:nozzle"
+    },
+    "K": {
+      "item": "unbound:wire_coil"
+    },
+    "B": {
+      "item": "unbound:battery"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "LNL",
+    "KBK",
+    "MCM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_cannon_1"
+  }
+}

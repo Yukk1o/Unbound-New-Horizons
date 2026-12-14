@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": ["new_horizoncore:moon_impact_basin"],
+  "features": ["kubejs:basin_bilevine"],
+  "step": "vegetal_decoration"
+}

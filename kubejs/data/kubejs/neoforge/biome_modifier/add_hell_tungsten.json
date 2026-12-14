@@ -1,0 +1,20 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "unbound:forge_sea",
+    "unbound:forge_isles",
+    "unbound:depths_open",
+    "unbound:depths_rock",
+    "unbound:depths_obsidian",
+    "unbound:depths_magma",
+    "unbound:depths_bone",
+    "unbound:depths_slag",
+    "unbound:depths_soul",
+    "unbound:depths_fungus",
+    "unbound:depths_weep",
+    "unbound:depths_geode",
+    "unbound:depths_cold_geode"
+  ],
+  "features": "kubejs:hell_tungsten",
+  "step": "underground_ores"
+}

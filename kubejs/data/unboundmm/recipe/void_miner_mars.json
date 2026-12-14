@@ -1,0 +1,12 @@
+{
+  "type": "mmcr:machine_recipe",
+  "recipe_pool": "unboundmm:void_miner",
+  "tick_time": 600,
+  "requirements": [
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:raw_ilmenite", "count": 3 }, "chance": 0.50 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:sulfur", "count": 4 }, "chance": 0.55 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "minecraft:raw_gold", "count": 2 }, "chance": 0.30 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:void_pebble", "count": 2 }, "chance": 0.30 },
+    { "type": "neoforge:energy", "io": "input", "fe_per_tick": 180 }
+  ]
+}

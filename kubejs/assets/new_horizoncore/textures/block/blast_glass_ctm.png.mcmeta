@@ -1,0 +1,15 @@
+{
+  "fusion": {
+    "type": "connecting",
+    "layout": "simple",
+    "connections": [
+      {
+        "type": "match_block",
+        "ignore_missing": true,
+        "blocks": [
+          "new_horizoncore:blast_glass"
+        ]
+      }
+    ]
+  }
+}

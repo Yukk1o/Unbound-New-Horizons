@@ -1,0 +1,22 @@
+{
+  "type": "unbound:assembling",
+  "inputs": {
+    "item": [
+      { "content": { "ingredient": { "item": "kubejs:modern_machine_casing" }, "count": 1 } },
+      { "content": { "ingredient": { "item": "kubejs:basic_electric_pump" }, "count": 1 } },
+      { "content": { "ingredient": { "item": "unbound:wiring" }, "count": 2 } },
+      { "content": { "ingredient": { "item": "kubejs:basic_conveyor_belt" }, "count": 2 } },
+      { "content": { "ingredient": { "item": "kubejs:mechanical_arm" }, "count": 1 } },
+      { "content": { "ingredient": { "item": "ltxi:t1_circuit" }, "count": 1 } }
+    ],
+    "fluid": [
+      { "content": { "ingredient": { "fluid": "minecraft:water" }, "amount": 200 } }
+    ]
+  },
+  "outputs": {
+    "item": [
+      { "content": { "ingredient": { "item": "unbound:basic_assembler" }, "count": 1 } }
+    ]
+  },
+  "duration": 200
+}

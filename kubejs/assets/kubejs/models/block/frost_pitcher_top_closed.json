@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "kubejs:block/frost_pitcher_top_closed"
+  },
+  "render_type": "minecraft:cutout"
+}

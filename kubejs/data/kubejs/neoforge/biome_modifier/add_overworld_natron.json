@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#kubejs:natron_biomes",
+  "features": "kubejs:overworld_natron",
+  "step": "underground_ores"
+}

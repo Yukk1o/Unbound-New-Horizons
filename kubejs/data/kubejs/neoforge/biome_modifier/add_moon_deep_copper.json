@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#kubejs:moon_biomes",
+  "features": "kubejs:moon_deep_copper",
+  "step": "underground_ores"
+}

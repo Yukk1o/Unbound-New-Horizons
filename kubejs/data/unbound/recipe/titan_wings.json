@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "P": {
+      "item": "unbound:polymer_sheet"
+    },
+    "W": {
+      "item": "unbound:wiring"
+    }
+  },
+  "pattern": [
+    "TWT",
+    "PTP",
+    "P P"
+  ],
+  "result": {
+    "id": "unbound:titan_wings"
+  }
+}

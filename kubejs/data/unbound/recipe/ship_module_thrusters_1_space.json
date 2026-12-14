@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": {
+      "item": "unbound:nozzle"
+    },
+    "V": {
+      "item": "unbound:valve"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "M M",
+    "NVN",
+    "M M"
+  ],
+  "result": {
+    "id": "unbound:ship_module_thrusters_1"
+  }
+}

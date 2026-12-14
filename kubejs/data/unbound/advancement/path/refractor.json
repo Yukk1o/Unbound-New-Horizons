@@ -1,0 +1,34 @@
+{
+  "parent": "unbound:path/optics",
+  "display": {
+    "icon": {
+      "id": "unbound:reflector_telescope"
+    },
+    "title": {
+      "translate": "advancements.unbound.path.refractor.title"
+    },
+    "description": {
+      "translate": "advancements.unbound.path.refractor.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "unbound:reflector_telescope"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

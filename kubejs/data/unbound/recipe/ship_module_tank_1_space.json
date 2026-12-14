@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "unbound:fuel_tank"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MTM",
+    "M M",
+    "MTM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_tank_1"
+  }
+}

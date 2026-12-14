@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unbound:block/advanced_assembler"
+    },
+    "facing=south": {
+      "model": "unbound:block/advanced_assembler"
+    },
+    "facing=east": {
+      "model": "unbound:block/advanced_assembler"
+    },
+    "facing=west": {
+      "model": "unbound:block/advanced_assembler"
+    }
+  }
+}

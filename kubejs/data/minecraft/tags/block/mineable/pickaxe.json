@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "kubejs:htr_casing",
+    "kubejs:htr_core",
+    "kubejs:htr_vent",
+    "kubejs:freezer_casing",
+    "kubejs:tetrafluoroethylene_block"
+  ]
+}

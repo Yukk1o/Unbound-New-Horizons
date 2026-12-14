@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unbound:block/advanced_rotary_condenser"
+    },
+    "facing=south": {
+      "model": "unbound:block/advanced_rotary_condenser"
+    },
+    "facing=east": {
+      "model": "unbound:block/advanced_rotary_condenser"
+    },
+    "facing=west": {
+      "model": "unbound:block/advanced_rotary_condenser"
+    }
+  }
+}

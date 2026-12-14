@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_bars"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "ITI",
+    "ITI",
+    "ITI"
+  ],
+  "result": {
+    "id": "unbound:radio_mast",
+    "count": 3
+  }
+}

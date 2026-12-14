@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "L": {
+      "item": "unbound:polished_lens"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "W": {
+      "item": "unbound:wiring"
+    },
+    "B": {
+      "item": "unbound:battery"
+    },
+    "G": {
+      "item": "unbound:gear_grip"
+    }
+  },
+  "pattern": [
+    "TLC",
+    "WBT",
+    "G  "
+  ],
+  "result": {
+    "id": "unbound:multitool_mk1"
+  }
+}

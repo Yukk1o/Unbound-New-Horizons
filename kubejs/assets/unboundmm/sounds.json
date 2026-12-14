@@ -1,0 +1,12 @@
+{
+  "htr_furnace": {
+    "subtitle": "unboundmm.subtitle.htr_furnace",
+    "sounds": [
+      {
+        "name": "unboundmm:htr_furnace",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

@@ -13,9 +13,13 @@ shaderpacks/*.zip
 mods/
 config/
 defaultconfigs/
-kubejs/
 natives/
 versions/
+
+# kubejs/ 已作为本项目自研脚本与资源主动入库（见根目录 kubejs/）
+# 仅忽略其运行时产物
+kubejs/logs/
+kubejs/exported/
 
 # 系统 / 编辑器
 .DS_Store

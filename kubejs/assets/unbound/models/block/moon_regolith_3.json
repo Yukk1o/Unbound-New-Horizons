@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "unbound:block/moon_regolith_3_top",
+    "bottom": "unbound:block/moon_regolith",
+    "side": "unbound:block/moon_regolith"
+  }
+}

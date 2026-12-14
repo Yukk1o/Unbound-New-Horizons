@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "size": 12,
+    "discard_chance_on_air_exposure": 0.0,
+    "targets": [
+      {
+        "state": {
+          "Name": "minecraft:coal_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:moon_rock"
+        }
+      },
+      {
+        "state": {
+          "Name": "minecraft:coal_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:moonstone"
+        }
+      }
+    ]
+  }
+}

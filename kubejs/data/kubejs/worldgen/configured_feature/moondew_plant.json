@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": {
+      "feature": "kubejs:moondew_stage3",
+      "placement": []
+    },
+    "features": [
+      {
+        "chance": 0.1,
+        "feature": {
+          "feature": "kubejs:moondew_stage0",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.18,
+        "feature": {
+          "feature": "kubejs:moondew_stage1",
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.28,
+        "feature": {
+          "feature": "kubejs:moondew_stage2",
+          "placement": []
+        }
+      }
+    ]
+  }
+}

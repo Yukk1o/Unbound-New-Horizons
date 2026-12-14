@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "unbound:polished_lens"
+    },
+    "K": {
+      "item": "unbound:wire_coil"
+    },
+    "B": {
+      "item": "unbound:battery"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    " L ",
+    "MKM",
+    "MBM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_beam_1"
+  }
+}

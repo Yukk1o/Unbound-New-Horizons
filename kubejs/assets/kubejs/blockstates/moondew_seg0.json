@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "kubejs:block/moondew_seg0_a0"
+    },
+    "age=1": {
+      "model": "kubejs:block/moondew_seg0_a1"
+    },
+    "age=2": {
+      "model": "kubejs:block/moondew_seg0_a2"
+    },
+    "age=3": {
+      "model": "kubejs:block/moondew_seg0_a3"
+    }
+  }
+}

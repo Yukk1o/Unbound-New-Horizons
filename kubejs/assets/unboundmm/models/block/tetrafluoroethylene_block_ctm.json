@@ -1,0 +1,19 @@
+{
+  "loader": "fusion:model",
+  "type": "connecting",
+  "connections": [
+    {
+      "type": "match_block",
+      "ignore_missing": true,
+      "blocks": [
+        "kubejs:tetrafluoroethylene_block",
+        "new_horizoncore:chemical_reactor",
+        "mmcr:machine_controller"
+      ]
+    }
+  ],
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "unboundmm:block/tetrafluoroethylene_block_ctm"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "discard_chance_on_air_exposure": 0.0,
+    "size": 7,
+    "targets": [
+      {
+        "state": {
+          "Name": "abyssia:tellurium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:mercury_rock"
+        }
+      },
+      {
+        "state": {
+          "Name": "abyssia:tellurium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:mercury_regolith"
+        }
+      },
+      {
+        "state": {
+          "Name": "abyssia:tellurium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:scorched_crust"
+        }
+      }
+    ]
+  }
+}

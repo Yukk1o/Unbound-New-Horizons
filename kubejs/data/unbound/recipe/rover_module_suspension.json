@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "S": {
+      "item": "minecraft:slime_ball"
+    },
+    "P": {
+      "item": "unbound:hull_plate"
+    }
+  },
+  "pattern": [
+    "T T",
+    "SPS",
+    "T T"
+  ],
+  "result": {
+    "id": "unbound:rover_module_suspension"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "values": {
+    "immersiveengineering:coal_coke": {
+      "burn_time": 2000
+    },
+    "kubejs:dense_coking_coal": {
+      "burn_time": 3000
+    }
+  }
+}

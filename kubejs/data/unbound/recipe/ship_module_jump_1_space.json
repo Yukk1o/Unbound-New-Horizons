@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "X": {
+      "item": "unbound:navigation_crystal"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "S": {
+      "item": "unbound:stardust"
+    }
+  },
+  "pattern": [
+    "MSM",
+    "SXS",
+    "MSM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_jump_1"
+  }
+}

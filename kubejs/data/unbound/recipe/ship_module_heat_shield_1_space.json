@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "unbound:heat_tile"
+    },
+    "H": {
+      "item": "unbound:heat_shield"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "THT",
+    "MMM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_heat_shield_1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "mmcr:machine_recipe",
+  "recipe_pool": "unboundmm:void_miner",
+  "tick_time": 600,
+  "requirements": [
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "spaceploitation:raw_tantalum", "count": 2 }, "chance": 0.40 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "spaceploitation:tantalum_nugget", "count": 4 }, "chance": 0.50 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "spaceploitation:tantalum_ingot", "count": 1 }, "chance": 0.15 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:void_pebble", "count": 2 }, "chance": 0.30 },
+    { "type": "neoforge:energy", "io": "input", "fe_per_tick": 180 }
+  ]
+}

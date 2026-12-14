@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "unbound:wire_coil"
+    },
+    "L": {
+      "item": "unbound:polished_lens"
+    },
+    "B": {
+      "item": "unbound:battery"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "KLK",
+    "MBM",
+    "KCK"
+  ],
+  "result": {
+    "id": "unbound:ship_module_shield_1"
+  }
+}

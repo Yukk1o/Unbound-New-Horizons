@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": {
+      "item": "unbound:impact_glass"
+    },
+    "N": {
+      "item": "unbound:navigation_crystal"
+    },
+    "A": {
+      "item": "unbound:avionics"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "P": {
+      "item": "unbound:hull_plate"
+    }
+  },
+  "pattern": [
+    " G ",
+    "ANA",
+    "TPT"
+  ],
+  "result": {
+    "id": "unbound:landing_beacon"
+  }
+}

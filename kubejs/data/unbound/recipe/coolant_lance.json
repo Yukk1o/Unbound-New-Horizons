@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "V": {
+      "item": "unbound:valve"
+    },
+    "P": {
+      "item": "unbound:fuel_pipe"
+    }
+  },
+  "pattern": [
+    "T",
+    "V",
+    "P"
+  ],
+  "result": {
+    "id": "unbound:coolant_lance"
+  }
+}

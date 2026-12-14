@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "unbound:block/drone_dock_fluid_out_port"
+    }
+  }
+}

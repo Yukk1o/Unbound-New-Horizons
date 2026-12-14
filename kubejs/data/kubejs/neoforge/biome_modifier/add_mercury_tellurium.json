@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "unbound:mercury_plains",
+    "unbound:mercury_hollows",
+    "unbound:mercury_scorched_plains"
+  ],
+  "features": "kubejs:mercury_tellurium",
+  "step": "underground_ores"
+}

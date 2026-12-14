@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "unbound:compressor"
+    },
+    "G": {
+      "item": "unbound:copper_gear"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MKM",
+    "GFG",
+    "MCM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_processor_1"
+  }
+}

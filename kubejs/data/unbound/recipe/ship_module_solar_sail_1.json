@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "unbound:copper_sheet"
+    },
+    "L": {
+      "item": "unbound:pallasite_lens"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "K": {
+      "item": "unbound:wire_coil"
+    }
+  },
+  "pattern": [
+    "SSS",
+    "SLS",
+    "TKT"
+  ],
+  "result": {
+    "id": "unbound:ship_module_solar_sail_1"
+  }
+}

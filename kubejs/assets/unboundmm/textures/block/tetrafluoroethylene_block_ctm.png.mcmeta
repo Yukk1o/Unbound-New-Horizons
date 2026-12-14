@@ -1,0 +1,17 @@
+{
+  "fusion": {
+    "type": "connecting",
+    "layout": "simple",
+    "connections": [
+      {
+        "type": "match_block",
+        "ignore_missing": true,
+        "blocks": [
+          "kubejs:tetrafluoroethylene_block",
+          "unboundmm:chem_reactor_controller",
+          "mmcr:machine_controller"
+        ]
+      }
+    ]
+  }
+}

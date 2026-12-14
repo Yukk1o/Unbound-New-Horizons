@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "L": {
+      "item": "unbound:armor_lining"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "B": {
+      "item": "minecraft:bricks"
+    }
+  },
+  "pattern": [
+    "GLG",
+    "TAT",
+    "BBB"
+  ],
+  "result": {
+    "id": "unbound:module_bench"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "unbound:selenite_shard"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    " S ",
+    "STS",
+    " S "
+  ],
+  "result": {
+    "id": "unbound:selenite_focus"
+  }
+}

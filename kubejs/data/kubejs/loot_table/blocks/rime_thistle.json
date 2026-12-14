@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "kubejs:blocks/rime_thistle",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kubejs:rime_thistle"
+        }
+      ]
+    }
+  ]
+}

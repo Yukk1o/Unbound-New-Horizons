@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "unbound:moon_rock",
+    "unbound:moonstone",
+    "unbound:moon_regolith",
+    "unbound:mare_basalt",
+    "unbound:impact_glass",
+    "unbound:orange_glass_soil",
+    "new_horizoncore:impact_rock",
+    "new_horizoncore:sediment_rock",
+    "kubejs:frost_regolith",
+    "kubejs:water_ice",
+    "kubejs:mid_water_ice",
+    "kubejs:deep_water_ice"
+  ]
+}

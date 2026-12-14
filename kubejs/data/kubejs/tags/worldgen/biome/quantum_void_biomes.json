@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "kubejs:quantum_plains",
+    "kubejs:quantum_sunflower_plains",
+    "kubejs:quantum_snowy_plains",
+    "kubejs:quantum_forest",
+    "kubejs:quantum_birch_forest",
+    "kubejs:quantum_dark_forest",
+    "kubejs:quantum_taiga",
+    "kubejs:quantum_snowy_taiga",
+    "kubejs:quantum_desert",
+    "kubejs:quantum_savanna",
+    "kubejs:quantum_jungle",
+    "kubejs:quantum_swamp",
+    "kubejs:quantum_badlands",
+    "kubejs:quantum_windswept_hills",
+    "kubejs:quantum_meadow",
+    "kubejs:quantum_cherry_grove"
+  ]
+}

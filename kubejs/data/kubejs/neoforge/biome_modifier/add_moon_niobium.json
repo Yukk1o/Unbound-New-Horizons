@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "unbound:moon_cold_trap"
+  ],
+  "features": "kubejs:moon_niobium",
+  "step": "underground_ores"
+}

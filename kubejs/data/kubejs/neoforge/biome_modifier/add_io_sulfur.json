@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "unbound:io_loki",
+    "unbound:io_patera",
+    "unbound:io_plains"
+  ],
+  "features": "kubejs:io_sulfur",
+  "step": "underground_ores"
+}

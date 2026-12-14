@@ -1,0 +1,78 @@
+{
+    "has_precipitation": false,
+    "temperature": 0.5,
+    "downfall": 0.0,
+    "effects": {
+        "fog_color": 657938,
+        "water_color": 4159204,
+        "water_fog_color": 329011,
+        "sky_color": 0,
+        "ambient_sound": {
+            "sound_id": "unbound:ambience.moon.crater.loop"
+        },
+        "mood_sound": {
+            "tick_delay": 6000,
+            "block_search_extent": 8,
+            "offset": 2.0,
+            "sound": {
+                "sound_id": "unbound:ambience.moon.crater.mood"
+            }
+        },
+        "additions_sound": {
+            "sound": {
+                "sound_id": "unbound:ambience.moon.crater.additions"
+            },
+            "tick_chance": 0.003
+        }
+    },
+    "carvers": {},
+    "features": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+            "unbound:ore_ilmenite_ore",
+            "unbound:ore_selenite_ore",
+            "unbound:moonstone_spike"
+        ],
+        [],
+        [],
+        [],
+        []
+    ],
+    "spawners": {
+        "creature": [
+            {
+                "type": "unbound:dust_kite",
+                "weight": 5,
+                "minCount": 1,
+                "maxCount": 2
+            },
+            {
+                "type": "unbound:moon_hopper",
+                "weight": 12,
+                "minCount": 2,
+                "maxCount": 4
+            },
+            {
+                "type": "unbound:regolith_delver",
+                "weight": 6,
+                "minCount": 1,
+                "maxCount": 2
+            }
+        ],
+        "monster": [
+            {
+                "type": "unbound:selenite_stalker",
+                "weight": 10,
+                "minCount": 1,
+                "maxCount": 2
+            }
+        ]
+    },
+    "spawn_costs": {},
+    "creature_spawn_probability": 0.0
+}

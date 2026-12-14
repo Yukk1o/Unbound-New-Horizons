@@ -1,0 +1,202 @@
+{
+  "type": "unbound:moon",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "new_horizoncore:radial_rings",
+      "period": 12000,
+      "calm_end": 4000,
+      "ice_end": 8000,
+      "rise_at": 11999,
+      "seed": 20261208,
+      "ice_biome": "unbound:moon_cold_trap",
+      "ring_biome": "new_horizoncore:moon_impact_basin",
+      "base": {
+        "type": "minecraft:multi_noise",
+        "biomes": [
+          {
+            "biome": "unbound:moon_cold_trap",
+            "parameters": {
+              "temperature": [
+                -2.0,
+                -0.35
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                0.45
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          },
+          {
+            "biome": "unbound:moon_swirl",
+            "parameters": {
+              "temperature": [
+                0.62,
+                2.0
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                0.45
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          },
+          {
+            "biome": "unbound:moon_rays",
+            "parameters": {
+              "temperature": [
+                0.3,
+                0.62
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                0.45
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          },
+          {
+            "biome": "unbound:moon_highlands",
+            "parameters": {
+              "temperature": [
+                -0.12,
+                0.3
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                0.45
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          },
+          {
+            "biome": "unbound:moon_maria",
+            "parameters": {
+              "temperature": [
+                -0.35,
+                -0.12
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                0.45
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          },
+          {
+            "biome": "unbound:moon_crater",
+            "parameters": {
+              "temperature": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "continentalness": [
+                -2,
+                2
+              ],
+              "erosion": [
+                0.45,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ],
+              "offset": 0.0
+            }
+          }
+        ]
+      }
+    },
+    "settings": "unbound:moon"
+  }
+}

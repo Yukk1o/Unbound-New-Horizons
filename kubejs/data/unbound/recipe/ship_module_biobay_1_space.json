@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    },
+    "A": {
+      "item": "unbound:air_filter"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MGM",
+    "HAH",
+    "MCM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_biobay_1"
+  }
+}

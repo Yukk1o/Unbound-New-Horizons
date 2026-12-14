@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:spline",
+  "spline": {
+    "coordinate": {
+      "type": "minecraft:max",
+      "argument1": {
+        "type": "minecraft:clamp",
+        "min": 0.0,
+        "max": 200000.0,
+        "input": {
+          "type": "minecraft:abs",
+          "argument": {
+            "type": "lithostitched:axis",
+            "axis": "x"
+          }
+        }
+      },
+      "argument2": {
+        "type": "minecraft:clamp",
+        "min": 0.0,
+        "max": 200000.0,
+        "input": {
+          "type": "minecraft:abs",
+          "argument": {
+            "type": "lithostitched:axis",
+            "axis": "z"
+          }
+        }
+      }
+    },
+    "points": [
+      {
+        "location": 0.0,
+        "value": 0.0,
+        "derivative": 0.0
+      },
+      {
+        "location": 24000.0,
+        "value": 0.0,
+        "derivative": 0.0
+      },
+      {
+        "location": 44000.0,
+        "value": -0.85,
+        "derivative": 0.0
+      },
+      {
+        "location": 100000.0,
+        "value": -0.95,
+        "derivative": 0.0
+      }
+    ]
+  }
+}

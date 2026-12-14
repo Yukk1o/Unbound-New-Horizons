@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "item": "unbound:hull_plate"
+    },
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_bars"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "TIT"
+  ],
+  "result": {
+    "id": "unbound:radio_dish",
+    "count": 16
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "unbound:hull_plate"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MPM",
+    "PMP",
+    "MPM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_armor_1"
+  }
+}

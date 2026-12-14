@@ -1,0 +1,25 @@
+{
+  "fusion": {
+    "type": "connecting",
+    "layout": "simple",
+    "connections": [
+      {
+        "type": "match_block",
+        "ignore_missing": true,
+        "blocks": [
+          "kubejs:coil_mk1",
+          "kubejs:coil_mk1_lit",
+          "kubejs:coil_mk2",
+          "kubejs:coil_mk2_lit",
+          "kubejs:coil_mk3",
+          "kubejs:coil_mk3_lit",
+          "kubejs:coil_mk4",
+          "kubejs:coil_mk4_lit",
+          "kubejs:coil_mk5",
+          "kubejs:coil_mk5_lit"
+        ]
+      }
+    ],
+    "emissive": true
+  }
+}

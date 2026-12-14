@@ -1,0 +1,10 @@
+{
+  "targets": [
+    "kubejs:htr_vent"
+  ],
+  "priority": 100,
+  "ignore_missing_targets": true,
+  "default_model_overrides": [
+    "unboundmm:item/htr_vent_icon"
+  ]
+}

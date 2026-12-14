@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "unbound:hull_plate"
+    },
+    "V": {
+      "item": "unbound:valve"
+    },
+    "J": {
+      "item": "unbound:drifter_tally"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MPM",
+    "VJV",
+    "MCM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_torpedo_1"
+  }
+}

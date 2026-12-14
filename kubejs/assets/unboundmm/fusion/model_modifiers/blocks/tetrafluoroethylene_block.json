@@ -1,0 +1,9 @@
+{
+  "targets": [
+    "kubejs:tetrafluoroethylene_block"
+  ],
+  "ignore_missing_targets": true,
+  "default_model_overrides": [
+    "unboundmm:block/tetrafluoroethylene_block_ctm"
+  ]
+}

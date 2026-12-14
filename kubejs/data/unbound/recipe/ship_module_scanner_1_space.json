@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "unbound:polished_lens"
+    },
+    "A": {
+      "item": "unbound:avionics"
+    },
+    "C": {
+      "item": "unbound:circuit_board"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    " L ",
+    "MAM",
+    "MCM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_scanner_1"
+  }
+}

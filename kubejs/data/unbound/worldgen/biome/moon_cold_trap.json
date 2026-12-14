@@ -1,0 +1,85 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 657938,
+    "water_color": 4159204,
+    "water_fog_color": 329011,
+    "sky_color": 0,
+    "ambient_sound": {
+      "sound_id": "unbound:ambience.moon.highlands.loop"
+    },
+    "mood_sound": {
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2,
+      "sound": {
+        "sound_id": "unbound:ambience.moon.highlands.mood"
+      }
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "unbound:ambience.moon.highlands.additions"
+      },
+      "tick_chance": 0.003
+    }
+  },
+  "carvers": {
+    "air": [
+      "kubejs:coldtrap_tunnels"
+    ],
+    "liquid": []
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "unbound:ore_ilmenite_ore",
+      "unbound:ore_selenite_ore",
+      "kubejs:moon_niobium_ore"
+    ],
+    [],
+    [],
+    [
+      "kubejs:frost_moss_on_ice",
+      "kubejs:frost_moss_on_frost_regolith",
+      "kubejs:rime_thistle_mid",
+      "kubejs:rime_thistle_deep",
+      "kubejs:frost_pitcher_deep",
+      "kubejs:moondew_deep",
+      "kubejs:cave_ice_floor",
+      "kubejs:moondew_cave_plant"
+    ],
+    []
+  ],
+  "spawners": {
+    "creature": [
+      {
+        "type": "unbound:dust_kite",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "unbound:moon_hopper",
+        "weight": 12,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "unbound:regolith_delver",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "monster": []
+  },
+  "spawn_costs": {},
+  "creature_spawn_probability": 0
+}

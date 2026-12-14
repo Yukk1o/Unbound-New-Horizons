@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "unbound:compressor"
+    },
+    "T": {
+      "item": "unbound:fuel_tank"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "M M",
+    "MKM",
+    " T "
+  ],
+  "result": {
+    "id": "unbound:ship_module_scoop_1"
+  }
+}

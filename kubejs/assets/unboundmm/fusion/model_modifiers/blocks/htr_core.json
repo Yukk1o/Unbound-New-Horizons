@@ -1,0 +1,9 @@
+{
+  "targets": [
+    "kubejs:htr_core"
+  ],
+  "ignore_missing_targets": true,
+  "default_model_overrides": [
+    "unboundmm:block/htr_core_ctm"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "mmcr:machine_recipe",
+  "recipe_pool": "unboundmm:void_miner",
+  "tick_time": 600,
+  "requirements": [
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:tetrataenite_ingot", "count": 1 }, "chance": 0.20 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:osmiridium_ingot", "count": 1 }, "chance": 0.15 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:void_shard", "count": 1 }, "chance": 0.20 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "unbound:void_pebble", "count": 3 }, "chance": 0.40 },
+    { "type": "neoforge:energy", "io": "input", "fe_per_tick": 180 }
+  ]
+}

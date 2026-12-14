@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "unbound:block/industrial_tnt_top",
+    "bottom": "unbound:block/industrial_tnt_bottom",
+    "side": "unbound:block/industrial_tnt_side"
+  }
+}

@@ -1,0 +1,75 @@
+// ============================================================
+// Unbound 整合包 · 矿辞统一（NeoForge 标准 c: 标签）
+// 生成：WorkBuddy · 2026-11-22
+// 作用：让不同模组的同类材料互相认得，JEI/机器都能用标签输入
+// 改完 /reload 即生效
+// ============================================================
+
+ServerEvents.tags('item', event => {
+	// --- 锭 ---
+	event.add('c:ingots/titanium', 'ltxi:titanium_ingot')
+	event.add('c:ingots/niobium', 'ltxi:niobium_ingot')
+	// 复合合金锭：钢+康铜+生动合金压合厚锭（T2+ 结构材料，后续配方统一用标签引用）
+	event.add('c:ingots/composite_alloy', 'kubejs:composite_alloy_ingot')
+	// 高强度铁合金板（EVO 铁合金锭压板，2026-11-24）：后续配方统一用 c:plates/construction_alloy
+	event.add('c:plates/construction_alloy', 'kubejs:hs_iron_alloy_plate')
+	// 钛板（2026-12-06）：辊压机 1 钛锭→2 板，精英机器外壳的主结构板材
+	event.add('c:plates/titanium', 'kubejs:titanium_plate')
+	// 钛棒 / 钛环（2026-12-06）：IE 冲压机 1 钛锭 + 杆/环模具 → 2 件
+	event.add('c:rods/titanium', 'kubejs:titanium_rod')
+	event.add('c:rings/titanium', 'kubejs:titanium_ring')
+	// 深空蜂窝体合金锭：星舰级结构材料（原料只在星舰专属星球产出）
+	event.add('c:ingots/deep_space_honeycomb', 'kubejs:deep_space_honeycomb_ingot')
+
+	// --- 粉末（2026-11-25 改：矿粉以 MEK 为标准）
+	//     铁/金/铜 的 MEK 粉由本模组自带 c:dusts/* 声明，不再挂 EIO 粉末，
+	//     否则标签里又会出现两种铁粉（用户明确要求"统一一种物品"）。
+	//     仅保留煤粉体系（EIO 煤粉是煤粉标准件）
+	event.add('c:dusts/coal', 'enderio:powdered_coal')
+
+	// --- 粗矿 ---
+	event.add('c:raw_materials/titanium', 'ltxi:raw_titanium')
+	event.add('c:raw_materials/niobium', 'ltxi:raw_niobium')
+
+	// --- 硫（Abyssia 的硫挂标准标签，供将来其他模组配方引用） ---
+	event.add('c:gems/sulfur', 'abyssia:sulfur')
+	// MEK 化学氧化机只认 c:dusts/sulfur；IE 的 dust_sulfur 没有任何产出配方（纯消耗品），
+	// 包内硫源（abyssia 硫 / unbound 硫化物破碎）挂进粉尘标签，硫酸链才通（2026-11-26）
+	event.add('c:dusts/sulfur', 'abyssia:sulfur')
+	event.add('c:dusts/sulfur', 'unbound:sulfur')
+
+	// --- 硅粉（2026-11-26 硅链）：统一矿辞，后续电感/晶圆/SOC 配方走标签引用 ---
+	event.add('c:dusts/silicon', 'kubejs:silicon_dust')
+
+	// --- v2.1 IE 接入：统一三模组矿辞，前期机器配方全走标签 ---
+	// IE 钢锭保险（IE 自带 c:ingots/steel，这里再挂一次防删改）；
+	// EIO evo 的 crude_steel 走独立 crude_steel 标签，故意不并入——防止绕过 T1 钢税
+	event.add('c:ingots/steel', 'immersiveengineering:ingot_steel')
+	// IE 粉尘/焦煤 → 统一进煤粉与焦煤标签（IE 粉尘实名为 dust_coke）
+	event.add('c:dusts/coal', 'immersiveengineering:dust_coke')
+	// 焦炭粉：电极成型机（S2-3）的石墨电极/针状石墨锭原料（2026-12-10）
+	event.add('c:dusts/coal_coke', 'immersiveengineering:dust_coke')
+	event.add('c:coal_coke', 'immersiveengineering:coal_coke')
+	event.add('c:coal_coke', 'immersiveengineering:coal_coke_block')
+	// IE 矿物锭挂标准标签（铜/镍自动，银/铅/铝/铀为彩蛋消费端预留）
+	event.add('c:ingots/silver', 'immersiveengineering:ingot_silver')
+	event.add('c:ingots/lead', 'immersiveengineering:ingot_lead')
+	event.add('c:ingots/aluminum', 'immersiveengineering:ingot_aluminum')
+	event.add('c:ingots/uranium', 'immersiveengineering:ingot_uranium')
+	// SpacePloitation 钽挂标准标签（T5 阶段锭 JEI 统一显示）
+	event.add('c:ingots/tantalum', 'spaceploitation:tantalum_ingot')
+
+	// --- 1 级电容（2026-11-23 用户定稿）：EIO basic + EVO grainy/silver
+	//     实查 EVO 的 CapacitorDef.baseLevel：capacitor_grainy=1.0、capacitor_silver=1.0
+	//     （energetic_silver=2.0 起算 2 级），EIO basic_capacitor 同为 1 级 → 正好 3 种
+	//     低级机器（SAG/合金炉/斯特林/EU机器方块）的电容位统一吃这个标签，三种任一即可 ---
+	event.add('c:capacitors/tier_1', 'enderio:basic_capacitor')
+	if (Platform.mods['enderio_evolution'] != null) {
+		event.add('c:capacitors/tier_1', 'enderio_evolution:capacitor_grainy')
+		event.add('c:capacitors/tier_1', 'enderio_evolution:capacitor_silver')
+	}
+
+	// --- 禁用机隐藏（2026-11-23）：装配机是"通用方块搭结构+锤击成形"的多方块，
+	//     没有配方可删，JEI 隐藏防误导；结构本体仍可搭（KubeJS 管不到成形） ---
+	event.add('c:hidden_from_recipe_viewers', 'immersiveengineering:assembler')
+})

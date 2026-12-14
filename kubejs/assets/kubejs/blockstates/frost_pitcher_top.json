@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "closed=false": {
+      "model": "kubejs:block/frost_pitcher_top"
+    },
+    "closed=true": {
+      "model": "kubejs:block/frost_pitcher_top_closed"
+    }
+  }
+}

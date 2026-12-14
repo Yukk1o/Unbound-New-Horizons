@@ -1,0 +1,1 @@
+{"type": "unbound:slice", "axis": "y", "coordinate": 0, "input": {"type": "unbound:craters", "cell_size": 200, "min_radius": 30, "max_radius": 84, "frequency": 0.55, "depth": 0.28, "rim": 0.12, "peak": 0.1, "salt": "big"}}

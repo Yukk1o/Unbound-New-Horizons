@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "discard_chance_on_air_exposure": 0.0,
+    "size": 8,
+    "targets": [
+      {
+        "state": {
+          "Name": "abyssia:vanadium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:mars_rock"
+        }
+      },
+      {
+        "state": {
+          "Name": "abyssia:vanadium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:mars_strata_light"
+        }
+      },
+      {
+        "state": {
+          "Name": "abyssia:vanadium_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "unbound:mars_strata_dark"
+        }
+      }
+    ]
+  }
+}

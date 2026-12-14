@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "unbound:moon_cold_trap",
+    "unbound:moon_swirl",
+    "unbound:moon_rays",
+    "unbound:moon_highlands",
+    "unbound:moon_maria",
+    "unbound:moon_crater",
+    "new_horizoncore:moon_impact_basin"
+  ]
+}

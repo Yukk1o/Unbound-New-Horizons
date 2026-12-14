@@ -1,0 +1,14 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "kubejs:bonus_coal",
+    "kubejs:bonus_iron",
+    "kubejs:bonus_copper",
+    "kubejs:bonus_gold",
+    "kubejs:bonus_redstone",
+    "kubejs:bonus_lapis",
+    "kubejs:bonus_diamond"
+  ],
+  "step": "underground_ores"
+}

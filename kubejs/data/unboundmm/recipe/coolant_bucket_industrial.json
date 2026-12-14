@@ -1,0 +1,12 @@
+{
+  "type": "mmcr:machine_recipe",
+  "recipe_pool": "unboundmm:vacuum_freezer",
+  "tick_time": 600,
+  "requirements": [
+    { "type": "minecraft:item", "io": "input", "item": { "item": "unbound:coolant_bucket" }, "count": 1 },
+    { "type": "minecraft:item", "io": "input", "item": { "item": "minecraft:ice" }, "count": 4 },
+    { "type": "minecraft:fluid", "io": "output", "stack": { "id": "kubejs:industrial_coolant", "amount": 2000 } },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "minecraft:bucket", "count": 1 } },
+    { "type": "neoforge:energy", "io": "input", "fe_per_tick": 180 }
+  ]
+}

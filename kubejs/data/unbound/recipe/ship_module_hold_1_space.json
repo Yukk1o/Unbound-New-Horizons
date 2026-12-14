@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:barrel"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MBM",
+    "B B",
+    "MBM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_hold_1"
+  }
+}

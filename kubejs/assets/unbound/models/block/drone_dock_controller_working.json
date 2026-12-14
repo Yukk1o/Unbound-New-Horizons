@@ -1,0 +1,88 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "unbound:block/drone_dock_hull_side_inner",
+    "north": "unbound:block/drone_dock_controller_front",
+    "south": "unbound:block/drone_dock_hull_side_inner",
+    "east": "unbound:block/drone_dock_hull_side_inner",
+    "west": "unbound:block/drone_dock_hull_side_inner",
+    "up": "unbound:block/drone_dock_hull_top_inner",
+    "down": "unbound:block/drone_dock_hull_bottom_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#north",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#south",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#east",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#west",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#up",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#down",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

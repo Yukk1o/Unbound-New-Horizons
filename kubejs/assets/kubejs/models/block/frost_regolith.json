@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "kubejs:block/frost_regolith",
+    "particle": "kubejs:block/frost_regolith"
+  }
+}

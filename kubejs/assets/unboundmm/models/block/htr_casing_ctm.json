@@ -1,0 +1,22 @@
+{
+  "loader": "fusion:model",
+  "type": "connecting",
+  "connections": [
+    {
+      "type": "match_block",
+      "ignore_missing": true,
+      "blocks": [
+        "kubejs:htr_casing",
+        "kubejs:htr_core",
+        "kubejs:htr_vent",
+        "mmcr:htr_controller",
+        "unboundmm:htr_controller",
+        "mmcr:machine_controller"
+      ]
+    }
+  ],
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "unboundmm:block/htr_casing_ctm"
+  }
+}

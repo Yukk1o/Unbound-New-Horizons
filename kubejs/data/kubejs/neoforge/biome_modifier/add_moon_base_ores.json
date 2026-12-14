@@ -1,0 +1,14 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#kubejs:moon_biomes",
+  "features": [
+    "kubejs:moon_base_coal",
+    "kubejs:moon_base_iron",
+    "kubejs:moon_base_copper",
+    "kubejs:moon_base_gold",
+    "kubejs:moon_base_redstone",
+    "kubejs:moon_base_lapis",
+    "kubejs:moon_base_diamond"
+  ],
+  "step": "underground_ores"
+}

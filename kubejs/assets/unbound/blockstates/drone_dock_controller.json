@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unbound:block/drone_dock_controller"
+    },
+    "facing=south": {
+      "model": "unbound:block/drone_dock_controller"
+    },
+    "facing=east": {
+      "model": "unbound:block/drone_dock_controller"
+    },
+    "facing=west": {
+      "model": "unbound:block/drone_dock_controller"
+    }
+  }
+}

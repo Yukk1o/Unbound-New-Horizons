@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "kubejs:block/moondew_seg3_a0"
+  },
+  "render_type": "minecraft:cutout"
+}

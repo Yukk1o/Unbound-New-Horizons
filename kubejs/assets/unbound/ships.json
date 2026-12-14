@@ -1,0 +1,3982 @@
+{
+ "forms": [
+  {
+   "id": "swift",
+   "road": "space",
+   "role": "scout",
+   "item": "ship_swift",
+   "width": 3.0,
+   "height": 1.5,
+   "seat": [
+    0.55,
+    0.9
+   ],
+   "camera": 8.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 26,
+    "boost": 42,
+    "accel": 0.16,
+    "turn": 160,
+    "lift": 10,
+    "strafe": 9
+   },
+   "space": {
+    "cruise": 90,
+    "boost": 240,
+    "accel": 0.12,
+    "turn": 140,
+    "lift": 24,
+    "strafe": 16
+   },
+   "hull": 60,
+   "tank": 6,
+   "hold": 9,
+   "jump": 40000,
+   "scanner": 3000,
+   "slots": 2,
+   "weapons": 0,
+   "engine": "#6ce4ff",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     0,
+     19.5,
+     38
+    ],
+    [
+     9.0,
+     19.5,
+     30
+    ],
+    [
+     -9.0,
+     19.5,
+     30
+    ],
+    [
+     9.0,
+     24.0,
+     40.0
+    ],
+    [
+     -9.0,
+     24.0,
+     40.0
+    ]
+   ],
+   "lights": [
+    [
+     26,
+     34,
+     28
+    ],
+    [
+     -26,
+     34,
+     28
+    ],
+    [
+     0,
+     25.5,
+     -37.5
+    ]
+   ],
+   "beam": [
+    0,
+    25.5,
+    -37.5
+   ],
+   "abilities": [],
+   "build": 45,
+   "accent": "#ff9a44",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.631,
+    1.438
+   ]
+  },
+  {
+   "id": "bumblebee",
+   "road": "space",
+   "role": "hauler",
+   "item": "ship_bumblebee",
+   "width": 4.0,
+   "height": 2.6,
+   "seat": [
+    1.35,
+    2.0
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 16,
+    "boost": 28,
+    "accel": 0.05,
+    "turn": 60,
+    "lift": 6,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 55,
+    "boost": 150,
+    "accel": 0.04,
+    "turn": 55,
+    "lift": 12,
+    "strafe": 6
+   },
+   "hull": 160,
+   "tank": 16,
+   "hold": 36,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 4,
+   "weapons": 0,
+   "engine": "#ffb848",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     32,
+     14,
+     50
+    ],
+    [
+     -32,
+     14,
+     50
+    ],
+    [
+     32,
+     28,
+     50
+    ],
+    [
+     -32,
+     28,
+     50
+    ]
+   ],
+   "lights": [
+    [
+     10.5,
+     46,
+     38
+    ],
+    [
+     0,
+     39,
+     -13
+    ],
+    [
+     -18,
+     21,
+     -53
+    ],
+    [
+     18,
+     21,
+     -53
+    ]
+   ],
+   "beam": [
+    0,
+    12,
+    -38
+   ],
+   "abilities": [],
+   "build": 80,
+   "accent": "#ffc844",
+   "nodes": [
+    [
+     "ship_frame",
+     6
+    ],
+    [
+     "ship_drive",
+     4
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.531,
+    1.688
+   ]
+  },
+  {
+   "id": "albatross",
+   "road": "space",
+   "role": "explorer",
+   "item": "ship_albatross",
+   "width": 3.6,
+   "height": 2.0,
+   "seat": [
+    0.95,
+    1.2
+   ],
+   "camera": 11.5,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 20,
+    "boost": 34,
+    "accel": 0.09,
+    "turn": 100,
+    "lift": 8,
+    "strafe": 6
+   },
+   "space": {
+    "cruise": 75,
+    "boost": 200,
+    "accel": 0.08,
+    "turn": 90,
+    "lift": 18,
+    "strafe": 10
+   },
+   "hull": 90,
+   "tank": 12,
+   "hold": 18,
+   "jump": 100000,
+   "scanner": 2500,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#a8eaff",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     0,
+     19.5,
+     38
+    ],
+    [
+     10,
+     19.5,
+     22
+    ],
+    [
+     -10,
+     19.5,
+     22
+    ]
+   ],
+   "lights": [
+    [
+     53,
+     28,
+     5
+    ],
+    [
+     -53,
+     28,
+     5
+    ],
+    [
+     0,
+     36,
+     6
+    ],
+    [
+     0,
+     15,
+     -41
+    ]
+   ],
+   "beam": [
+    0,
+    15,
+    -46
+   ],
+   "abilities": [
+    "thrifty"
+   ],
+   "build": 70,
+   "accent": "#e8c050",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "moving_lights": {
+    "2": "light_dish"
+   },
+   "eye": [
+    1.631,
+    1.438
+   ]
+  },
+  {
+   "id": "hornet",
+   "road": "space",
+   "role": "fighter",
+   "item": "ship_hornet",
+   "width": 3.2,
+   "height": 1.6,
+   "seat": [
+    0.8,
+    0.8
+   ],
+   "camera": 10.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 24,
+    "boost": 40,
+    "accel": 0.18,
+    "turn": 130,
+    "lift": 9,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 85,
+    "boost": 220,
+    "accel": 0.15,
+    "turn": 120,
+    "lift": 22,
+    "strafe": 18
+   },
+   "hull": 140,
+   "tank": 8,
+   "hold": 9,
+   "jump": 40000,
+   "scanner": 2000,
+   "slots": 3,
+   "weapons": 2,
+   "engine": "#38d2e0",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     26,
+     8,
+     28
+    ],
+    [
+     -26,
+     8,
+     28
+    ]
+   ],
+   "lights": [
+    [
+     34,
+     13.7,
+     4
+    ],
+    [
+     -34,
+     13.7,
+     4
+    ],
+    [
+     0,
+     5.3,
+     -23
+    ]
+   ],
+   "beam": [
+    0,
+    16,
+    -54
+   ],
+   "abilities": [
+    "hungry"
+   ],
+   "build": 60,
+   "accent": "#38d2e0",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     3
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "guns": [
+    [
+     7.5,
+     12,
+     -31
+    ],
+    [
+     -7.5,
+     12,
+     -31
+    ]
+   ],
+   "eye": [
+    1.381,
+    1.125
+   ]
+  },
+  {
+   "id": "lens",
+   "road": "space",
+   "role": "exotic",
+   "item": "ship_lens",
+   "width": 4.0,
+   "height": 1.7,
+   "seat": [
+    1.0,
+    0.6
+   ],
+   "camera": 11.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 22,
+    "boost": 36,
+    "accel": 0.11,
+    "turn": 110,
+    "lift": 12,
+    "strafe": 9
+   },
+   "space": {
+    "cruise": 80,
+    "boost": 210,
+    "accel": 0.1,
+    "turn": 105,
+    "lift": 20,
+    "strafe": 14
+   },
+   "hull": 80,
+   "tank": 10,
+   "hold": 12,
+   "jump": 70000,
+   "scanner": 3000,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#a8ccff",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     8,
+     16,
+     31
+    ],
+    [
+     -8,
+     16,
+     31
+    ]
+   ],
+   "lights": [
+    [
+     32.5,
+     16,
+     0
+    ],
+    [
+     -32.5,
+     16,
+     0
+    ],
+    [
+     0,
+     16,
+     -33
+    ]
+   ],
+   "beam": [
+    0,
+    8,
+    -18
+   ],
+   "abilities": [
+    "xray"
+   ],
+   "build": 75,
+   "accent": "#8cb8ff",
+   "nodes": [
+    [
+     "ship_frame",
+     3
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ],
+    [
+     "moonstone",
+     8
+    ],
+    [
+     "selenite_shard",
+     8
+    ]
+   ],
+   "eye": [
+    1.531,
+    0.422
+   ]
+  },
+  {
+   "id": "crown_sail",
+   "road": "space",
+   "role": "exotic",
+   "item": "ship_crown_sail",
+   "width": 4.4,
+   "height": 1.9,
+   "seat": [
+    0.9,
+    0.4
+   ],
+   "camera": 13.5,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 18,
+    "boost": 30,
+    "accel": 0.07,
+    "turn": 80,
+    "lift": 8,
+    "strafe": 7
+   },
+   "space": {
+    "cruise": 70,
+    "boost": 260,
+    "accel": 0.06,
+    "turn": 75,
+    "lift": 16,
+    "strafe": 10
+   },
+   "hull": 70,
+   "tank": 8,
+   "hold": 27,
+   "jump": 60000,
+   "scanner": 2000,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#ffe6a8",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     3,
+     17,
+     26
+    ],
+    [
+     -3,
+     17,
+     26
+    ]
+   ],
+   "lights": [
+    [
+     6.5,
+     20,
+     -6
+    ],
+    [
+     -6.5,
+     20,
+     -6
+    ],
+    [
+     0,
+     13,
+     -24
+    ]
+   ],
+   "beam": [
+    0,
+    15,
+    -27
+   ],
+   "abilities": [
+    "sail"
+   ],
+   "build": 85,
+   "accent": "#ffd88c",
+   "nodes": [
+    [
+     "ship_frame",
+     3
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ],
+    [
+     "helium_pearl",
+     8
+    ],
+    [
+     "tholin_amber",
+     4
+    ]
+   ],
+   "eye": [
+    1.344,
+    0.875
+   ]
+  },
+  {
+   "id": "moth",
+   "road": "rift",
+   "role": "scout",
+   "item": "ship_moth",
+   "width": 3.0,
+   "height": 1.4,
+   "seat": [
+    0.6,
+    0.5
+   ],
+   "camera": 9.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 27,
+    "boost": 44,
+    "accel": 0.17,
+    "turn": 170,
+    "lift": 11,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 95,
+    "boost": 250,
+    "accel": 0.13,
+    "turn": 150,
+    "lift": 26,
+    "strafe": 18
+   },
+   "hull": 55,
+   "tank": 6,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 3200,
+   "slots": 2,
+   "weapons": 0,
+   "engine": "#d070ff",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     1.5,
+     16,
+     21
+    ],
+    [
+     -1.5,
+     16,
+     21
+    ]
+   ],
+   "lights": [
+    [
+     37,
+     19.5,
+     -7
+    ],
+    [
+     -37,
+     19.5,
+     -7
+    ]
+   ],
+   "beam": [
+    0,
+    15,
+    -22
+   ],
+   "abilities": [],
+   "build": 45,
+   "accent": "#d070ff",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "moving_lights": {
+    "0": "light_left",
+    "1": "light_right"
+   },
+   "eye": [
+    1.281,
+    0.844
+   ]
+  },
+  {
+   "id": "comb",
+   "road": "rift",
+   "role": "hauler",
+   "item": "ship_comb",
+   "width": 3.0,
+   "height": 2.4,
+   "seat": [
+    1.3,
+    1.8
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 15,
+    "boost": 27,
+    "accel": 0.05,
+    "turn": 55,
+    "lift": 6,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 52,
+    "boost": 140,
+    "accel": 0.04,
+    "turn": 50,
+    "lift": 12,
+    "strafe": 6
+   },
+   "hull": 170,
+   "tank": 16,
+   "hold": 36,
+   "jump": 24000,
+   "scanner": 1400,
+   "slots": 4,
+   "weapons": 0,
+   "engine": "#ffb43c",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     7,
+     17,
+     25
+    ],
+    [
+     -7,
+     17,
+     25
+    ],
+    [
+     7,
+     29,
+     25
+    ],
+    [
+     -7,
+     29,
+     25
+    ]
+   ],
+   "lights": [
+    [
+     18.5,
+     23,
+     -10
+    ],
+    [
+     -18.5,
+     23,
+     -10
+    ],
+    [
+     0,
+     35,
+     0
+    ]
+   ],
+   "beam": [
+    0,
+    16,
+    -29
+   ],
+   "abilities": [],
+   "build": 80,
+   "accent": "#ffb43c",
+   "nodes": [
+    [
+     "ship_frame",
+     6
+    ],
+    [
+     "ship_drive",
+     4
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.5,
+    1.469
+   ]
+  },
+  {
+   "id": "prism",
+   "road": "rift",
+   "role": "explorer",
+   "item": "ship_prism",
+   "width": 3.0,
+   "height": 1.9,
+   "seat": [
+    0.9,
+    1.0
+   ],
+   "camera": 11.5,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 21,
+    "boost": 35,
+    "accel": 0.09,
+    "turn": 105,
+    "lift": 8,
+    "strafe": 7
+   },
+   "space": {
+    "cruise": 78,
+    "boost": 205,
+    "accel": 0.08,
+    "turn": 95,
+    "lift": 18,
+    "strafe": 10
+   },
+   "hull": 85,
+   "tank": 12,
+   "hold": 18,
+   "jump": 60000,
+   "scanner": 2600,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#f4f0ff",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     4,
+     18,
+     27
+    ],
+    [
+     -4,
+     18,
+     27
+    ]
+   ],
+   "lights": [
+    [
+     15.5,
+     15,
+     0
+    ],
+    [
+     -15.5,
+     15,
+     0
+    ],
+    [
+     0,
+     31.5,
+     10
+    ]
+   ],
+   "beam": [
+    0,
+    18,
+    -36
+   ],
+   "abilities": [
+    "thrifty"
+   ],
+   "build": 70,
+   "accent": "#9cf0ff",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.281,
+    1.188
+   ]
+  },
+  {
+   "id": "thorn",
+   "road": "rift",
+   "role": "fighter",
+   "item": "ship_thorn",
+   "width": 3.0,
+   "height": 1.5,
+   "seat": [
+    0.8,
+    0.6
+   ],
+   "camera": 10.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 25,
+    "boost": 41,
+    "accel": 0.18,
+    "turn": 135,
+    "lift": 9,
+    "strafe": 11
+   },
+   "space": {
+    "cruise": 88,
+    "boost": 225,
+    "accel": 0.15,
+    "turn": 125,
+    "lift": 22,
+    "strafe": 18
+   },
+   "hull": 135,
+   "tank": 8,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 2000,
+   "slots": 3,
+   "weapons": 2,
+   "engine": "#b048ff",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     4,
+     16,
+     22
+    ],
+    [
+     -4,
+     16,
+     22
+    ]
+   ],
+   "lights": [
+    [
+     24,
+     18.5,
+     6
+    ],
+    [
+     -24,
+     18.5,
+     6
+    ],
+    [
+     0,
+     16,
+     -45
+    ]
+   ],
+   "beam": [
+    0,
+    16,
+    -46
+   ],
+   "abilities": [
+    "hungry"
+   ],
+   "build": 60,
+   "accent": "#b048ff",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     3
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "guns": [
+    [
+     24,
+     16,
+     -14
+    ],
+    [
+     -24,
+     16,
+     -14
+    ]
+   ],
+   "eye": [
+    1.219,
+    0.75
+   ]
+  },
+  {
+   "id": "lash",
+   "road": "rift",
+   "role": "exotic",
+   "item": "ship_lash",
+   "width": 3.4,
+   "height": 1.6,
+   "seat": [
+    0.7,
+    0.4
+   ],
+   "camera": 11.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 23,
+    "boost": 38,
+    "accel": 0.12,
+    "turn": 120,
+    "lift": 10,
+    "strafe": 12
+   },
+   "space": {
+    "cruise": 82,
+    "boost": 215,
+    "accel": 0.1,
+    "turn": 115,
+    "lift": 20,
+    "strafe": 16
+   },
+   "hull": 75,
+   "tank": 10,
+   "hold": 12,
+   "jump": 45000,
+   "scanner": 2400,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#f4eeff",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     2,
+     16.5,
+     25
+    ],
+    [
+     -2,
+     16.5,
+     25
+    ]
+   ],
+   "lights": [
+    [
+     29,
+     18,
+     6
+    ],
+    [
+     -29,
+     18,
+     6
+    ]
+   ],
+   "beam": [
+    0,
+    18,
+    -16
+   ],
+   "abilities": [
+    "hush"
+   ],
+   "build": 75,
+   "accent": "#e8c868",
+   "nodes": [
+    [
+     "ship_frame",
+     3
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ],
+    [
+     "lens_crystal",
+     8
+    ],
+    [
+     "iris_pigment",
+     8
+    ]
+   ],
+   "eye": [
+    1.488,
+    0.688
+   ]
+  },
+  {
+   "id": "salamander",
+   "road": "vent",
+   "role": "scout",
+   "item": "ship_salamander",
+   "width": 3.0,
+   "height": 1.4,
+   "seat": [
+    0.6,
+    0.6
+   ],
+   "camera": 9.0,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 26,
+    "boost": 43,
+    "accel": 0.16,
+    "turn": 160,
+    "lift": 10,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 92,
+    "boost": 235,
+    "accel": 0.12,
+    "turn": 145,
+    "lift": 24,
+    "strafe": 16
+   },
+   "hull": 65,
+   "tank": 6,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 3000,
+   "slots": 2,
+   "weapons": 0,
+   "engine": "#ffa030",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     4,
+     15,
+     14
+    ],
+    [
+     -4,
+     15,
+     14
+    ]
+   ],
+   "lights": [
+    [
+     24.5,
+     14.5,
+     -1
+    ],
+    [
+     -24.5,
+     14.5,
+     -1
+    ],
+    [
+     0,
+     12,
+     -35.5
+    ]
+   ],
+   "beam": [
+    0,
+    13,
+    -36
+   ],
+   "abilities": [],
+   "build": 45,
+   "accent": "#ffcc2c",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.062,
+    1.531
+   ]
+  },
+  {
+   "id": "anvil",
+   "road": "vent",
+   "role": "hauler",
+   "item": "ship_anvil",
+   "width": 3.6,
+   "height": 2.0,
+   "seat": [
+    1.4,
+    1.6
+   ],
+   "camera": 13.5,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 14,
+    "boost": 26,
+    "accel": 0.045,
+    "turn": 50,
+    "lift": 5,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 50,
+    "boost": 140,
+    "accel": 0.035,
+    "turn": 48,
+    "lift": 10,
+    "strafe": 5
+   },
+   "hull": 190,
+   "tank": 18,
+   "hold": 40,
+   "jump": 24000,
+   "scanner": 1300,
+   "slots": 4,
+   "weapons": 0,
+   "engine": "#ffd24a",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     7,
+     26,
+     32
+    ],
+    [
+     -7,
+     26,
+     32
+    ],
+    [
+     8,
+     18,
+     16
+    ],
+    [
+     -8,
+     18,
+     16
+    ]
+   ],
+   "lights": [
+    [
+     14.8,
+     29.5,
+     -12
+    ],
+    [
+     -14.8,
+     29.5,
+     -12
+    ],
+    [
+     0,
+     31,
+     28
+    ]
+   ],
+   "beam": [
+    0,
+    26,
+    -47
+   ],
+   "abilities": [],
+   "build": 85,
+   "accent": "#ffd24a",
+   "nodes": [
+    [
+     "ship_frame",
+     6
+    ],
+    [
+     "ship_drive",
+     4
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.594,
+    0.75
+   ]
+  },
+  {
+   "id": "lantern",
+   "road": "vent",
+   "role": "explorer",
+   "item": "ship_lantern",
+   "width": 3.0,
+   "height": 1.9,
+   "seat": [
+    0.9,
+    0.7
+   ],
+   "camera": 11.5,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 19,
+    "boost": 33,
+    "accel": 0.09,
+    "turn": 95,
+    "lift": 8,
+    "strafe": 7
+   },
+   "space": {
+    "cruise": 74,
+    "boost": 195,
+    "accel": 0.08,
+    "turn": 88,
+    "lift": 18,
+    "strafe": 10
+   },
+   "hull": 95,
+   "tank": 13,
+   "hold": 18,
+   "jump": 60000,
+   "scanner": 2700,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#5cf0c8",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     3,
+     15.5,
+     26
+    ],
+    [
+     -3,
+     15.5,
+     26
+    ]
+   ],
+   "lights": [
+    [
+     22.5,
+     21.5,
+     0
+    ],
+    [
+     -22.5,
+     21.5,
+     0
+    ],
+    [
+     0,
+     6.5,
+     -24.5
+    ]
+   ],
+   "beam": [
+    0,
+    6,
+    -27
+   ],
+   "abilities": [
+    "thrifty"
+   ],
+   "build": 70,
+   "accent": "#5cf0c8",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "eye": [
+    1.031,
+    1.531
+   ]
+  },
+  {
+   "id": "hammer",
+   "road": "vent",
+   "role": "fighter",
+   "item": "ship_hammer",
+   "width": 3.2,
+   "height": 1.6,
+   "seat": [
+    0.8,
+    0.2
+   ],
+   "camera": 10.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 23,
+    "boost": 39,
+    "accel": 0.17,
+    "turn": 120,
+    "lift": 9,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 84,
+    "boost": 215,
+    "accel": 0.14,
+    "turn": 110,
+    "lift": 20,
+    "strafe": 16
+   },
+   "hull": 160,
+   "tank": 9,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 1900,
+   "slots": 3,
+   "weapons": 2,
+   "engine": "#5ce8ff",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     2,
+     15.5,
+     38
+    ],
+    [
+     -2,
+     15.5,
+     38
+    ]
+   ],
+   "lights": [
+    [
+     22.5,
+     20,
+     -17
+    ],
+    [
+     -22.5,
+     20,
+     -17
+    ]
+   ],
+   "beam": [
+    0,
+    15,
+    -25
+   ],
+   "abilities": [
+    "hungry"
+   ],
+   "build": 60,
+   "accent": "#5ce8ff",
+   "nodes": [
+    [
+     "ship_frame",
+     4
+    ],
+    [
+     "ship_drive",
+     3
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ]
+   ],
+   "guns": [
+    [
+     20,
+     4,
+     -30
+    ],
+    [
+     -20,
+     4,
+     -30
+    ]
+   ],
+   "eye": [
+    1.413,
+    1.062
+   ]
+  },
+  {
+   "id": "tear",
+   "road": "vent",
+   "role": "exotic",
+   "item": "ship_tear",
+   "width": 2.6,
+   "height": 1.6,
+   "seat": [
+    0.8,
+    0.5
+   ],
+   "camera": 10.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 21,
+    "boost": 35,
+    "accel": 0.11,
+    "turn": 110,
+    "lift": 10,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 80,
+    "boost": 210,
+    "accel": 0.1,
+    "turn": 105,
+    "lift": 20,
+    "strafe": 14
+   },
+   "hull": 85,
+   "tank": 10,
+   "hold": 12,
+   "jump": 45000,
+   "scanner": 2400,
+   "slots": 3,
+   "weapons": 0,
+   "engine": "#c8a8ff",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     4,
+     14,
+     18
+    ],
+    [
+     -4,
+     14,
+     18
+    ]
+   ],
+   "lights": [
+    [
+     7.5,
+     16,
+     -8
+    ],
+    [
+     -7.5,
+     16,
+     -8
+    ]
+   ],
+   "beam": [
+    0,
+    16,
+    -25
+   ],
+   "abilities": [
+    "lava_mend"
+   ],
+   "build": 75,
+   "accent": "#c8a8ff",
+   "nodes": [
+    [
+     "ship_frame",
+     3
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ],
+    [
+     "sorrow_quartz",
+     8
+    ],
+    [
+     "dense_ingot",
+     4
+    ]
+   ],
+   "eye": [
+    1.312,
+    0.812
+   ]
+  },
+  {
+   "id": "wayfarer",
+   "road": "space",
+   "role": "exotic",
+   "item": "ship_wayfarer",
+   "width": 4.6,
+   "height": 3.2,
+   "seat": [
+    1.9,
+    1.0
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 26,
+    "boost": 42,
+    "accel": 0.12,
+    "turn": 115,
+    "lift": 12,
+    "strafe": 10
+   },
+   "space": {
+    "cruise": 95,
+    "boost": 280,
+    "accel": 0.11,
+    "turn": 110,
+    "lift": 24,
+    "strafe": 16
+   },
+   "hull": 150,
+   "tank": 14,
+   "hold": 27,
+   "jump": 120000,
+   "scanner": 3200,
+   "slots": 4,
+   "weapons": 0,
+   "engine": "#ffe6a8",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     0,
+     30,
+     46
+    ],
+    [
+     9,
+     30,
+     39
+    ],
+    [
+     -9,
+     30,
+     39
+    ]
+   ],
+   "lights": [
+    [
+     9,
+     33,
+     34
+    ],
+    [
+     -9,
+     33,
+     34
+    ],
+    [
+     0,
+     23.5,
+     -39
+    ]
+   ],
+   "beam": [
+    0,
+    30,
+    -50
+   ],
+   "abilities": [
+    "all_roads",
+    "light_tank"
+   ],
+   "build": 120,
+   "accent": "#ffe6a8",
+   "nodes": [
+    [
+     "ship_frame",
+     3
+    ],
+    [
+     "ship_drive",
+     2
+    ],
+    [
+     "ship_cockpit",
+     1
+    ],
+    [
+     "ship_core",
+     1
+    ],
+    [
+     "threshold_key",
+     1
+    ],
+    [
+     "spindle",
+     1
+    ],
+    [
+     "last_ember",
+     1
+    ],
+    [
+     "swallowed_star",
+     1
+    ]
+   ],
+   "eye": [
+    2.469,
+    1.062
+   ]
+  },
+  {
+   "id": "trophy_shell_space",
+   "road": "space",
+   "role": "scout",
+   "item": "ship_trophy_shell_space",
+   "width": 3.0,
+   "height": 1.6,
+   "seat": [
+    0.88,
+    0.75
+   ],
+   "camera": 8.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 24,
+    "boost": 40,
+    "accel": 0.15,
+    "turn": 150,
+    "lift": 9,
+    "strafe": 9
+   },
+   "space": {
+    "cruise": 92,
+    "boost": 230,
+    "accel": 0.13,
+    "turn": 145,
+    "lift": 22,
+    "strafe": 16
+   },
+   "hull": 48,
+   "tank": 5,
+   "hold": 6,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 1,
+   "weapons": 1,
+   "engine": "#ff4038",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     -24.0,
+     18.0,
+     28.0
+    ],
+    [
+     0.0,
+     18.0,
+     36.0
+    ]
+   ],
+   "lights": [
+    [
+     28.5,
+     18.0,
+     0.0
+    ],
+    [
+     -28.5,
+     18.0,
+     24.0
+    ],
+    [
+     -8.0,
+     30.5,
+     8.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -37.0
+   ],
+   "abilities": [],
+   "build": 40,
+   "accent": "#ff4038",
+   "nodes": [
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     6
+    ],
+    [
+     "stardust",
+     8
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "trophy": "shell",
+   "scrap": [
+    [
+     "hull_plate",
+     4
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     2
+    ]
+   ],
+   "guns": [
+    [
+     24.0,
+     18.0,
+     -10.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    0.75
+   ]
+  },
+  {
+   "id": "trophy_shell_rift",
+   "road": "rift",
+   "role": "scout",
+   "item": "ship_trophy_shell_rift",
+   "width": 3.0,
+   "height": 1.6,
+   "seat": [
+    0.88,
+    0.75
+   ],
+   "camera": 8.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 24,
+    "boost": 40,
+    "accel": 0.15,
+    "turn": 150,
+    "lift": 9,
+    "strafe": 9
+   },
+   "space": {
+    "cruise": 92,
+    "boost": 230,
+    "accel": 0.13,
+    "turn": 145,
+    "lift": 22,
+    "strafe": 16
+   },
+   "hull": 48,
+   "tank": 5,
+   "hold": 6,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 1,
+   "weapons": 1,
+   "engine": "#8cff50",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     -24.0,
+     18.0,
+     28.0
+    ],
+    [
+     0.0,
+     18.0,
+     36.0
+    ]
+   ],
+   "lights": [
+    [
+     28.5,
+     18.0,
+     0.0
+    ],
+    [
+     -28.5,
+     18.0,
+     24.0
+    ],
+    [
+     -8.0,
+     30.5,
+     8.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -37.0
+   ],
+   "abilities": [],
+   "build": 40,
+   "accent": "#8cff50",
+   "nodes": [
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     6
+    ],
+    [
+     "void_shard",
+     8
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "trophy": "shell",
+   "scrap": [
+    [
+     "hull_plate",
+     4
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     2
+    ]
+   ],
+   "guns": [
+    [
+     24.0,
+     18.0,
+     -10.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    0.75
+   ]
+  },
+  {
+   "id": "trophy_shell_vent",
+   "road": "vent",
+   "role": "scout",
+   "item": "ship_trophy_shell_vent",
+   "width": 3.0,
+   "height": 1.6,
+   "seat": [
+    0.88,
+    0.75
+   ],
+   "camera": 8.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 24,
+    "boost": 40,
+    "accel": 0.15,
+    "turn": 150,
+    "lift": 9,
+    "strafe": 9
+   },
+   "space": {
+    "cruise": 92,
+    "boost": 230,
+    "accel": 0.13,
+    "turn": 145,
+    "lift": 22,
+    "strafe": 16
+   },
+   "hull": 48,
+   "tank": 5,
+   "hold": 6,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 1,
+   "weapons": 1,
+   "engine": "#ffd23c",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     -24.0,
+     18.0,
+     28.0
+    ],
+    [
+     0.0,
+     18.0,
+     36.0
+    ]
+   ],
+   "lights": [
+    [
+     28.5,
+     18.0,
+     0.0
+    ],
+    [
+     -28.5,
+     18.0,
+     24.0
+    ],
+    [
+     -8.0,
+     30.5,
+     8.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -37.0
+   ],
+   "abilities": [],
+   "build": 40,
+   "accent": "#ffd23c",
+   "nodes": [
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     6
+    ],
+    [
+     "deep_ember",
+     8
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "trophy": "shell",
+   "scrap": [
+    [
+     "hull_plate",
+     4
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     2
+    ]
+   ],
+   "guns": [
+    [
+     24.0,
+     18.0,
+     -10.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    0.75
+   ]
+  },
+  {
+   "id": "trophy_patcher_space",
+   "road": "space",
+   "role": "fighter",
+   "item": "ship_trophy_patcher_space",
+   "width": 3.6,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    1.67
+   ],
+   "camera": 10.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 20,
+    "boost": 34,
+    "accel": 0.12,
+    "turn": 110,
+    "lift": 8,
+    "strafe": 8
+   },
+   "space": {
+    "cruise": 72,
+    "boost": 185,
+    "accel": 0.11,
+    "turn": 100,
+    "lift": 18,
+    "strafe": 14
+   },
+   "hull": 130,
+   "tank": 8,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 2,
+   "weapons": 2,
+   "engine": "#ff4038",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -8.0
+    ],
+    [
+     0.0,
+     38.5,
+     -16.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -45.0
+   ],
+   "abilities": [],
+   "build": 55,
+   "accent": "#ff4038",
+   "nodes": [
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "stardust",
+     12
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "trophy": "patcher",
+   "scrap": [
+    [
+     "hull_plate",
+     8
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -26.0
+    ],
+    [
+     -32.0,
+     18.0,
+     -26.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    1.75
+   ]
+  },
+  {
+   "id": "trophy_patcher_rift",
+   "road": "rift",
+   "role": "fighter",
+   "item": "ship_trophy_patcher_rift",
+   "width": 3.6,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    1.67
+   ],
+   "camera": 10.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 20,
+    "boost": 34,
+    "accel": 0.12,
+    "turn": 110,
+    "lift": 8,
+    "strafe": 8
+   },
+   "space": {
+    "cruise": 72,
+    "boost": 185,
+    "accel": 0.11,
+    "turn": 100,
+    "lift": 18,
+    "strafe": 14
+   },
+   "hull": 130,
+   "tank": 8,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 2,
+   "weapons": 2,
+   "engine": "#8cff50",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -8.0
+    ],
+    [
+     0.0,
+     38.5,
+     -16.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -45.0
+   ],
+   "abilities": [],
+   "build": 55,
+   "accent": "#8cff50",
+   "nodes": [
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "void_shard",
+     12
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "trophy": "patcher",
+   "scrap": [
+    [
+     "hull_plate",
+     8
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -26.0
+    ],
+    [
+     -32.0,
+     18.0,
+     -26.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    1.75
+   ]
+  },
+  {
+   "id": "trophy_patcher_vent",
+   "road": "vent",
+   "role": "fighter",
+   "item": "ship_trophy_patcher_vent",
+   "width": 3.6,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    1.67
+   ],
+   "camera": 10.5,
+   "seats": 1,
+   "atmosphere": {
+    "cruise": 20,
+    "boost": 34,
+    "accel": 0.12,
+    "turn": 110,
+    "lift": 8,
+    "strafe": 8
+   },
+   "space": {
+    "cruise": 72,
+    "boost": 185,
+    "accel": 0.11,
+    "turn": 100,
+    "lift": 18,
+    "strafe": 14
+   },
+   "hull": 130,
+   "tank": 8,
+   "hold": 9,
+   "jump": 30000,
+   "scanner": 1500,
+   "slots": 2,
+   "weapons": 2,
+   "engine": "#ffd23c",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -8.0
+    ],
+    [
+     0.0,
+     38.5,
+     -16.0
+    ]
+   ],
+   "beam": [
+    0.0,
+    18.0,
+    -45.0
+   ],
+   "abilities": [],
+   "build": 55,
+   "accent": "#ffd23c",
+   "nodes": [
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "deep_ember",
+     12
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "trophy": "patcher",
+   "scrap": [
+    [
+     "hull_plate",
+     8
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "drifter_tally",
+     3
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -26.0
+    ],
+    [
+     -32.0,
+     18.0,
+     -26.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    1.75
+   ]
+  },
+  {
+   "id": "trophy_tug_space",
+   "road": "space",
+   "role": "hauler",
+   "item": "ship_trophy_tug_space",
+   "width": 3.8,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    2.5
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 15,
+    "boost": 26,
+    "accel": 0.05,
+    "turn": 55,
+    "lift": 6,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 50,
+    "boost": 135,
+    "accel": 0.04,
+    "turn": 50,
+    "lift": 11,
+    "strafe": 6
+   },
+   "hull": 130,
+   "tank": 14,
+   "hold": 30,
+   "jump": 25000,
+   "scanner": 1200,
+   "slots": 3,
+   "weapons": 1,
+   "engine": "#ff4038",
+   "fuel": "helium",
+   "nozzles": [
+    [
+     24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ],
+    [
+     24.0,
+     18.0,
+     52.0
+    ],
+    [
+     -24.0,
+     18.0,
+     52.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -40.0
+    ],
+    [
+     0.0,
+     38.5,
+     -24.0
+    ]
+   ],
+   "beam": [
+    16.0,
+    18.0,
+    -53.0
+   ],
+   "abilities": [],
+   "build": 70,
+   "accent": "#ff4038",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     12
+    ],
+    [
+     "stardust",
+     16
+    ],
+    [
+     "drifter_tally",
+     5
+    ]
+   ],
+   "trophy": "tug",
+   "scrap": [
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -18.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    2.5
+   ]
+  },
+  {
+   "id": "trophy_tug_rift",
+   "road": "rift",
+   "role": "hauler",
+   "item": "ship_trophy_tug_rift",
+   "width": 3.8,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    2.5
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 15,
+    "boost": 26,
+    "accel": 0.05,
+    "turn": 55,
+    "lift": 6,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 50,
+    "boost": 135,
+    "accel": 0.04,
+    "turn": 50,
+    "lift": 11,
+    "strafe": 6
+   },
+   "hull": 130,
+   "tank": 14,
+   "hold": 30,
+   "jump": 25000,
+   "scanner": 1200,
+   "slots": 3,
+   "weapons": 1,
+   "engine": "#8cff50",
+   "fuel": "pearl",
+   "nozzles": [
+    [
+     24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ],
+    [
+     24.0,
+     18.0,
+     52.0
+    ],
+    [
+     -24.0,
+     18.0,
+     52.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -40.0
+    ],
+    [
+     0.0,
+     38.5,
+     -24.0
+    ]
+   ],
+   "beam": [
+    16.0,
+    18.0,
+    -53.0
+   ],
+   "abilities": [],
+   "build": 70,
+   "accent": "#8cff50",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     12
+    ],
+    [
+     "void_shard",
+     16
+    ],
+    [
+     "drifter_tally",
+     5
+    ]
+   ],
+   "trophy": "tug",
+   "scrap": [
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -18.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    2.5
+   ]
+  },
+  {
+   "id": "trophy_tug_vent",
+   "road": "vent",
+   "role": "hauler",
+   "item": "ship_trophy_tug_vent",
+   "width": 3.8,
+   "height": 2.0,
+   "seat": [
+    0.88,
+    2.5
+   ],
+   "camera": 13.0,
+   "seats": 2,
+   "atmosphere": {
+    "cruise": 15,
+    "boost": 26,
+    "accel": 0.05,
+    "turn": 55,
+    "lift": 6,
+    "strafe": 4
+   },
+   "space": {
+    "cruise": 50,
+    "boost": 135,
+    "accel": 0.04,
+    "turn": 50,
+    "lift": 11,
+    "strafe": 6
+   },
+   "hull": 130,
+   "tank": 14,
+   "hold": 30,
+   "jump": 25000,
+   "scanner": 1200,
+   "slots": 3,
+   "weapons": 1,
+   "engine": "#ffd23c",
+   "fuel": "coolant",
+   "nozzles": [
+    [
+     24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -16.0,
+     10.0,
+     44.0
+    ],
+    [
+     -24.0,
+     10.0,
+     44.0
+    ],
+    [
+     16.0,
+     18.0,
+     44.0
+    ],
+    [
+     -16.0,
+     18.0,
+     44.0
+    ],
+    [
+     24.0,
+     18.0,
+     52.0
+    ],
+    [
+     -24.0,
+     18.0,
+     52.0
+    ]
+   ],
+   "lights": [
+    [
+     36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     -36.5,
+     18.0,
+     -8.0
+    ],
+    [
+     0.0,
+     30.5,
+     -40.0
+    ],
+    [
+     0.0,
+     38.5,
+     -24.0
+    ]
+   ],
+   "beam": [
+    16.0,
+    18.0,
+    -53.0
+   ],
+   "abilities": [],
+   "build": 70,
+   "accent": "#ffd23c",
+   "nodes": [
+    [
+     "ship_frame",
+     2
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "hull_plate",
+     12
+    ],
+    [
+     "deep_ember",
+     16
+    ],
+    [
+     "drifter_tally",
+     5
+    ]
+   ],
+   "trophy": "tug",
+   "scrap": [
+    [
+     "hull_plate",
+     10
+    ],
+    [
+     "ship_frame",
+     1
+    ],
+    [
+     "ship_drive",
+     1
+    ],
+    [
+     "drifter_tally",
+     4
+    ]
+   ],
+   "guns": [
+    [
+     32.0,
+     18.0,
+     -18.0
+    ]
+   ],
+   "eye": [
+    2.062,
+    2.5
+   ]
+  }
+ ],
+ "classes": [
+  {
+   "id": "c",
+   "speed": 1.0,
+   "turn": 1.0,
+   "hull": 1.0,
+   "hold": 1.0,
+   "jump": 1.0,
+   "scanner": 1.0,
+   "slots": 0,
+   "colour": "#9ca4b8"
+  },
+  {
+   "id": "b",
+   "speed": 1.12,
+   "turn": 1.05,
+   "hull": 1.25,
+   "hold": 1.25,
+   "jump": 1.25,
+   "scanner": 1.1,
+   "slots": 1,
+   "colour": "#5cc8ff"
+  },
+  {
+   "id": "a",
+   "speed": 1.25,
+   "turn": 1.1,
+   "hull": 1.5625,
+   "hold": 1.5625,
+   "jump": 1.5625,
+   "scanner": 1.2,
+   "slots": 2,
+   "colour": "#c880ff"
+  },
+  {
+   "id": "s",
+   "speed": 1.4,
+   "turn": 1.16,
+   "hull": 1.953,
+   "hold": 1.953,
+   "jump": 1.953,
+   "scanner": 1.33,
+   "slots": 3,
+   "colour": "#ffc83c"
+  }
+ ],
+ "modules": [
+  {
+   "id": "engine",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "speed": 1.1,
+     "item": "ship_module_engine_1"
+    },
+    {
+     "speed": 1.18,
+     "item": "ship_module_engine_2"
+    },
+    {
+     "speed": 1.26,
+     "item": "ship_module_engine_3"
+    }
+   ]
+  },
+  {
+   "id": "thrusters",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "turn": 1.12,
+     "strafe": 1.15,
+     "accel": 1.1,
+     "item": "ship_module_thrusters_1"
+    },
+    {
+     "turn": 1.22,
+     "strafe": 1.3,
+     "accel": 1.18,
+     "item": "ship_module_thrusters_2"
+    },
+    {
+     "turn": 1.32,
+     "strafe": 1.45,
+     "accel": 1.26,
+     "item": "ship_module_thrusters_3"
+    }
+   ]
+  },
+  {
+   "id": "armor",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "hull": 1.3,
+     "item": "ship_module_armor_1"
+    },
+    {
+     "hull": 1.6,
+     "item": "ship_module_armor_2"
+    },
+    {
+     "hull": 2.0,
+     "item": "ship_module_armor_3"
+    }
+   ]
+  },
+  {
+   "id": "hold",
+   "stacks": true,
+   "road": "",
+   "tiers": [
+    {
+     "hold": 9,
+     "item": "ship_module_hold_1"
+    },
+    {
+     "hold": 13,
+     "item": "ship_module_hold_2"
+    },
+    {
+     "hold": 18,
+     "item": "ship_module_hold_3"
+    }
+   ]
+  },
+  {
+   "id": "scanner",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "scanner": 1.5,
+     "item": "ship_module_scanner_1"
+    },
+    {
+     "scanner": 2.0,
+     "item": "ship_module_scanner_2"
+    },
+    {
+     "scanner": 3.0,
+     "item": "ship_module_scanner_3"
+    }
+   ]
+  },
+  {
+   "id": "tank",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "tank": 1.5,
+     "item": "ship_module_tank_1"
+    },
+    {
+     "tank": 1.75,
+     "item": "ship_module_tank_2"
+    },
+    {
+     "tank": 2.0,
+     "item": "ship_module_tank_3"
+    }
+   ]
+  },
+  {
+   "id": "jump",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "jump": 1.5,
+     "jump_cost": 0.8,
+     "item": "ship_module_jump_1"
+    },
+    {
+     "jump": 1.75,
+     "jump_cost": 0.7,
+     "item": "ship_module_jump_2"
+    },
+    {
+     "jump": 2.0,
+     "jump_cost": 0.6,
+     "item": "ship_module_jump_3"
+    }
+   ]
+  },
+  {
+   "id": "beam",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "range": 24,
+     "power": 1,
+     "rate": 1.0,
+     "item": "ship_module_beam_1"
+    },
+    {
+     "range": 32,
+     "power": 2,
+     "rate": 1.6,
+     "item": "ship_module_beam_2"
+    },
+    {
+     "range": 40,
+     "power": 3,
+     "rate": 2.4,
+     "item": "ship_module_beam_3"
+    }
+   ]
+  },
+  {
+   "id": "processor",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "rate": 1.0,
+     "item": "ship_module_processor_1"
+    },
+    {
+     "rate": 2.0,
+     "item": "ship_module_processor_2"
+    },
+    {
+     "rate": 3.0,
+     "item": "ship_module_processor_3"
+    }
+   ]
+  },
+  {
+   "id": "heat_shield",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "heat": 0.6,
+     "item": "ship_module_heat_shield_1"
+    },
+    {
+     "heat": 0.4,
+     "item": "ship_module_heat_shield_2"
+    },
+    {
+     "heat": 0.25,
+     "item": "ship_module_heat_shield_3"
+    }
+   ]
+  },
+  {
+   "id": "scoop",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "scoop": 1.5,
+     "item": "ship_module_scoop_1"
+    },
+    {
+     "scoop": 2.0,
+     "item": "ship_module_scoop_2"
+    },
+    {
+     "scoop": 3.0,
+     "item": "ship_module_scoop_3"
+    }
+   ]
+  },
+  {
+   "id": "cannon",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "damage": 3,
+     "range": 96,
+     "item": "ship_module_cannon_1"
+    },
+    {
+     "damage": 4,
+     "range": 96,
+     "item": "ship_module_cannon_2"
+    },
+    {
+     "damage": 5,
+     "range": 96,
+     "item": "ship_module_cannon_3"
+    }
+   ]
+  },
+  {
+   "id": "driver",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "damage": 12,
+     "range": 160,
+     "reload": 30,
+     "item": "ship_module_driver_1"
+    },
+    {
+     "damage": 16,
+     "range": 160,
+     "reload": 30,
+     "item": "ship_module_driver_2"
+    },
+    {
+     "damage": 20,
+     "range": 160,
+     "reload": 30,
+     "item": "ship_module_driver_3"
+    }
+   ]
+  },
+  {
+   "id": "torpedo",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "salvo": 2,
+     "damage": 30,
+     "range": 200,
+     "reload": 60,
+     "item": "ship_module_torpedo_1"
+    },
+    {
+     "salvo": 3,
+     "damage": 30,
+     "range": 200,
+     "reload": 60,
+     "item": "ship_module_torpedo_2"
+    },
+    {
+     "salvo": 4,
+     "damage": 30,
+     "range": 200,
+     "reload": 60,
+     "item": "ship_module_torpedo_3"
+    }
+   ]
+  },
+  {
+   "id": "shield",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "shield": 30,
+     "item": "ship_module_shield_1"
+    },
+    {
+     "shield": 45,
+     "item": "ship_module_shield_2"
+    },
+    {
+     "shield": 60,
+     "item": "ship_module_shield_3"
+    }
+   ]
+  },
+  {
+   "id": "lance",
+   "stacks": false,
+   "road": "rift",
+   "tiers": [
+    {
+     "damage": 8,
+     "range": 120,
+     "reload": 20,
+     "item": "ship_module_lance_1"
+    },
+    {
+     "damage": 10,
+     "range": 120,
+     "reload": 20,
+     "item": "ship_module_lance_2"
+    },
+    {
+     "damage": 12,
+     "range": 120,
+     "reload": 20,
+     "item": "ship_module_lance_3"
+    }
+   ]
+  },
+  {
+   "id": "flak",
+   "stacks": false,
+   "road": "vent",
+   "tiers": [
+    {
+     "damage": 5,
+     "range": 64,
+     "reload": 20,
+     "radius": 3.0,
+     "item": "ship_module_flak_1"
+    },
+    {
+     "damage": 6,
+     "range": 64,
+     "reload": 20,
+     "radius": 3.0,
+     "item": "ship_module_flak_2"
+    },
+    {
+     "damage": 7,
+     "range": 64,
+     "reload": 20,
+     "radius": 3.5,
+     "item": "ship_module_flak_3"
+    }
+   ]
+  },
+  {
+   "id": "flares",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "charges": 2,
+     "recharge": 400,
+     "item": "ship_module_flares_1"
+    },
+    {
+     "charges": 3,
+     "recharge": 320,
+     "item": "ship_module_flares_2"
+    },
+    {
+     "charges": 4,
+     "recharge": 240,
+     "item": "ship_module_flares_3"
+    }
+   ]
+  },
+  {
+   "id": "biobay",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "bay": 6,
+     "item": "ship_module_biobay_1"
+    },
+    {
+     "bay": 12,
+     "item": "ship_module_biobay_2"
+    },
+    {
+     "bay": 20,
+     "item": "ship_module_biobay_3"
+    }
+   ]
+  },
+  {
+   "id": "star_drive",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "reach": 1500,
+     "item": "ship_module_star_drive_1"
+    },
+    {
+     "reach": 8000,
+     "item": "ship_module_star_drive_2",
+     "recipe_only": true
+    },
+    {
+     "reach": 30000,
+     "item": "ship_module_star_drive_3",
+     "recipe_only": true
+    }
+   ]
+  },
+  {
+   "id": "crucible_jacket",
+   "stacks": false,
+   "road": "vent",
+   "tiers": [
+    {
+     "jacket": 1,
+     "reach": 2000,
+     "item": "ship_module_crucible_jacket_1"
+    },
+    {
+     "jacket": 2,
+     "reach": 5000,
+     "item": "ship_module_crucible_jacket_2",
+     "recipe_only": true
+    },
+    {
+     "jacket": 3,
+     "reach": 6371,
+     "item": "ship_module_crucible_jacket_3",
+     "recipe_only": true
+    }
+   ]
+  },
+  {
+   "id": "spindle_keel",
+   "stacks": false,
+   "road": "rift",
+   "tiers": [
+    {
+     "keel": 1,
+     "reach": 150,
+     "item": "ship_module_spindle_keel_1"
+    },
+    {
+     "keel": 2,
+     "reach": 600,
+     "item": "ship_module_spindle_keel_2",
+     "recipe_only": true
+    },
+    {
+     "keel": 3,
+     "reach": 1500,
+     "item": "ship_module_spindle_keel_3",
+     "recipe_only": true
+    }
+   ]
+  },
+  {
+   "id": "darning_rig",
+   "stacks": false,
+   "road": "rift",
+   "tiers": [
+    {
+     "mend": 1,
+     "every": 80,
+     "quiet": 200,
+     "item": "ship_module_darning_rig_1"
+    }
+   ]
+  },
+  {
+   "id": "twin_image",
+   "stacks": false,
+   "road": "rift",
+   "tiers": [
+    {
+     "ticks": 160,
+     "rest": 1200,
+     "item": "ship_module_twin_image_1"
+    }
+   ]
+  },
+  {
+   "id": "direction_finder",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "reach": 120000,
+     "item": "ship_module_direction_finder_1"
+    }
+   ]
+  },
+  {
+   "id": "gravity_anchor",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "pull": 0.25,
+     "strain": 0.3,
+     "item": "ship_module_gravity_anchor_1"
+    }
+   ]
+  },
+  {
+   "id": "radiation_screen",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "screen": 0.3,
+     "item": "ship_module_radiation_screen_1"
+    }
+   ]
+  },
+  {
+   "id": "solar_sail",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "sail": 1.0,
+     "item": "ship_module_solar_sail_1"
+    }
+   ]
+  },
+  {
+   "id": "cloak",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "sight": 24.0,
+     "item": "ship_module_cloak_1"
+    }
+   ]
+  },
+  {
+   "id": "throat_stabilizer",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "hold": 2.0,
+     "item": "ship_module_throat_stabilizer_1"
+    }
+   ]
+  },
+  {
+   "id": "wave_rider",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "jump": 1.25,
+     "item": "ship_module_wave_rider_1"
+    }
+   ]
+  },
+  {
+   "id": "nacre_navigator",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "cost": 0.5,
+     "item": "ship_module_nacre_navigator_1"
+    }
+   ]
+  },
+  {
+   "id": "deep_sounder",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "range": 3.0,
+     "item": "ship_module_deep_sounder_1"
+    }
+   ]
+  },
+  {
+   "id": "magnetic_shield",
+   "stacks": false,
+   "road": "",
+   "tiers": [
+    {
+     "shield": 1.0,
+     "item": "ship_module_magnetic_shield_1"
+    }
+   ]
+  }
+ ],
+ "roads": {
+  "space": {
+   "fuel": "helium",
+   "supply": "stardust",
+   "master": "abyssal_gale",
+   "first": "terminator_warden",
+   "theme": "STATION",
+   "hearts": [
+    "selenite_heart",
+    "caustic_heart",
+    "hematite_heart",
+    "twilight_core",
+    "storm_heart",
+    "hexagon_core",
+    "cryo_heart",
+    "gale_heart"
+   ],
+   "repair": {
+    "titanium_ingot": 14,
+    "iridium_ingot": 22,
+    "lead_ingot": 10,
+    "hull_plate": 4,
+    "polymer_sheet": 12
+   },
+   "processor": {
+    "moon_regolith": 30,
+    "mercury_regolith": 24,
+    "asteroid_regolith": 45,
+    "comet_ice": 180
+   },
+   "upgrades": {
+    "b": [
+     [
+      "stardust",
+      64
+     ],
+     [
+      "tetrataenite_ingot",
+      8
+     ]
+    ],
+    "a": [
+     [
+      "stardust",
+      128
+     ],
+     [
+      "pallasite_olivine",
+      4
+     ],
+     [
+      "osmiridium_ingot",
+      8
+     ]
+    ],
+    "s": [
+     [
+      "#hearts",
+      1
+     ],
+     [
+      "comet_core",
+      1
+     ],
+     [
+      "black_diamond",
+      4
+     ],
+     [
+      "stardust",
+      64
+     ]
+    ]
+   }
+  },
+  "rift": {
+   "fuel": "pearl",
+   "supply": "void_shard",
+   "master": "the_unblinking",
+   "first": "hive_queen",
+   "theme": "GRAVITY",
+   "hearts": [
+    "archon_prism",
+    "queen_jelly",
+    "wyrm_lung",
+    "unblinking_lens"
+   ],
+   "repair": {
+    "shulker_chitin": 14,
+    "resonant_shard": 18,
+    "minecraft:shulker_shell": 24,
+    "minecraft:end_stone": 2,
+    "drone_wax": 10
+   },
+   "processor": {
+    "void_crust": 45,
+    "minecraft:ender_pearl": 250,
+    "minecraft:popped_chorus_fruit": 40,
+    "minecraft:chorus_fruit": 20,
+    "chorus_pod": 120,
+    "void_gland": 400
+   },
+   "upgrades": {
+    "b": [
+     [
+      "void_shard",
+      64
+     ],
+     [
+      "condensed_void",
+      8
+     ]
+    ],
+    "a": [
+     [
+      "void_shard",
+      128
+     ],
+     [
+      "chorus_quartz",
+      4
+     ],
+     [
+      "hive_amber",
+      8
+     ]
+    ],
+    "s": [
+     [
+      "#hearts",
+      1
+     ],
+     [
+      "firstshell_plating",
+      8
+     ],
+     [
+      "lens_crystal",
+      4
+     ],
+     [
+      "void_shard",
+      64
+     ]
+    ]
+   }
+  },
+  "vent": {
+   "fuel": "coolant",
+   "supply": "deep_ember",
+   "master": "tear_keeper",
+   "first": "giant_remnant",
+   "theme": "FUEL",
+   "hearts": [
+    "living_gold_heart",
+    "giant_marrow",
+    "mother_spore",
+    "sorrow_heart"
+   ],
+   "repair": {
+    "adamant_ingot": 22,
+    "dense_ingot": 18,
+    "wraith_iron_ingot": 14,
+    "verdigris_ingot": 10,
+    "basalt_scute": 12
+   },
+   "processor": {
+    "ember_crust": 45,
+    "ringwoodite": 180,
+    "minecraft:packed_ice": 60,
+    "minecraft:blue_ice": 240,
+    "minecraft:ice": 15
+   },
+   "upgrades": {
+    "b": [
+     [
+      "deep_ember",
+      64
+     ],
+     [
+      "fire_rose",
+      8
+     ]
+    ],
+    "a": [
+     [
+      "deep_ember",
+      128
+     ],
+     [
+      "ringwoodite",
+      4
+     ],
+     [
+      "sorrow_quartz",
+      8
+     ]
+    ],
+    "s": [
+     [
+      "#hearts",
+      1
+     ],
+     [
+      "minecraft:nether_star",
+      1
+     ],
+     [
+      "sorrow_quartz",
+      4
+     ],
+     [
+      "deep_ember",
+      64
+     ]
+    ]
+   }
+  }
+ },
+ "limits": {
+  "atmosphere_boost": 45.0,
+  "atmosphere_cruise": 30.0,
+  "wreck_repair": 0.25
+ },
+ "nodes": [
+  "ship_frame",
+  "ship_drive",
+  "ship_cockpit",
+  "ship_core"
+ ],
+ "goods": [
+  "torpedo_salvo",
+  "drifter_tally",
+  "ark_core"
+ ],
+ "blueprint": "ship_blueprint",
+ "beacon": "ship_beacon"
+}

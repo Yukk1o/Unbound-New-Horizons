@@ -1,0 +1,10 @@
+{
+    "replace": false,
+    "values": [
+        "kubejs:bolt_mold",
+        "kubejs:ring_mold",
+        "kubejs:cube_mold",
+        "kubejs:rod_mold",
+        "immersiveengineering:mold_rod"
+    ]
+}

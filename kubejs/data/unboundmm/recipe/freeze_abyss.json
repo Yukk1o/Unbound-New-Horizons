@@ -1,0 +1,11 @@
+{
+  "type": "mmcr:machine_recipe",
+  "recipe_pool": "unboundmm:vacuum_freezer",
+  "tick_time": 800,
+  "requirements": [
+    { "type": "minecraft:item", "io": "input", "item": { "item": "kubejs:hot_abyss_ingot" }, "count": 1 },
+    { "type": "minecraft:fluid", "io": "input", "fluid": { "type": "neoforge:single", "fluid": "kubejs:industrial_coolant" }, "amount": 100 },
+    { "type": "minecraft:item", "io": "output", "stack": { "id": "kubejs:abyss_ingot", "count": 1 } },
+    { "type": "neoforge:energy", "io": "input", "fe_per_tick": 180 }
+  ]
+}

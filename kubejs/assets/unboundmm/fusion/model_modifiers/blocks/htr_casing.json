@@ -1,0 +1,9 @@
+{
+  "targets": [
+    "kubejs:htr_casing"
+  ],
+  "ignore_missing_targets": true,
+  "default_model_overrides": [
+    "unboundmm:block/htr_casing_ctm"
+  ]
+}

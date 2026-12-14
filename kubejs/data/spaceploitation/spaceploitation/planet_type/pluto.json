@@ -1,0 +1,6 @@
+{
+  "texture": "minecraft:item/planet_card/planets/pluto",
+  "projection_texture": "spaceploitation:textures/planet/pluto.png",
+  "dimension": "unbound:pluto",
+  "display_name": "冥王星行星卡"
+}

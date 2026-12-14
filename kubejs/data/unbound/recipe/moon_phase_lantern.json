@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "M": {
+      "item": "unbound:moonstone"
+    },
+    "B": {
+      "item": "unbound:mare_basalt"
+    }
+  },
+  "pattern": [
+    " T ",
+    "TMT",
+    " B "
+  ],
+  "result": {
+    "id": "unbound:moon_phase_lantern",
+    "count": 2
+  }
+}

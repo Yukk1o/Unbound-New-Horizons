@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "unbound:combustion_chamber"
+    },
+    "N": {
+      "item": "unbound:nozzle"
+    },
+    "M": {
+      "item": "ltxi:titanium_ingot"
+    }
+  },
+  "pattern": [
+    "MCM",
+    "MNM"
+  ],
+  "result": {
+    "id": "unbound:ship_module_engine_1"
+  }
+}

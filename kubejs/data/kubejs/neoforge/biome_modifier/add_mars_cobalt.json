@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "unbound:mars_polar_cap",
+    "unbound:mars_canyons",
+    "unbound:mars_dunes",
+    "unbound:mars_plains"
+  ],
+  "features": "kubejs:mars_cobalt",
+  "step": "underground_ores"
+}

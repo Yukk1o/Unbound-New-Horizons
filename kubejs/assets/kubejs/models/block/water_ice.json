@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "kubejs:block/water_ice",
+    "particle": "kubejs:block/water_ice"
+  }
+}

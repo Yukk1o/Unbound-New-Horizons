@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "ltxi:titanium_ingot"
+    },
+    "W": {
+      "item": "unbound:wiring"
+    },
+    "P": {
+      "item": "unbound:hull_plate"
+    },
+    "B": {
+      "item": "unbound:battery"
+    },
+    "G": {
+      "item": "unbound:copper_gear"
+    }
+  },
+  "pattern": [
+    "TWT",
+    "PBP",
+    "GPG"
+  ],
+  "result": {
+    "id": "unbound:rover_chassis_crab"
+  }
+}
