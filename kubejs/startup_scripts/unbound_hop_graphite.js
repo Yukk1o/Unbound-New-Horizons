@@ -25,5 +25,21 @@ StartupEvents.registry('item', event => {
 		.texture('kubejs:item/hop_graphite_ingot')
 		.maxStackSize(64)
 
-	console.info('[石墨] 注册 高定向热解石墨锭 kubejs:hop_graphite_ingot')
+	// 石墨烯线（2026-12-14 用户定稿）：石墨电极经高级冲压机压出，
+	//   4 根 + 铝线×4 + 718合金板×1 + 四氟乙烯30mB →(高级装配机)→ 极高压线圈。
+	//   贴图 16px，照搬 gold_wire 线卷画法映射石墨冷灰色阶（gen_graphene_wire.py）。
+	event.create('graphene_wire')
+		.texture('kubejs:item/graphene_wire')
+		.maxStackSize(64)
+
+	console.info('[石墨] 注册 高定向热解石墨锭 / 石墨烯线 kubejs:graphene_wire')
+})
+
+// 挂「UNBOUND-新视野：材料」页（统一在此文件集中挂载，2026-12-14 用户要求）
+StartupEvents.modifyCreativeTab('new_horizoncore:materials', event => {
+	event.add(Item.of('kubejs:graphene_wire'))
+	// 718 棒 / 环 / 滚珠也进材料页
+	event.add(Item.of('kubejs:alloy_718_rod'))
+	event.add(Item.of('kubejs:alloy_718_ring'))
+	event.add(Item.of('kubejs:alloy_718_ball'))
 })
