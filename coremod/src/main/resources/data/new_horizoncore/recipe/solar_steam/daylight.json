@@ -1,0 +1,27 @@
+{
+  "type": "new_horizoncore:solar_steam",
+  "id": "new_horizoncore:solar_steam/daylight",
+  "priority": 0,
+  "duration": 1,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "minecraft:water",
+          "amount": 512
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "mekanism:steam",
+          "amount": 512
+        }
+      }
+    ]
+  }
+}

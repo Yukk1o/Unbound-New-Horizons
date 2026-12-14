@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "new_horizoncore:block/rotor_blade",
+    "down": "new_horizoncore:block/rotor_blade",
+    "up": "new_horizoncore:block/rotor_blade",
+    "north": "new_horizoncore:block/rotor_blade",
+    "south": "new_horizoncore:block/rotor_blade",
+    "east": "new_horizoncore:block/rotor_disc",
+    "west": "new_horizoncore:block/rotor_disc"
+  }
+}

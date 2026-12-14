@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/advanced_filling_machine"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/advanced_filling_machine"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/advanced_filling_machine"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/advanced_filling_machine"
+    }
+  }
+}

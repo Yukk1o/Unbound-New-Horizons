@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "new_horizoncore:block/poc_frame"
+    }
+  }
+}

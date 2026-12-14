@@ -1,0 +1,26 @@
+{
+  "type": "fusion:connecting",
+  "loader": "fusion:model",
+  "parent": "minecraft:block/cube_bottom_top",
+  "connections": {
+    "type": "fusion:or",
+    "predicates": [
+      {
+        "type": "fusion:is_same_block"
+      },
+      {
+        "type": "fusion:match_block",
+        "blocks": [
+          "unbound:drone_dock_controller",
+          "unbound:drone_dock_warehouse"
+        ]
+      }
+    ]
+  },
+  "textures": {
+    "top": "new_horizoncore:block/dock_hull_top",
+    "bottom": "new_horizoncore:block/dock_hull_bottom",
+    "side": "new_horizoncore:block/dock_hull_side",
+    "particle": "new_horizoncore:block/dock_hull_side"
+  }
+}

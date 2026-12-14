@@ -1,0 +1,25 @@
+{
+  "type": "new_horizoncore:steam_power",
+  "id": "new_horizoncore:steam_power/full_load",
+  "priority": 0,
+  "duration": 1,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "mekanism:steam",
+          "amount": 512
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "forge_energy": [
+      {
+        "content": 2048,
+        "perTick": true
+      }
+    ]
+  }
+}

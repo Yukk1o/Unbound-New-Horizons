@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "new_horizoncore:block/regolith_brick_side",
+    "particle": "new_horizoncore:block/regolith_brick_side"
+  }
+}

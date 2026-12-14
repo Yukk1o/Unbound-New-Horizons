@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "new_horizoncore:item/composite_alloy_wire_cutter"
+  }
+}

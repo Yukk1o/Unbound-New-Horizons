@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "new_horizoncore:block/common_titanium_casing_side_plain",
+    "north": "new_horizoncore:block/csp_tank_front",
+    "south": "new_horizoncore:block/common_titanium_casing_side_plain",
+    "east": "new_horizoncore:block/common_titanium_casing_side_plain",
+    "west": "new_horizoncore:block/common_titanium_casing_side_plain",
+    "up": "new_horizoncore:block/common_titanium_casing_top",
+    "down": "new_horizoncore:block/common_titanium_casing_bottom"
+  }
+}

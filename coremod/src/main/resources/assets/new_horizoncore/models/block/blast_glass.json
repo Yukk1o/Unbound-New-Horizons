@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "new_horizoncore:block/blast_glass",
+    "all": "new_horizoncore:block/blast_glass"
+  }
+}

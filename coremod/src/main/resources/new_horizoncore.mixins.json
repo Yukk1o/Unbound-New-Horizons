@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "me.moltea.newhorizon.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DigitalGardenMoonMixin",
+    "EuGeneratorMoonMixin",
+    "MekGasGeneratorMoonMixin",
+    "MekHeatGeneratorMoonMixin",
+    "UnboundCoalGeneratorMoonMixin",
+    "UnboundGravityGeneratorMoonMixin",
+    "EngineCombustionMoonMixin",
+    "OxygenTankMk1CapacityMixin",
+    "ElectricDrillSpeedMixin",
+    "ElectricDrillItemStackMixin"
+  ],
+  "client": [
+    "ElectricDrillBarMixin",
+    "MaterialTooltipCacheThreadSafeMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

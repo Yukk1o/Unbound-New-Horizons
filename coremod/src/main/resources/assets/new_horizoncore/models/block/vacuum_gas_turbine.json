@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "new_horizoncore:block/vacuum_gas_turbine_front",
+    "down":  "kubejs:block/elite_casing_bottom",
+    "south": "new_horizoncore:block/vacuum_gas_turbine_back",
+    "east":  "kubejs:block/elite_casing_side",
+    "west":  "kubejs:block/elite_casing_side",
+    "up":    "kubejs:block/elite_casing_top",
+    "particle": "kubejs:block/elite_casing_side"
+  }
+}

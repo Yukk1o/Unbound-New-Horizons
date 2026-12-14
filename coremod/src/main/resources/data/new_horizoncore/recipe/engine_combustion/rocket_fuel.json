@@ -1,0 +1,25 @@
+{
+  "type": "new_horizoncore:engine_combustion",
+  "id": "new_horizoncore:engine_combustion/rocket_fuel",
+  "priority": 0,
+  "duration": 2667,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "unbound:rocket_fuel",
+          "amount": 1000
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "forge_energy": [
+      {
+        "content": 1536,
+        "perTick": true
+      }
+    ]
+  }
+}

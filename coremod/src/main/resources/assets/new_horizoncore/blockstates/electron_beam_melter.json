@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/electron_beam_melter"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/electron_beam_melter"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/electron_beam_melter"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/electron_beam_melter"
+    }
+  }
+}

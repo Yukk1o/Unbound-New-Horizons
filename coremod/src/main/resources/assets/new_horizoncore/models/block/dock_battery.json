@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/dock_battery_top",
+    "bottom": "new_horizoncore:block/dock_battery_bottom",
+    "side": "new_horizoncore:block/dock_battery_side",
+    "particle": "new_horizoncore:block/dock_battery_side"
+  }
+}

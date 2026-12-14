@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/tree_cultivation_yard"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/tree_cultivation_yard"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/tree_cultivation_yard"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/tree_cultivation_yard"
+    }
+  }
+}

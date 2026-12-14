@@ -1,0 +1,41 @@
+{
+  "loader": "fusion:model",
+  "type": "fusion:connecting",
+  "parent": "minecraft:block/cube_bottom_top",
+  "connections": {
+    "type": "fusion:or",
+    "predicates": [
+      {
+        "type": "fusion:is_same_block"
+      },
+      {
+        "type": "fusion:match_block",
+        "blocks": [
+          "new_horizoncore:mv_item_port_in",
+          "new_horizoncore:mv_item_port_out",
+          "new_horizoncore:mv_fluid_port_in",
+          "new_horizoncore:mv_fluid_port_out",
+          "new_horizoncore:mv_energy_port_in",
+          "new_horizoncore:mv_energy_port_out",
+          "new_horizoncore:mv_chemical_port_in",
+          "new_horizoncore:mv_chemical_port_out",
+          "unbound:drone_dock_item_port",
+          "unbound:drone_dock_chem_port",
+          "unbound:drone_dock_fluid_port",
+          "unbound:drone_dock_energy_port",
+          "unbound:drone_dock_item_out_port",
+          "unbound:drone_dock_chem_out_port",
+          "unbound:drone_dock_fluid_out_port",
+          "unbound:drone_dock_controller",
+          "unbound:drone_dock_warehouse"
+        ]
+      }
+    ]
+  },
+  "textures": {
+    "top": "new_horizoncore:block/common_titanium_casing_top",
+    "side": "new_horizoncore:block/common_titanium_casing_side",
+    "bottom": "new_horizoncore:block/common_titanium_casing_bottom",
+    "particle": "new_horizoncore:block/common_titanium_casing_side"
+  }
+}

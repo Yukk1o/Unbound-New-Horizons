@@ -1,0 +1,6 @@
+{
+  "type": "new_horizoncore:ice_mask",
+  "period": 12000,
+  "calm_end": 4000,
+  "ice_end": 8000
+}

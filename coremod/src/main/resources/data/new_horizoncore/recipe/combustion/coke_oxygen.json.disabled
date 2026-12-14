@@ -1,0 +1,43 @@
+{
+  "type": "new_horizoncore:combustion",
+  "id": "new_horizoncore:combustion/coke_oxygen",
+  "priority": 0,
+  "duration": 600,
+  "isXEIHidden": false,
+  "inputs": {
+    "item": [
+      {
+        "content": {
+          "ingredient": {
+            "item": "immersiveengineering:coal_coke"
+          },
+          "count": 1
+        }
+      }
+    ],
+    "fluid": [
+      {
+        "content": {
+          "tag": "c:oxygen",
+          "amount": 1000
+        }
+      }
+    ],
+    "forge_energy": [
+      {
+        "content": 32,
+        "perTick": true
+      }
+    ]
+  },
+  "outputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "minecraft:water",
+          "amount": 500
+        }
+      }
+    ]
+  }
+}

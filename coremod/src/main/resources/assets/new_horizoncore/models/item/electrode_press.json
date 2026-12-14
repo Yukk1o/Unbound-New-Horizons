@@ -1,0 +1,17 @@
+{
+  "parent": "new_horizoncore:block/electrode_press",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

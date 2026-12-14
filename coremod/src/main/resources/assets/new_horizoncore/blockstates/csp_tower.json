@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/csp_tower"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/csp_tower"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/csp_tower"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/csp_tower"
+    }
+  }
+}

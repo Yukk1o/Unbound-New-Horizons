@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "unboundmm:block/coil_mk1_lit"
+  }
+}

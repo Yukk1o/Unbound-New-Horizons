@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/mv_fluid_port_out"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/mv_fluid_port_out"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/mv_fluid_port_out"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/mv_fluid_port_out"
+    }
+  }
+}

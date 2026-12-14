@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/grow_light_top",
+    "side": "new_horizoncore:block/grow_light_side",
+    "bottom": "new_horizoncore:block/grow_light_top",
+    "particle": "new_horizoncore:block/grow_light_side"
+  }
+}

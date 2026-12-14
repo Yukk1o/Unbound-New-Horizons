@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/advanced_laser_cutter"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/advanced_laser_cutter"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/advanced_laser_cutter"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/advanced_laser_cutter"
+    }
+  }
+}

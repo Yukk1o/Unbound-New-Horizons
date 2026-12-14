@@ -1,0 +1,25 @@
+{
+  "type": "new_horizoncore:engine_combustion",
+  "id": "new_horizoncore:engine_combustion/high_power_biodiesel",
+  "priority": 0,
+  "duration": 1111,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "immersiveengineering:high_power_biodiesel",
+          "amount": 1000
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "forge_energy": [
+      {
+        "content": 1024,
+        "perTick": true
+      }
+    ]
+  }
+}

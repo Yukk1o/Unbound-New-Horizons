@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "kubejs:block/elite_casing_side",
+    "north": "new_horizoncore:block/advanced_lathe_front_active",
+    "south": "kubejs:block/elite_casing_back",
+    "east": "kubejs:block/elite_casing_side",
+    "west": "kubejs:block/elite_casing_side",
+    "up": "kubejs:block/elite_casing_top",
+    "down": "kubejs:block/elite_casing_bottom"
+  }
+}

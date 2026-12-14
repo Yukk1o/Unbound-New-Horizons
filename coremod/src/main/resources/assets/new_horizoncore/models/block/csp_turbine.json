@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "new_horizoncore:block/alloy_casing_side",
+    "north": "new_horizoncore:block/csp_turbine_front",
+    "south": "new_horizoncore:block/alloy_casing_side",
+    "east": "new_horizoncore:block/alloy_casing_side",
+    "west": "new_horizoncore:block/alloy_casing_side",
+    "up": "new_horizoncore:block/alloy_casing_top",
+    "down": "new_horizoncore:block/alloy_casing_bottom"
+  }
+}

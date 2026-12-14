@@ -1,0 +1,25 @@
+{
+  "type": "new_horizoncore:engine_combustion",
+  "id": "new_horizoncore:engine_combustion/creosote",
+  "priority": 0,
+  "duration": 320,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "immersiveengineering:creosote",
+          "amount": 1000
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "forge_energy": [
+      {
+        "content": 256,
+        "perTick": true
+      }
+    ]
+  }
+}

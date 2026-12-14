@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "immersiveengineering:block/metal/sheetmetal_steel",
+    "north": "unboundmm:block/implosion_compressor_active",
+    "south": "immersiveengineering:block/metal/sheetmetal_steel",
+    "east": "immersiveengineering:block/metal/sheetmetal_steel",
+    "west": "immersiveengineering:block/metal/sheetmetal_steel",
+    "up": "immersiveengineering:block/metal/sheetmetal_steel",
+    "down": "immersiveengineering:block/metal/sheetmetal_steel"
+  }
+}

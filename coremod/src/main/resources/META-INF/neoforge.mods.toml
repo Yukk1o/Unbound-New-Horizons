@@ -1,0 +1,64 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "new_horizoncore"
+version = "0.1.0-poc"
+displayName = "Unbound: New Horizon Core"
+authors = "moltea"
+description = "把原本居住在 KubeJS 脚本与 unbound jar 补丁里的内容，迁入独立附属模组，降低上游大版本更新时的维护成本。"
+
+[[mixins]]
+config = "new_horizoncore.mixins.json"
+
+[[dependencies.new_horizoncore]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.249,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.new_horizoncore]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.new_horizoncore]]
+modId = "unbound"
+type = "required"
+versionRange = "[0.17.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.new_horizoncore]]
+modId = "mbd2"
+type = "required"
+versionRange = "[21.1.3,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# DigitalGardenMoonMixin 混进了 LTXI 的配方机器基类，必须让 LTXI 先加载
+[[dependencies.new_horizoncore]]
+modId = "ltxi"
+type = "required"
+versionRange = "[0.30.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# 以下 Mixin 目标是第三方发电机的方块实体类，必须让它们先完成类定义加载
+[[dependencies.new_horizoncore]]
+modId = "excessive_utilities"
+type = "required"
+versionRange = "[1.12.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.new_horizoncore]]
+modId = "mekanismgenerators"
+type = "required"
+versionRange = "[10.7.0,)"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,31 @@
+{
+  "replace": false,
+  "values": [
+    "new_horizoncore:elite_high_casing",
+    "new_horizoncore:poc_frame",
+    "new_horizoncore:dock_hull",
+    "new_horizoncore:dock_foundation",
+    "new_horizoncore:dock_rail",
+    "new_horizoncore:dock_pusher",
+    "new_horizoncore:dock_battery",
+    "new_horizoncore:dock_port",
+    "new_horizoncore:impact_rock",
+    "new_horizoncore:sediment_rock",
+    "new_horizoncore:certus_ore",
+    "new_horizoncore:fluix_ore",
+    "new_horizoncore:common_titanium_casing",
+    "new_horizoncore:titanium_casing_frame",
+    "new_horizoncore:regolith_brick",
+    "new_horizoncore:heliostat",
+    "new_horizoncore:receiver",
+    "new_horizoncore:alloy_casing",
+    "new_horizoncore:csp_rotor",
+    "new_horizoncore:insulated_heater",
+    "new_horizoncore:electrode_press",
+    "new_horizoncore:ice_melter",
+    "new_horizoncore:basic_combustion_engine",
+    "new_horizoncore:t1_substation_battery",
+    "new_horizoncore:t1_substation_energy_in",
+    "new_horizoncore:t1_substation_energy_out"
+  ]
+}

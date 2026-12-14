@@ -1,0 +1,44 @@
+{
+  "type": "new_horizoncore:coking",
+  "id": "new_horizoncore:coking/coal_to_coke",
+  "priority": 0,
+  "inputs": {
+    "item": [
+      {
+        "content": {
+          "ingredient": {
+            "item": "minecraft:coal"
+          },
+          "count": 1
+        }
+      }
+    ],
+    "forge_energy": [
+      {
+        "content": 1024,
+        "perTick": true
+      }
+    ]
+  },
+  "outputs": {
+    "item": [
+      {
+        "content": {
+          "ingredient": {
+            "item": "immersiveengineering:coal_coke"
+          },
+          "count": 1
+        }
+      }
+    ],
+    "fluid": [
+      {
+        "content": {
+          "fluid": "immersiveengineering:creosote",
+          "amount": 500
+        }
+      }
+    ]
+  },
+  "duration": 300
+}

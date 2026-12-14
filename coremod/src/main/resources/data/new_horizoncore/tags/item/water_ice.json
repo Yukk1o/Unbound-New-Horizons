@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "kubejs:water_ice",
+    "kubejs:mid_water_ice",
+    "kubejs:deep_water_ice"
+  ]
+}

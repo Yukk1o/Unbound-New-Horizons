@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "assembled=false,axis=x": { "model": "new_horizoncore:block/csp_rotor" },
+    "assembled=false,axis=y": { "model": "new_horizoncore:block/csp_rotor" },
+    "assembled=false,axis=z": { "model": "new_horizoncore:block/csp_rotor" },
+    "assembled=true,axis=x": { "model": "new_horizoncore:block/csp_rotor" },
+    "assembled=true,axis=y": { "model": "new_horizoncore:block/csp_rotor" },
+    "assembled=true,axis=z": { "model": "new_horizoncore:block/csp_rotor" }
+  }
+}

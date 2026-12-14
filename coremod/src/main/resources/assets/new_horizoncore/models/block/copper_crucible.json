@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/copper_crucible_top",
+    "side": "new_horizoncore:block/copper_crucible_side",
+    "bottom": "new_horizoncore:block/copper_crucible_side",
+    "particle": "new_horizoncore:block/copper_crucible_side"
+  }
+}

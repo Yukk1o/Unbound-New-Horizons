@@ -1,0 +1,8 @@
+{
+  "item.unbound.structure_builder": "全局多方块设备生成器",
+  "item.unbound.structure_builder.hint": "全局多方块设备生成器",
+  "item.unbound.structure_builder.tip1": "§7潜行 + 右键 多方块主控：一键补齐整台结构",
+  "item.unbound.structure_builder.tip2": "§7材料 从背包按需扣除（创造模式不扣）",
+  "item.unbound.structure_builder.tip3": "§c接口每种至少 1 个，否则不执行",
+  "item.unbound.structure_builder.tip4": "§7不潜行直接右键 不会触发，防止误触"
+}

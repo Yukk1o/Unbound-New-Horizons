@@ -1,0 +1,33 @@
+{
+  "type": "new_horizoncore:solar_steam",
+  "id": "new_horizoncore:solar_steam/tracking_powered",
+  "priority": 0,
+  "duration": 1,
+  "isXEIHidden": false,
+  "inputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "minecraft:water",
+          "amount": 512
+        }
+      }
+    ],
+    "forge_energy": [
+      {
+        "content": 32,
+        "perTick": true
+      }
+    ]
+  },
+  "outputs": {
+    "fluid": [
+      {
+        "content": {
+          "fluid": "mekanism:steam",
+          "amount": 768
+        }
+      }
+    ]
+  }
+}

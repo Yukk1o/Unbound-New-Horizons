@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "unboundmm:block/htr_casing",
+    "north": "unboundmm:block/htr_controller_front_active",
+    "south": "unboundmm:block/htr_casing",
+    "east": "unboundmm:block/htr_casing",
+    "west": "unboundmm:block/htr_casing",
+    "up": "unboundmm:block/htr_casing",
+    "down": "unboundmm:block/htr_casing"
+  }
+}

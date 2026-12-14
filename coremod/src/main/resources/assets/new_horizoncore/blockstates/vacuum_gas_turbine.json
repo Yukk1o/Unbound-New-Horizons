@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "new_horizoncore:block/vacuum_gas_turbine" },
+    "facing=south": { "model": "new_horizoncore:block/vacuum_gas_turbine" },
+    "facing=east":  { "model": "new_horizoncore:block/vacuum_gas_turbine" },
+    "facing=west":  { "model": "new_horizoncore:block/vacuum_gas_turbine" }
+  }
+}

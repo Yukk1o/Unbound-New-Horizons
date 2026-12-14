@@ -29,5 +29,19 @@ desktop.ini
 *.tmp
 *.bak
 *.bak_*
+*.bak.*
+*_bak_*
+*~
 __pycache__/
 *.pyc
+
+# COREMOD 构建产物 / 本地依赖 / 第三方反编译（绝不入库）
+coremod/build/
+coremod/dist/
+coremod/logs/
+coremod/preview/
+coremod/_backup/
+coremod/backup_*/
+coremod/tools/
+coremod/素材参考*/
+**/_ldl_dec/

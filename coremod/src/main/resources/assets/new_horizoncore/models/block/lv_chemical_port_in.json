@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "kubejs:block/modern_casing_top",
+    "bottom": "kubejs:block/modern_casing_bottom",
+    "side": "new_horizoncore:block/lv_chemical_port_in_side",
+    "particle": "new_horizoncore:block/lv_chemical_port_in_side"
+  }
+}

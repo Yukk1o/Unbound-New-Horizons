@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "new_horizoncore:block/t1_substation_energy_in"
+    }
+  }
+}

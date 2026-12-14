@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "new_horizoncore:block/heliostat_side",
+    "up": "new_horizoncore:block/heliostat_top",
+    "north": "new_horizoncore:block/heliostat_side",
+    "south": "new_horizoncore:block/heliostat_side",
+    "west": "new_horizoncore:block/heliostat_side",
+    "east": "new_horizoncore:block/heliostat_side",
+    "particle": "new_horizoncore:block/heliostat_side"
+  }
+}

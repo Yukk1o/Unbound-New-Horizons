@@ -1,0 +1,7 @@
+{
+  "type": "new_horizoncore:ring_terrain",
+  "period": 12000,
+  "ice_end": 8000,
+  "rise_at": 11999,
+  "seed": 20261208
+}

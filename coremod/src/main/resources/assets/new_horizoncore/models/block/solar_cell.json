@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/solar_cell_top",
+    "side": "new_horizoncore:block/solar_cell_side",
+    "bottom": "new_horizoncore:block/solar_cell_bottom",
+    "particle": "new_horizoncore:block/solar_cell_side"
+  }
+}

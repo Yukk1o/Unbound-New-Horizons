@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/regen_fuel_cell_top",
+    "side": "new_horizoncore:block/regen_fuel_cell_side",
+    "bottom": "new_horizoncore:block/regen_fuel_cell_bottom",
+    "particle": "new_horizoncore:block/regen_fuel_cell_side"
+  }
+}

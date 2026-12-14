@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/insulated_heater_top",
+    "side": "new_horizoncore:block/insulated_heater_side",
+    "bottom": "new_horizoncore:block/insulated_heater_bottom",
+    "particle": "new_horizoncore:block/insulated_heater_side"
+  }
+}

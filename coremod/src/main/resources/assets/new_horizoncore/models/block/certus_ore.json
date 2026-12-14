@@ -1,0 +1,93 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "new_horizoncore:block/certus_ore_0",
+    "0": "new_horizoncore:block/certus_ore_0",
+    "1": "new_horizoncore:block/certus_ore_1"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#0",
+          "cullface": "down"
+        },
+        "east": {
+          "texture": "#0",
+          "cullface": "east"
+        },
+        "north": {
+          "texture": "#0",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#0",
+          "cullface": "south"
+        },
+        "up": {
+          "texture": "#0",
+          "cullface": "up"
+        },
+        "west": {
+          "texture": "#0",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "ambient_occlusion": false,
+        "block_light": 9,
+        "sky_light": 9
+      },
+      "faces": {
+        "down": {
+          "texture": "#1",
+          "cullface": "down"
+        },
+        "east": {
+          "texture": "#1",
+          "cullface": "east"
+        },
+        "north": {
+          "texture": "#1",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#1",
+          "cullface": "south"
+        },
+        "up": {
+          "texture": "#1",
+          "cullface": "up"
+        },
+        "west": {
+          "texture": "#1",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

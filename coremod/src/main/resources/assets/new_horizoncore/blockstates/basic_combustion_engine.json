@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "new_horizoncore:block/basic_combustion_engine_empty" },
+    "facing=south": { "model": "new_horizoncore:block/basic_combustion_engine_empty" },
+    "facing=east": { "model": "new_horizoncore:block/basic_combustion_engine_empty" },
+    "facing=west": { "model": "new_horizoncore:block/basic_combustion_engine_empty" }
+  }
+}

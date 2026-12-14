@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "new_horizoncore:block/chemical_reactor_front",
+    "north": "new_horizoncore:block/chemical_reactor_front",
+    "south": "kubejs:block/tetrafluoroethylene_block",
+    "east": "kubejs:block/tetrafluoroethylene_block",
+    "west": "kubejs:block/tetrafluoroethylene_block",
+    "up": "kubejs:block/tetrafluoroethylene_block",
+    "down": "kubejs:block/tetrafluoroethylene_block"
+  }
+}

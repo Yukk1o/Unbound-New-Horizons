@@ -1,0 +1,8 @@
+{
+  "item.unbound.structure_builder": "Global Multiblock Builder",
+  "item.unbound.structure_builder.hint": "Global Multiblock Builder",
+  "item.unbound.structure_builder.tip1": "§7Sneak + right-click a controller to auto-build",
+  "item.unbound.structure_builder.tip2": "§7Materials are consumed from inventory (free in creative)",
+  "item.unbound.structure_builder.tip3": "§cAt least 1 of each port type is required",
+  "item.unbound.structure_builder.tip4": "§7Plain right-click does nothing (prevents misclicks)"
+}

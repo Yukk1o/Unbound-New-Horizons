@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "kubejs:block/modern_casing_side",
+    "north": "new_horizoncore:block/basic_laser_cutter_front_active",
+    "south": "kubejs:block/modern_casing_back",
+    "east": "kubejs:block/modern_casing_side",
+    "west": "kubejs:block/modern_casing_side",
+    "up": "kubejs:block/modern_casing_top",
+    "down": "kubejs:block/modern_casing_bottom"
+  }
+}

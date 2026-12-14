@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "new_horizoncore:block/common_titanium_casing_top_single",
+    "bottom": "new_horizoncore:block/common_titanium_casing_bottom_single",
+    "side": "new_horizoncore:block/mv_chemical_port_out_side_single",
+    "particle": "new_horizoncore:block/mv_chemical_port_out_side_single"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "new_horizoncore:basin_cap",
+  "period": 12000,
+  "ice_end": 8000,
+  "floor": 40,
+  "rise_at": 11999,
+  "seed": 20261208
+}

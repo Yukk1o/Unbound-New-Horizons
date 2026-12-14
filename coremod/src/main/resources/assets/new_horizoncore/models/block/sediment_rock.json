@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "new_horizoncore:block/sediment_rock"
+  }
+}

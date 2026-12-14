@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/vacuum_combustor"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/vacuum_combustor"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/vacuum_combustor"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/vacuum_combustor"
+    }
+  }
+}

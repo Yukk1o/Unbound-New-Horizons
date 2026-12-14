@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "new_horizoncore:blocks/dock_rail",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "new_horizoncore:dock_rail"
+        }
+      ]
+    }
+  ]
+}

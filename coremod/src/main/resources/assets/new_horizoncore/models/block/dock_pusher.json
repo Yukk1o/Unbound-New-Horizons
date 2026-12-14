@@ -1,0 +1,19 @@
+{
+  "type": "fusion:connecting",
+  "loader": "fusion:model",
+  "parent": "minecraft:block/cube_bottom_top",
+  "connections": {
+    "type": "fusion:or",
+    "predicates": [
+      {
+        "type": "fusion:is_same_block"
+      }
+    ]
+  },
+  "textures": {
+    "top": "new_horizoncore:block/dock_pusher_top",
+    "bottom": "new_horizoncore:block/dock_pusher_bottom",
+    "side": "new_horizoncore:block/dock_pusher_side",
+    "particle": "new_horizoncore:block/dock_pusher_side"
+  }
+}

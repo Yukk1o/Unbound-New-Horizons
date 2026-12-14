@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "new_horizoncore:block/coking_unit"
+    },
+    "facing=south": {
+      "model": "new_horizoncore:block/coking_unit"
+    },
+    "facing=east": {
+      "model": "new_horizoncore:block/coking_unit"
+    },
+    "facing=west": {
+      "model": "new_horizoncore:block/coking_unit"
+    }
+  }
+}
