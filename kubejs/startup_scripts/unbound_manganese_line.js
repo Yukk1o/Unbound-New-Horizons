@@ -41,7 +41,19 @@ StartupEvents.registry('item', event => {
 		.texture('kubejs:item/alloy_718_plate')
 		.maxStackSize(64)
 
-	console.info('[S3锰线] 注册物品 5 件：一氧化锰 / 硫酸锰 / 电解锰片 / 718合金 / 718合金板')
+	// 718 合金棒 / 滚珠 / 环（2026-12-14 用户定稿：棒·滚珠走高级车床，环走高级冲压机）
+	//   贴图 16px 冷钢蓝，gen_alloy718_parts.py 生成，与 718 锭同调色板
+	event.create('alloy_718_rod')
+		.texture('kubejs:item/alloy_718_rod')
+		.maxStackSize(64)
+	event.create('alloy_718_ball')
+		.texture('kubejs:item/alloy_718_ball')
+		.maxStackSize(64)
+	event.create('alloy_718_ring')
+		.texture('kubejs:item/alloy_718_ring')
+		.maxStackSize(64)
+
+	console.info('[S3锰线] 注册物品 8 件：一氧化锰 / 硫酸锰 / 电解锰片 / 718合金 / 718合金板 / 718棒 / 718滚珠 / 718环')
 })
 
 StartupEvents.registry('fluid', event => {
