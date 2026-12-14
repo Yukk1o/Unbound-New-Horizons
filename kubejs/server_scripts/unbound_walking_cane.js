@@ -49,4 +49,33 @@ ServerEvents.recipes(event => {
 	})
 
 	console.info('[Unbound/步行手杖] 钻石步行手杖：工作台配方删除，改为激光雕刻机 4 钻石 / 30 秒')
+
+	// ------------------------------------------------------------
+	// 末影步行手杖（walking_cane:ender_cane）—— 2026-12-14 用户定稿
+	//   原工作台无序：钻石手杖 + 末影之眼 + 黑曜石 → 整条删除
+	//   改高级装配机 unbound:advanced_assembling：
+	//     钻石手杖 + 末影之眼 + 黑曜石 + 强化合金×1 → ×1
+	//   工时/功率用户未指定：按惯例 200t / 320 FE/t；无流体输入
+	// ------------------------------------------------------------
+	event.remove({ id: 'walking_cane:ender_cane' })
+
+	event.custom({
+		type: 'unbound:advanced_assembling',
+		priority: 0,
+		duration: 200,
+		inputs: {
+			item: [
+				{ content: { item: 'walking_cane:diamond_cane', count: 1 } },   // 钻石步行手杖 ×1
+				{ content: { item: 'minecraft:ender_eye', count: 1 } },          // 末影之眼 ×1
+				{ content: { item: 'minecraft:obsidian', count: 1 } },           // 黑曜石 ×1
+				{ content: { item: 'mekanism:alloy_reinforced', count: 1 } }     // 强化合金 ×1（本次新增）
+			],
+			forge_energy: [{ content: 320, perTick: true }]
+		},
+		outputs: {
+			item: [{ content: { item: 'walking_cane:ender_cane', count: 1 } }]
+		}
+	}).id('unbound:advanced_assembling/ender_cane')
+
+	console.info('[Unbound/步行手杖] 末影步行手杖：工作台配方删除，改高级装配机 钻石手杖+末影之眼+黑曜石+强化合金×1（200t/320FE/t）')
 })

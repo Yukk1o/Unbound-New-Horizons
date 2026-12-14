@@ -23,6 +23,12 @@
         "sound_id": "unbound:ambience.moon.highlands.additions"
       },
       "tick_chance": 0.003
+    },
+    "music": {
+      "max_delay": 7200,
+      "min_delay": 4800,
+      "replace_current_music": true,
+      "sound": "unbound:music.moon"
     }
   },
   "carvers": {

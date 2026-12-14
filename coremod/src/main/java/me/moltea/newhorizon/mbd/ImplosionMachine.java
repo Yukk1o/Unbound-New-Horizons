@@ -31,7 +31,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * 聚爆压缩机 —— MBD2 多方块（2026-12-11 从 MMCR 迁移）。
  *
  * <p><b>结构 3×3×3 封闭盒（27 格）</b>：机身 = IE 钢金属板 / 石板钢面板，
- * 主控嵌后墙中排中央，内部中央 1 格空腔。接口只嵌机壳位（主控位除外）：
+ * 主控嵌前墙中排中央（2026-12-14 起，正面朝外成型），内部中央 1 格空腔。接口只嵌机壳位（主控位除外）：
  * 物品入 ×1、物品出 ×1、电源入 ×1~4（LV/MV 通用口都认）。
  * ⚠ 不放流体接口：聚爆是干式冲击成型，只走物品（沿旧版铁律）。
  *
@@ -145,10 +145,15 @@ public final class ImplosionMachine {
      *
      * <pre>
      * y2 顶：XXX / XXX / XXX
-     * y1 中：XCX（后墙，C=主控）/ X X（中排，中央空腔）/ XXX（前墙）
+     * y1 中：XXX（后墙）/ X X（中排，中央空腔）/ XCX（前墙，C=主控）
      * y0 底：XXX / XXX / XXX
      * </pre>
      * X = 机身（钢金属板或石板钢面板，可嵌接口）；空格 = 空腔。
+     *
+     * <p><b>2026-12-14 朝向修复</b>：主控 C 从 string j=0 移到 j=2（FRONT 末端）。
+     * MBD2 的 string 行沿主控正面（facing）方向递增（FRONT=identity）。主控在 j=0 时
+     * 盒子整体落在 j 增大侧=主控正面侧，玩家必须让主控正面朝机器内部（朝内）才成型；
+     * 移到 j=2 后盒子落在主控背面，主控正面朝外即可成型（与 HTR 主控在 FRONT 末端一致）。
      */
     private static BlockPattern buildPattern(MBDMultiblockMachine machine) {
         Block casing = BuiltInRegistries.BLOCK.get(CASING);
@@ -180,7 +185,7 @@ public final class ImplosionMachine {
                 RelativeDirection.LEFT, RelativeDirection.FRONT, RelativeDirection.UP);
         factory = factory
                 .aisle("XXX", "XXX", "XXX")   // y0 底层
-                .aisle("XCX", "X X", "XXX")   // y1 中层：后墙主控、中央空腔
+                .aisle("XXX", "X X", "XCX")   // y1 中层：后墙、中央空腔、前墙主控（正面朝外）
                 .aisle("XXX", "XXX", "XXX");  // y2 顶层
         return factory
                 .where('C', Predicates.controller(Predicates.blocks(controller)))

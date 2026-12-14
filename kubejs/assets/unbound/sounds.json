@@ -1,0 +1,21 @@
+{
+  "music.moon": {
+    "sounds": [
+      {
+        "name": "unbound:music/moon/ubnh_moon_1",
+        "stream": true,
+        "volume": 0.6
+      },
+      {
+        "name": "unbound:music/moon/ubnh_moon_2",
+        "stream": true,
+        "volume": 0.6
+      },
+      {
+        "name": "unbound:music/moon/ubnh_moon_3",
+        "stream": true,
+        "volume": 0.6
+      }
+    ]
+  }
+}

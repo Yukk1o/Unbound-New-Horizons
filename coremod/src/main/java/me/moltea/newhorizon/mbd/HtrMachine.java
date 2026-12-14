@@ -6,6 +6,7 @@ import com.lowdragmc.mbd2.api.pattern.FactoryBlockPattern;
 import com.lowdragmc.mbd2.api.pattern.MultiblockShapeInfo;
 import com.lowdragmc.mbd2.api.pattern.Predicates;
 import com.lowdragmc.mbd2.api.pattern.TraceabilityPredicate;
+import com.lowdragmc.mbd2.api.pattern.predicates.PatternPredicate;
 import com.lowdragmc.mbd2.api.pattern.util.RelativeDirection;
 import com.lowdragmc.mbd2.api.recipe.MBDRecipeType;
 import com.lowdragmc.mbd2.common.event.MBDRegistryEvent;
@@ -243,6 +244,12 @@ public final class HtrMachine {
 
         // 线圈位：5 档任意混放（实际档位要求由 HtrEvents 判档）
         TraceabilityPredicate coil = Predicates.blocks(coil1, coil2, coil3, coil4, coil5);
+        // 2026-12-14 朝向修复：线圈是带 horizontal_facing 的 MBD part 方块，MBD2 默认
+        // rotateFollowController=true 会把每格方块状态按主控朝向逆旋转后再比对；铌线圈
+        // (mk3) 等档位一旦朝向与主控推导值不符就占位失败 → 表现为"必须固定朝向才成型"。
+        // 这里对线圈谓词关闭旋转跟随：只认 block 身份、不认 facing，任意朝向都能成型。
+        // 不改 rotationState（NONE/ALL 会让 onLoad 抛 CCW of up），规避历史崩溃铁律。
+        noRotateFollow(coil);
 
         // 2026-12-11 硬性下限：配方含物品/流体 → 对应口 ≥1；物品入/出各 1、流体入/出各 1、能量入 1~2（LV/MV 合并计数）
         TraceabilityPredicate itemIn = Predicates.blocks(mvItemIn)
@@ -282,6 +289,21 @@ public final class HtrMachine {
         int[] repetition = new int[4];
         java.util.Arrays.fill(repetition, 1);
         return new MultiblockShapeInfo[]{new MultiblockShapeInfo(pattern.getPreview(repetition))};
+    }
+
+    /**
+     * 关闭谓词的"旋转跟随主控"：把 common/limited 内每条 PatternPredicate 的
+     * {@code rotateFollowController} 置 false。这样 MBD2 结构校验时不会把该格方块
+     * 状态按主控朝向逆旋转，facing 不参与匹配（对带 horizontal_facing 的 part 尤其关键）。
+     * 供线圈等"朝向无关"的位置使用。
+     */
+    private static void noRotateFollow(TraceabilityPredicate predicate) {
+        for (PatternPredicate p : predicate.common) {
+            p.rotateFollowController = false;
+        }
+        for (PatternPredicate p : predicate.limited) {
+            p.rotateFollowController = false;
+        }
     }
 
     /** 线圈档位：部件 id → 1..5，非线圈返回 0。 */
