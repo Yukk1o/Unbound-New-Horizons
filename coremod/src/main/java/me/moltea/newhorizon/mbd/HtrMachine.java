@@ -6,7 +6,6 @@ import com.lowdragmc.mbd2.api.pattern.FactoryBlockPattern;
 import com.lowdragmc.mbd2.api.pattern.MultiblockShapeInfo;
 import com.lowdragmc.mbd2.api.pattern.Predicates;
 import com.lowdragmc.mbd2.api.pattern.TraceabilityPredicate;
-import com.lowdragmc.mbd2.api.pattern.predicates.PatternPredicate;
 import com.lowdragmc.mbd2.api.pattern.util.RelativeDirection;
 import com.lowdragmc.mbd2.api.recipe.MBDRecipeType;
 import com.lowdragmc.mbd2.common.event.MBDRegistryEvent;
@@ -169,7 +168,7 @@ public final class HtrMachine {
                 .machineLevel(0)
                 .hasUI(true)
                 // 2026-12-11：通用端口页（能量条 + 接口物品/流体只读展示）
-                .uiTemplate(MachineUiBuilder.mbdPortPage(
+                .uiTemplate(MachineUiBuilder.mbdStatusPage(
                         "block.new_horizoncore.htr", "gui.new_horizoncore.htr.hint"))
                 .build();
 
@@ -242,26 +241,29 @@ public final class HtrMachine {
         Block lvFluidOut = BuiltInRegistries.BLOCK.get(NHLvPorts.FLUID_OUT);
         Block lvEnergyIn = BuiltInRegistries.BLOCK.get(NHLvPorts.ENERGY_IN);
 
-        // 线圈位：5 档任意混放（实际档位要求由 HtrEvents 判档）
+        // 线圈位：5 档任意混放（实际档位要求由 HtrEvents 判档）。
+        // 2026-12-14 复审撤销"朝向修复"：反编译核实 PredicateBlocks 只比对 getBlock()
+        // 的方块身份，facing 不参与匹配；rotateFollowController 对线圈成型无影响。
+        // 先前 noRotateFollow 无效，已移除线圈位调用（方法一并删除）。
         TraceabilityPredicate coil = Predicates.blocks(coil1, coil2, coil3, coil4, coil5);
-        // 2026-12-14 朝向修复：线圈是带 horizontal_facing 的 MBD part 方块，MBD2 默认
-        // rotateFollowController=true 会把每格方块状态按主控朝向逆旋转后再比对；铌线圈
-        // (mk3) 等档位一旦朝向与主控推导值不符就占位失败 → 表现为"必须固定朝向才成型"。
-        // 这里对线圈谓词关闭旋转跟随：只认 block 身份、不认 facing，任意朝向都能成型。
-        // 不改 rotationState（NONE/ALL 会让 onLoad 抛 CCW of up），规避历史崩溃铁律。
-        noRotateFollow(coil);
 
-        // 2026-12-11 硬性下限：配方含物品/流体 → 对应口 ≥1；物品入/出各 1、流体入/出各 1、能量入 1~2（LV/MV 合并计数）
-        TraceabilityPredicate itemIn = Predicates.blocks(mvItemIn)
-                .or(Predicates.blocks(lvItemIn)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate itemOut = Predicates.blocks(mvItemOut)
-                .or(Predicates.blocks(lvItemOut)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate fluidIn = Predicates.blocks(mvFluidIn)
-                .or(Predicates.blocks(lvFluidIn)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate fluidOut = Predicates.blocks(mvFluidOut)
-                .or(Predicates.blocks(lvFluidOut)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn)
-                .or(Predicates.blocks(lvEnergyIn)).setMinGlobalLimited(1).setMaxGlobalLimited(2, 0);
+        // 2026-12-14 根因修复：接口 LV/MV 必须"任一即可"，不能写成两个 predicate 各自 or。
+        // 反编译核实：TraceabilityPredicate.or() 会生成【两个独立 PatternPredicate】，
+        // 再 setMinGlobalLimited(1) 会把 minCount=1 分别设到这两个上；checkPatternAt 的
+        // globalCount 又是【按单个 predicate 对象】计数的 → 结构被迫 MV 口 AND LV 口各放 1 个。
+        // 前期只有 LV 口时 MV 那半永远凑不齐 → 表现"换什么线圈都不成型"（线圈朝向无关）。
+        // 正解：把 LV/MV 塞进同一个 Predicates.blocks(mv, lv)，minCount/maxCount 就作用于
+        // "这一类接口的总数"，MV 或 LV 任一满足即可；energy 合并计数 ≤2 也与此一致。
+        TraceabilityPredicate itemIn = Predicates.blocks(mvItemIn, lvItemIn)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate itemOut = Predicates.blocks(mvItemOut, lvItemOut)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate fluidIn = Predicates.blocks(mvFluidIn, lvFluidIn)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate fluidOut = Predicates.blocks(mvFluidOut, lvFluidOut)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn, lvEnergyIn)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(2, 0);
 
         // 机壳位可嵌接口（沿旧版「接口嵌前/中/后三片机壳位」）
         TraceabilityPredicate x = Predicates.blocks(casing)
@@ -289,21 +291,6 @@ public final class HtrMachine {
         int[] repetition = new int[4];
         java.util.Arrays.fill(repetition, 1);
         return new MultiblockShapeInfo[]{new MultiblockShapeInfo(pattern.getPreview(repetition))};
-    }
-
-    /**
-     * 关闭谓词的"旋转跟随主控"：把 common/limited 内每条 PatternPredicate 的
-     * {@code rotateFollowController} 置 false。这样 MBD2 结构校验时不会把该格方块
-     * 状态按主控朝向逆旋转，facing 不参与匹配（对带 horizontal_facing 的 part 尤其关键）。
-     * 供线圈等"朝向无关"的位置使用。
-     */
-    private static void noRotateFollow(TraceabilityPredicate predicate) {
-        for (PatternPredicate p : predicate.common) {
-            p.rotateFollowController = false;
-        }
-        for (PatternPredicate p : predicate.limited) {
-            p.rotateFollowController = false;
-        }
     }
 
     /** 线圈档位：部件 id → 1..5，非线圈返回 0。 */

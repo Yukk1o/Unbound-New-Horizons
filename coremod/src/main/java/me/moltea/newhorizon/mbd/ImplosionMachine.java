@@ -100,7 +100,7 @@ public final class ImplosionMachine {
         ConfigMachineSettings settings = ConfigMachineSettings.builder()
                 .machineLevel(0)
                 .hasUI(true)
-                .uiTemplate(MachineUiBuilder.mbdPortPage(
+                .uiTemplate(MachineUiBuilder.mbdStatusPage(
                         "block.new_horizoncore.implosion_compressor",
                         "gui.new_horizoncore.implosion_compressor.hint"))
                 .build();
@@ -168,13 +168,17 @@ public final class ImplosionMachine {
         Block lvItemOut = BuiltInRegistries.BLOCK.get(NHLvPorts.ITEM_OUT);
         Block lvEnergyIn = BuiltInRegistries.BLOCK.get(NHLvPorts.ENERGY_IN);
 
-        // 2026-12-11 硬性下限：物品入/出 ≥1、能量入 1~4（第 2 口起超频）；无流体配方
-        TraceabilityPredicate itemIn = Predicates.blocks(mvItemIn)
-                .or(Predicates.blocks(lvItemIn)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate itemOut = Predicates.blocks(mvItemOut)
-                .or(Predicates.blocks(lvItemOut)).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
-        TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn)
-                .or(Predicates.blocks(lvEnergyIn)).setMinGlobalLimited(1).setMaxGlobalLimited(4, 0);
+        // 2026-12-14 根因修复（同 HTR）：接口 LV/MV 必须"任一即可"。
+        // 旧写法 .or(blocks(lv)) 会生成两个独立 predicate，setMin 后各自 minCount=1，
+        // 而 globalCount 按单个 predicate 计数 → 结构被迫 MV 口 AND LV 口各放 1 个。
+        // 前期只有 LV 口时 MV 那半凑不齐 → "怎么摆都不成型"。
+        // 正解：LV/MV 塞进同一个 blocks()，min/max 作用于"该类接口总数"，任一满足即可。
+        TraceabilityPredicate itemIn = Predicates.blocks(mvItemIn, lvItemIn)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate itemOut = Predicates.blocks(mvItemOut, lvItemOut)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn, lvEnergyIn)
+                .setMinGlobalLimited(1).setMaxGlobalLimited(4, 0);
 
         // 机壳位可嵌接口（主控位除外，接口位置任意）
         TraceabilityPredicate x = Predicates.blocks(casing)

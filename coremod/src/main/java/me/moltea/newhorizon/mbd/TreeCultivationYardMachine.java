@@ -135,7 +135,7 @@ public final class TreeCultivationYardMachine {
         ConfigMachineSettings settings = ConfigMachineSettings.builder()
                 .machineLevel(0)
                 .hasUI(true)
-                .uiTemplate(MachineUiBuilder.mbdPortPage("block.new_horizoncore.tree_cultivation_yard", "gui.new_horizoncore.tree_cultivation_yard.hint"))
+                .uiTemplate(MachineUiBuilder.mbdStatusPage("block.new_horizoncore.tree_cultivation_yard", "gui.new_horizoncore.tree_cultivation_yard.hint"))
                 .build();
 
         ConfigRecipeLogicSettings recipeLogic = ConfigRecipeLogicSettings.builder()

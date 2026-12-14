@@ -64,10 +64,11 @@ public final class NHUiBinding {
             case "vacuum_gas_turbine" -> VacuumGasTurbineMachine.bindMachineUi(ui, machine);
             // 氧气立场发生器（2026-12-13）：能量/氧气/化学品/进度/按钮全部绑定
             case "oxygen_field_generator" -> OxygenFieldMachine.bindMachineUi(ui, machine);
-            // 多方块通用端口页（2026-12-11）：槽位按结构实际接口绑定，缺的隐藏
+            // 依赖接口的多方块机器（2026-12-14 定稿）：GUI 只显示状态，不画格子
+            // 物品/流体全走结构接口吞吐，主控画格子会和接口槽冲突 → 纯状态页
             case "htr", "implosion_compressor", "chemical_reactor",
                  "aluminothermic_reactor", "electron_beam_melter",
-                 "tree_cultivation_yard" -> mbdPorts(ui, machine);
+                 "tree_cultivation_yard" -> mbdStatus(ui, machine);
             // 月球基地维生舱：氧气罐/燃料罐/能量条/状态行（纯流体，无物品格）
             case "lunar_habitat_core", "lunar_corridor" -> habitat(ui, machine);
             default -> {
@@ -133,7 +134,71 @@ public final class NHUiBinding {
         return (int) Math.min(Integer.MAX_VALUE, v);
     }
 
-    // ═══════════════ 多方块通用端口页（2026-12-11）═══════════════
+    // ═══════════════ 多方块纯状态页（2026-12-14 用户定稿）═══════════════
+
+    /**
+     * HTR / 聚爆 / 化学釜 / 铝热炉 / 电子束炉 / 栽培场：这类机器的物料全部走结构接口
+     * 吞吐，主控 GUI <b>不再画任何物品 / 流体 / 化学品格子</b>（会与接口槽冲突、且玩家
+     * 误以为能在主控取放）。主控只显示三样只读信息：能量条、配方进度、运行状态。
+     *
+     * <p>状态行两端各自求值：运行中 / 待机 / 缺料等待；电子束熔炼炉额外在非月球维度
+     * 把 hint 行改红字警告。
+     */
+    private static void mbdStatus(UI ui, MBDMachine machine) {
+        // 能量口合计（MV + LV 合并计数）：条 + 行
+        List<ForgeEnergyCapabilityTrait> energy = UiBind.energyTraits(
+                machine, NHMvPorts.ENERGY_IN, NHLvPorts.ENERGY_IN);
+        UiBind.bindBar(ui, MachineUiBuilder.ENERGY_BAR,
+                () -> (int) Math.min(Integer.MAX_VALUE, UiBind.sumStored(energy)),
+                () -> (int) Math.min(Integer.MAX_VALUE, UiBind.sumCapacity(energy)));
+        UiBind.bindHoverLines(ui, MachineUiBuilder.ENERGY_BAR);
+        UiBind.bindRow(ui, MachineUiBuilder.ROW_ENERGY, new IntSupplier[]{
+                () -> (int) Math.min(Integer.MAX_VALUE, UiBind.sumStored(energy)),
+                () -> (int) Math.min(Integer.MAX_VALUE, UiBind.sumCapacity(energy)),
+        }, v -> Component.translatable("gui.new_horizoncore.row.energy_port",
+                UiBind.fmt(v[0]), UiBind.fmt(v[1])));
+        // 进度行
+        UiBind.bindRow(ui, MachineUiBuilder.ROW_PROGRESS, new IntSupplier[]{
+                () -> progressPercent(machine),
+        }, v -> Component.translatable("gui.new_horizoncore.row.progress", v[0]));
+        // 运行状态行（服务端取状态，两端同码译）
+        UiBind.bindRow(ui, MachineUiBuilder.ROW_STATUS, new IntSupplier[]{
+                () -> mbdRunState(machine),
+        }, v -> switch (v[0]) {
+            case 1 -> Component.translatable("gui.new_horizoncore.mbd.status.working");
+            case 2 -> Component.translatable("gui.new_horizoncore.mbd.status.waiting");
+            default -> Component.translatable("gui.new_horizoncore.mbd.status.idle");
+        });
+        // 电子束熔炼炉：维度硬门槛提示写在 hint 行（非月球红字，月球正常 hint）。
+        if (machine.getDefinition().id().equals(ElectronBeamMelterMachine.ID)) {
+            UiBind.bindLocalRow(ui, MachineUiBuilder.ROW_HINT, () -> {
+                var level = machine.getLevel();
+                boolean onMoon = level != null
+                        && ElectronBeamEvents.MOON.equals(level.dimension().location());
+                return onMoon
+                        ? Component.translatable("gui.new_horizoncore.electron_beam_melter.hint")
+                        : Component.translatable(ElectronBeamEvents.DENY_HINT_KEY)
+                                .withStyle(net.minecraft.ChatFormatting.RED);
+            });
+        }
+    }
+
+    /** 运行态：0 待机 / 1 运行中 / 2 缺料等待。 */
+    private static int mbdRunState(MBDMachine machine) {
+        RecipeLogic logic = machine.getRecipeLogic();
+        if (logic == null) {
+            return 0;
+        }
+        if (logic.isWorking()) {
+            return 1;
+        }
+        if (logic.isWaiting()) {
+            return 2;
+        }
+        return 0;
+    }
+
+    // ═══════════════ 多方块通用端口页（旧版，模板已停用）═══════════════
 
     /**
      * HTR / 聚爆 / 化学釜 / 铝热炉 / 电子束炉 / 栽培场：槽位 = 结构里的实际接口

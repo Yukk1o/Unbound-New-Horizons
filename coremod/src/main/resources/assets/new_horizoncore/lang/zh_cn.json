@@ -414,5 +414,8 @@
   "item.new_horizoncore.elite_emitter": "精英高端发射器",
   "item.new_horizoncore.elite_sensor": "精英高端传感器",
   "item.new_horizoncore.elite_robot_arm": "精英高端机械臂",
-  "item.new_horizoncore.elite_field_generator": "精英高端力场发生器"
+  "item.new_horizoncore.elite_field_generator": "精英高端力场发生器",
+  "gui.new_horizoncore.mbd.status.idle": "§7状态 §f待机",
+  "gui.new_horizoncore.mbd.status.working": "§7状态 §a运行中",
+  "gui.new_horizoncore.mbd.status.waiting": "§7状态 §c缺料等待"
 }

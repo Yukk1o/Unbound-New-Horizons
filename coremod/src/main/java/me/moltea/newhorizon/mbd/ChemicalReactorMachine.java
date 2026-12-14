@@ -109,7 +109,7 @@ public final class ChemicalReactorMachine {
         ConfigMachineSettings settings = ConfigMachineSettings.builder()
                 .machineLevel(0)
                 .hasUI(true)
-                .uiTemplate(MachineUiBuilder.mbdPortPage("block.new_horizoncore.chemical_reactor", "gui.new_horizoncore.chemical_reactor.hint"))
+                .uiTemplate(MachineUiBuilder.mbdStatusPage("block.new_horizoncore.chemical_reactor", "gui.new_horizoncore.chemical_reactor.hint"))
                 .build();
 
         ConfigRecipeLogicSettings recipeLogic = ConfigRecipeLogicSettings.builder()

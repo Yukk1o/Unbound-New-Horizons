@@ -70,6 +70,8 @@ public final class MachineUiBuilder {
     public static final String ROW_POWER = "ui:nh_row_power";
     public static final String ROW_PROGRESS = "ui:nh_row_progress";
     public static final String ROW_HINT = "ui:nh_row_hint";
+    /** 接口型多方块「纯状态页」：运行状态行（待机 / 运行中 / 缺料）。 */
+    public static final String ROW_STATUS = "ui:nh_row_status";
 
     private static final ResourceLocation SLOT_TEX =
             ResourceLocation.fromNamespaceAndPath("ldlib2", "textures/gui/slot.png");
@@ -423,6 +425,34 @@ public final class MachineUiBuilder {
         root.addChild(hint);
         row(root, ROW_ENERGY, 90.0F);
         row(root, ROW_PROGRESS, 100.0F);
+        return finish(root);
+    }
+
+    // ═══════════════ 接口型多方块：纯状态页（2026-12-14）═══════════════
+
+    /**
+     * 依赖接口吞吐的多方块主控「纯状态页」——不画任何物品/流体/化学品格子。
+     *
+     * <p>用户 2026-12-14 定稿：这些机器的物料全在机身接口里，主控再画格子会和接口
+     * 冲突、也没有实际意义。主控 GUI 只负责展示运行状态：
+     * <b>能量条 + 进度箭头 + 能量行 + 进度行 + 状态行 + 提示行</b>，没有可点击槽位。
+     *
+     * <p>适用于 chemical_reactor / htr / implosion_compressor /
+     * aluminothermic_reactor / electron_beam_melter / tree_cultivation_yard。
+     */
+    public static UITemplate mbdStatusPage(String titleKey, String hintKey) {
+        UIElement root = frame(titleKey);
+        UiBind.verticalBar(root, ENERGY_BAR, 8.0F, 20.0F, UiBind.FILL_ENERGY);
+        root.addChild(arrowBar(PROGRESS_BAR, 76.0F, 34.0F));
+        // 提示行（静态文案，电子束熔炼炉由绑定端改成红字维度警告）
+        com.lowdragmc.lowdraglib2.gui.ui.elements.Label hint =
+                UiBind.label(hintKey, 0xFF606060, Horizontal.LEFT);
+        hint.setId(ROW_HINT);
+        UiBind.absolute(hint, 8.0F, 62.0F, 160.0F, 9.0F);
+        root.addChild(hint);
+        row(root, ROW_STATUS, 74.0F);
+        row(root, ROW_ENERGY, 86.0F);
+        row(root, ROW_PROGRESS, 98.0F);
         return finish(root);
     }
 
