@@ -293,7 +293,16 @@ ServerEvents.recipes(event => {
 		//   1 精英芯片处理核心 + 4 沉淀硬化镍基板 + 1 高级传感器 + 1 高级发射器 +
 		//   4 强化合金 + 150mB 液态焊锡（焊锡量未指定，按无线接收器同档）
 		['ae2_wireless_booster', 'ae2:wireless_booster', 1, 320, 150,
-			[['unbound:elite_chip_core', 1], [NI718, 4], [SENSOR, 1], [EMIT, 1], [REALLOY, 4]]]
+			[['unbound:elite_chip_core', 1], [NI718, 4], [SENSOR, 1], [EMIT, 1], [REALLOY, 4]]],
+
+		// ── 2026-12-14 补：注册了但一直无本体配方的机器 ──────────────────
+		// 高级灌装机：双泵走流体/化学品双路 + 传感器计量 + 传送带进出瓶（对齐高级固化机档）
+		['advanced_filling_machine', 'new_horizoncore:advanced_filling_machine', 1, 240, 40,
+			[[ECASE, 1], [PLATE, 4], [PUMP, 2], [BELT, 2], [SENSOR, 1], [CIRC, 1], [UHV, 1]]],
+
+		// 氧气场发生器：高级外壳 + 双泵氧路 + 双传感器环境监控 + 发射器布场 + 力场发生器
+		['oxygen_field_generator', 'new_horizoncore:oxygen_field_generator', 1, 280, 60,
+			[[ECASE, 1], [PLATE, 4], [PUMP, 2], [SENSOR, 2], [EMIT, 1], [FFG, 1], [CIRC, 2], [UHV, 2]]]
 	]
 
 	var failed = []
@@ -365,7 +374,14 @@ ServerEvents.recipes(event => {
 		I: INSUL, M: BMOTOR, C: COMP_PLATE, X: MCASE, T: T1CIRC
 	}).id('kubejs:machine_bench/basic_arc_furnace')
 
-	console.info('[机器配方] 基础车床/冲压机/电弧炉 → 工作台合成（无焊锡）')
+	// 2026-12-14 补：基础灌装机（LV 档，对齐上面三台基础机，工作台合成无焊锡）
+	//   中心现代化外壳 + 四角复合板×4 + 上下基础泵×2（流体/化学品双路）
+	//   + 左右基础电路芯片×2。高级灌装机走上面 TABLE 的高级装配机版本，两者不冲突。
+	event.shaped('new_horizoncore:basic_filling_machine', ['PBP', 'CMC', 'PBP'], {
+		P: COMP_PLATE, B: BPUMP, C: T1CIRC, M: MCASE
+	}).id('kubejs:machine_bench/basic_filling_machine')
+
+	console.info('[机器配方] 基础车床/冲压机/电弧炉/灌装机 → 工作台合成（无焊锡）')
 
 	// ── 基础内燃机 · 基础装配机版本（2026-12-12 用户定稿）─────────────────
 	//   与 TABLE 中保留的高级装配机版本【同料】：现代化机器外壳 + 现代化复合材料板×4 +
