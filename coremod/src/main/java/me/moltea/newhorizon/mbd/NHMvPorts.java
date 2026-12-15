@@ -11,6 +11,7 @@ import com.lowdragmc.mbd2.common.machine.definition.config.ConfigPartSettings;
 import com.lowdragmc.mbd2.common.machine.definition.config.MachineState;
 import com.lowdragmc.mbd2.common.machine.definition.config.toggle.ToggleCreativeTab;
 import com.lowdragmc.mbd2.integration.mekanism.trait.chemical.ChemicalTankCapabilityTraitDefinition;
+import com.lowdragmc.mbd2.common.trait.ToggleAutoIO;
 import com.lowdragmc.mbd2.common.trait.fluid.FluidTankCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.item.ItemSlotCapabilityTraitDefinition;
@@ -143,6 +144,13 @@ public final class NHMvPorts {
             items.setRecipeHandlerIO(io);
             items.getCapabilityIO().setAllIO(io);
             items.setGuiIO(IO.BOTH);
+            if (io == IO.OUT) {
+                // 2026-12-15 用户反馈「部分输出口不会自动输出」：输出口必须主动外推，不能只靠相邻方块来抽。
+                ToggleAutoIO autoIO = items.getAutoIO();
+                autoIO.setAllIO(IO.OUT);
+                autoIO.setInterval(1);
+                autoIO.setEnable(true);
+            }
             settings.addTraitDefinition(items);
         });
     }
@@ -157,6 +165,12 @@ public final class NHMvPorts {
             fluid.setRecipeHandlerIO(io);
             fluid.getCapabilityIO().setAllIO(io);
             fluid.setGuiIO(IO.BOTH);
+            if (io == IO.OUT) {
+                ToggleAutoIO autoIO = fluid.getAutoIO();
+                autoIO.setAllIO(IO.OUT);
+                autoIO.setInterval(1);
+                autoIO.setEnable(true);
+            }
             settings.addTraitDefinition(fluid);
         });
     }
@@ -212,6 +226,12 @@ public final class NHMvPorts {
             chem.setRecipeHandlerIO(io);
             chem.getCapabilityIO().setAllIO(io);
             chem.setGuiIO(IO.BOTH);
+            if (io == IO.OUT) {
+                ToggleAutoIO autoIO = chem.getAutoIO();
+                autoIO.setAllIO(IO.OUT);
+                autoIO.setInterval(1);
+                autoIO.setEnable(true);
+            }
             settings.addTraitDefinition(chem);
         });
     }

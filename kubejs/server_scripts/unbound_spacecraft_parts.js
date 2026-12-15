@@ -15,7 +15,7 @@
 //     承压密封环   pressure_seal_ring     —— 不锈钢环 + 橡胶密封面
 //
 //   焊接材料：kubejs:liquid_solder（液态焊锡，走流体罐）
-//     化学品焊锡 unbound:solder 由铅+银在反应釜熔炼，再经旋转冷凝器 1:1 转液态，
+//     化学品焊锡 unbound:solder 由铅+锡在反应釜熔炼，再经旋转冷凝器 1:1 转液态，
 //     见 unbound_solder.js
 //
 //   机器限制：基础装配机 = 9 物品输入槽 / 1 流体罐(32000mB) / 1 输出槽

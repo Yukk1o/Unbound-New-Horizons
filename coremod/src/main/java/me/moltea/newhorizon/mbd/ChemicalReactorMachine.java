@@ -166,16 +166,21 @@ public final class ChemicalReactorMachine {
         // 机壳（进 common，无数量上限）
         TraceabilityPredicate x = Predicates.blocks(casing);
         // 每种接口 LV+MV 都认；带全局数量上限，与机壳 or 合并 → 任意一格可换接口。
-        TraceabilityPredicate ii = Predicates.blocks(itemIn, lvItemIn).setMaxGlobalLimited(2, 1);
-        TraceabilityPredicate io = Predicates.blocks(itemOut, lvItemOut).setMaxGlobalLimited(2, 1);
-        // 硬性下限（用户 2026-12-12 定稿）：电源进、流体进、流体出各至少 1 个
+        // 硬性下限（2026-12-15 用户定稿 · 模板规则）：配方里出现过的输入/输出类别
+        // 结构就必须有对应接口 —— 本机配方有物品进出、流体进出、化学品进出、电力输入，
+        // 所以这七类口全部至少 1 个（化学品口不漏）。
+        TraceabilityPredicate ii = Predicates.blocks(itemIn, lvItemIn)
+                .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
+        TraceabilityPredicate io = Predicates.blocks(itemOut, lvItemOut)
+                .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
         TraceabilityPredicate fi = Predicates.blocks(fluidIn, lvFluidIn)
                 .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
         TraceabilityPredicate fo = Predicates.blocks(fluidOut, lvFluidOut)
                 .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
-        // 化学品进出保留支持（现有十几条 MEK 灌注配方要用），但不强制
-        TraceabilityPredicate ci = Predicates.blocks(chemIn, lvChemIn).setMaxGlobalLimited(2, 1);
-        TraceabilityPredicate co = Predicates.blocks(chemOut, lvChemOut).setMaxGlobalLimited(2, 1);
+        TraceabilityPredicate ci = Predicates.blocks(chemIn, lvChemIn)
+                .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
+        TraceabilityPredicate co = Predicates.blocks(chemOut, lvChemOut)
+                .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
         TraceabilityPredicate ei = Predicates.blocks(energyIn, lvEnergyIn)
                 .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
 

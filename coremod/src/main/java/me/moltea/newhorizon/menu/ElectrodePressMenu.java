@@ -73,7 +73,13 @@ public class ElectrodePressMenu extends AbstractContainerMenu {
         Container container = wrap(items);
 
         this.addSlot(new Slot(container, ElectrodePressBlockEntity.SLOT_POWDER, POWDER_X, POWDER_Y));
-        this.addSlot(new Slot(container, ElectrodePressBlockEntity.SLOT_MOLD, MOLD_X, MOLD_Y));
+        this.addSlot(new Slot(container, ElectrodePressBlockEntity.SLOT_MOLD, MOLD_X, MOLD_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                // 仅杆模具可放（Container 包装默认 canPlaceItem=true，会放行任意物品）
+                return ElectrodePressBlockEntity.isMold(stack);
+            }
+        });
         this.addSlot(new Slot(container, ElectrodePressBlockEntity.SLOT_OUTPUT, OUTPUT_X, OUTPUT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {

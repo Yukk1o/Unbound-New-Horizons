@@ -23,6 +23,7 @@ import com.lowdragmc.mbd2.common.machine.definition.config.ConfigMachineSettings
 import com.lowdragmc.mbd2.common.machine.definition.config.ConfigRecipeLogicSettings;
 import com.lowdragmc.mbd2.common.machine.definition.config.MachineState;
 import com.lowdragmc.mbd2.common.machine.definition.config.toggle.ToggleCreativeTab;
+import com.lowdragmc.mbd2.common.trait.ToggleAutoIO;
 import com.lowdragmc.mbd2.common.trait.fluid.FluidTankCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.item.ItemSlotCapabilityTraitDefinition;
@@ -173,6 +174,11 @@ public final class AdvancedAssemblerMachine {
         itemOutput.setRecipeHandlerIO(IO.OUT);
         itemOutput.setGuiIO(IO.OUT);
         itemOutput.getCapabilityIO().setAllIO(IO.OUT);
+        // 2026-12-15：输出槽每 tick 主动外推（修复「输出口不会自动输出」）。
+        ToggleAutoIO outAuto = itemOutput.getAutoIO();
+        outAuto.setAllIO(IO.OUT);
+        outAuto.setInterval(1);
+        outAuto.setEnable(true);
 
         // 1 个流体输入罐：六面均可注入
         FluidTankCapabilityTraitDefinition fluidInput = new FluidTankCapabilityTraitDefinition();

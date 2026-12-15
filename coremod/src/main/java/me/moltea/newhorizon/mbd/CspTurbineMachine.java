@@ -194,10 +194,11 @@ public final class CspTurbineMachine {
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
         TraceabilityPredicate b = Predicates.blocks(casing);
-                // 2026-12-10 23:02 用户定稿：本机机身格可换成接口（各限 2 个），其余部位不可替换
+        // 2026-12-15 用户定稿 · 模板规则：steam_power 配方有蒸汽输入、电力输出
+        // → 流体进 / 能源出 全部强制至少 1 个（各上限 2），其余部位不可替换。
         TraceabilityPredicate m = Predicates.blocks(base)
-                .or(Predicates.blocks(fluidIn).setMaxGlobalLimited(2, 0))
-                .or(Predicates.blocks(energyPort).setMaxGlobalLimited(2, 0));
+                .or(Predicates.blocks(fluidIn).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
+                .or(Predicates.blocks(energyPort).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1));
         TraceabilityPredicate f = Predicates.blocks(frame);
         TraceabilityPredicate r = Predicates.blocks(rotor);
         TraceabilityPredicate g = Predicates.blocks(glass);

@@ -156,8 +156,9 @@ public final class CspTankMachine {
         TraceabilityPredicate s = Predicates.blocks(casing);
         TraceabilityPredicate k = Predicates.blocks(core);
         TraceabilityPredicate f = Predicates.blocks(frame);
-        TraceabilityPredicate w = Predicates.blocks(fluidIn).setMaxGlobalLimited(1, 1);
-        TraceabilityPredicate v = Predicates.blocks(fluidOut).setMaxGlobalLimited(1, 1);
+        // 2026-12-15 用户定稿 · 模板规则：储热罐的功能就是蒸汽进/出 → 两个流体口各强制 1 个。
+        TraceabilityPredicate w = Predicates.blocks(fluidIn).setMinGlobalLimited(1, 1).setMaxGlobalLimited(1, 1);
+        TraceabilityPredicate v = Predicates.blocks(fluidOut).setMinGlobalLimited(1, 1).setMaxGlobalLimited(1, 1);
 
         FactoryBlockPattern factory = FactoryBlockPattern.start(
                 RelativeDirection.LEFT, RelativeDirection.FRONT, RelativeDirection.UP);
@@ -263,9 +264,20 @@ public final class CspTankMachine {
             }
         }
 
+        /** 是否指定方块 id 的接口（输入口/输出口都是通用流体口，靠方块 id 区分）。 */
+        private static boolean isPort(FluidTankCapabilityTrait port, ResourceLocation id) {
+            final MBDMachine pm = port.getMachine();
+            return pm != null && pm.getHolder() != null
+                    && id.equals(BuiltInRegistries.BLOCK.getKey(pm.getHolder().getBlockState().getBlock()));
+        }
+
         /** 从端口（流体 trait）抽蒸汽灌进主控罐，返回搬了多少 mB。 */
         private int pullFromPort(FluidTankCapabilityTrait port, FluidStorage tank, Fluid steam, int amount) {
             if (port.storages == null || port.storages.length == 0) {
+                return 0;
+            }
+            // 2026-12-15：只从流体输入口抽（输出口里的蒸汽是待外送的，不能倒吸回来）
+            if (!isPort(port, NHMvPorts.FLUID_IN)) {
                 return 0;
             }
             int moved = 0;
@@ -295,6 +307,10 @@ public final class CspTankMachine {
         /** 从主控罐抽蒸汽灌进端口（流体 trait），返回搬了多少 mB。 */
         private int pushToPort(FluidStorage tank, FluidTankCapabilityTrait port, Fluid steam, int amount) {
             if (port.storages == null || port.storages.length == 0) {
+                return 0;
+            }
+            // 2026-12-15：只往流体输出口推（别灌进输入口）
+            if (!isPort(port, NHMvPorts.FLUID_OUT)) {
                 return 0;
             }
             int moved = 0;

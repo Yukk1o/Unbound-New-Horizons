@@ -260,8 +260,10 @@ public final class HtrMachine {
                 .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
         TraceabilityPredicate fluidIn = Predicates.blocks(mvFluidIn, lvFluidIn)
                 .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+        // 2026-12-15 用户定稿 · 模板规则：HTR 配方没有任何流体输出 → 流体输出口不强制
+        // （保留可放、上限 1），只有「配方里出现过」的四类口强制至少 1 个。
         TraceabilityPredicate fluidOut = Predicates.blocks(mvFluidOut, lvFluidOut)
-                .setMinGlobalLimited(1).setMaxGlobalLimited(1, 0);
+                .setMaxGlobalLimited(1, 0);
         TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn, lvEnergyIn)
                 .setMinGlobalLimited(1).setMaxGlobalLimited(2, 0);
 

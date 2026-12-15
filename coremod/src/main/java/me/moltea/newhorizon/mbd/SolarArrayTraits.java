@@ -3,8 +3,10 @@ package me.moltea.newhorizon.mbd;
 import com.lowdragmc.mbd2.api.capability.recipe.IO;
 import com.lowdragmc.mbd2.common.machine.MBDMachine;
 import com.lowdragmc.mbd2.common.machine.MBDMultiblockMachine;
+import com.lowdragmc.mbd2.common.trait.ITrait;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTrait;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTraitDefinition;
+import java.util.List;
 import net.minecraft.world.level.Level;
 
 /**
@@ -67,6 +69,31 @@ final class SolarArrayTraits {
             final int fe = SolarArrayMachine.fePerTick(level, machine.getPos());
             if (fe > 0) {
                 storage.receiveEnergy(fe, false);
+            }
+            // 2026-12-15：把电推给结构里的通用电源输出口（那 1M 缓冲才是玩家/线缆抽的口子）。
+            // 通用能源口内部 autoIO 已统一成「主动外推」（只推自己缓冲里的电），
+            // 不会反抽主控的电，所以这里必须像再生燃料电池那样跨 trait 显式搬。
+            pushEnergy(machine);
+        }
+
+        /** 只往「别的」能量 trait（电源输出口）里灌，避免自己抽自己。 */
+        private void pushEnergy(MBDMachine machine) {
+            final List<ITrait> traits = machine.getRecipeLogicTraits();
+            for (ITrait trait : traits) {
+                if (!(trait instanceof ForgeEnergyCapabilityTrait other) || other == this) {
+                    continue;
+                }
+                if (other.storage == null) {
+                    continue;
+                }
+                final int available = storage.extractEnergy(SolarArrayMachine.FE_MAX_EXTRACT, true);
+                if (available <= 0) {
+                    continue;
+                }
+                final int accepted = other.storage.receiveEnergy(available, false);
+                if (accepted > 0) {
+                    storage.extractEnergy(accepted, false);
+                }
             }
         }
     }

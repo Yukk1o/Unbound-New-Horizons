@@ -148,7 +148,7 @@ ServerEvents.recipes(event => {
 	//     金线 kubejs:gold_wire、尼龙布 kubejs:nylon_cloth、尼龙 6 kubejs:nylon_6、
 	//     液态焊锡 kubejs:liquid_solder（流体）、现代复合板 kubejs:composite_alloy_plate
 	//   全部流体需求统一用液态焊锡（原环氧树脂已替换）：
-	//     焊锡（化学品 unbound:solder）由铅+银在反应釜熔炼，再经旋转冷凝器转成液态焊锡，
+	//     焊锡（化学品 unbound:solder）由铅+锡在反应釜熔炼，再经旋转冷凝器转成液态焊锡，
 	//     详见 unbound_solder.js
 	//
 	//   屏幕 = 内屏模组(液晶面板) + 驱动板(精英芯片/集成电路/晶体管/电容) + 背板

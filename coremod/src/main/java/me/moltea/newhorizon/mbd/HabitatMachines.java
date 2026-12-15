@@ -232,7 +232,8 @@ public final class HabitatMachines {
         // v10：氧气/燃料罐与电力都来自结构里的 MV 接口 part，MBD2 会把 part 的
         // recipe handler 汇总到主控 holder，配方从接口读写；主控自身不再放重复 trait，
         // 避免同一路流体/能量被两个 handler 各扣一次。
-        // 配件数量在 buildPattern 强制：2 个 MV 流体口（氧气+燃料）+ 2 个 MV 能量口。
+        // 配件数量在 buildPattern 强制：1~2 个 MV 流体口（燃料/氧气）+ 1~2 个化学品口（MEK 氧）
+        // + 严格 2 个 MV 能量口。
 
         // 运行配方逻辑：氧气+燃料+电力，无物品、无产物，按 priority 择优燃料。
         // 核心舱 / 走廊用各自配方类型，消耗量相差 4 倍。
@@ -292,11 +293,11 @@ public final class HabitatMachines {
         Block part = BuiltInRegistries.BLOCK.get(DOOR_PART);
         Block controller = BuiltInRegistries.BLOCK.get(id);
 
-        // v11：MV 接口 + 化学品口（2026-12-12 用户定稿）。
-        // 电源口仍严格 2 个 MV。氧气有两条来路，二选一即可：
-        //   ① 流体氧：2 个 MV 流体口（一个接 c:oxygen 流体、一个接燃料）；
-        //   ② 化学品氧：1 个 MV/LV 化学品口（接 MEK 气管 mekanism:oxygen）+ 1 个流体口（燃料）。
-        // 因此流体口放宽到 1~2 个，化学品口可选 0~2 个；previewCount 让引导图各显示一个/两个。
+        // v14（2026-12-15 用户定稿 · 模板规则）：配方里存在流体输入、化学品输入（化学品氧版）
+        // 与能量输入 → 三类接口全部强制至少 1 个：
+        //   · 流体口 1~2 个（化学品氧版接燃料；流体氧版接氧气+燃料）；
+        //   · 化学品口 1~2 个（MEK 氧气，MV/LV 都认）；
+        //   · 能量口严格 2 个 MV（沿用 2026-12-12 定稿）。
         Block mvFluidIn = BuiltInRegistries.BLOCK.get(NHMvPorts.FLUID_IN);
         Block mvEnergyIn = BuiltInRegistries.BLOCK.get(NHMvPorts.ENERGY_IN);
         Block mvChemIn = BuiltInRegistries.BLOCK.get(NHMvPorts.CHEM_IN);
@@ -304,9 +305,10 @@ public final class HabitatMachines {
 
         TraceabilityPredicate fluidIn = Predicates.blocks(mvFluidIn)
                 .setMinGlobalLimited(1, 2).setMaxGlobalLimited(2, 2);
-        // MEK 氧气走气管时用化学品口；MV 与 LV 口都认，数量 0~2（可选）
+        // 2026-12-15 用户定稿 · 模板规则：化学品氧版配方需要化学品输入 → 化学品输入口强制
+        // 至少 1 个（MV 与 LV 口都认，上限 2）。
         TraceabilityPredicate chemIn = Predicates.blocks(mvChemIn, lvChemIn)
-                .setMaxGlobalLimited(2, 1);
+                .setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1);
         TraceabilityPredicate energyIn = Predicates.blocks(mvEnergyIn)
                 .setMinGlobalLimited(2, 2).setMaxGlobalLimited(2, 2);
         // v12：三种导电机器外壳可插入结构实心位。四种外壳谓词都或进 X/G/S/F，

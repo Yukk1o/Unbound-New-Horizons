@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import me.moltea.newhorizon.registry.NHBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * <p><b>槽位</b>：
  * <ul>
  *   <li>0 粉料（焦炭粉 / 针状石墨粉），可插入，机器消耗</li>
- *   <li>1 模具（{@code unbound:molds} 标签，杆模具），可插入，<b>不消耗、完成时返还</b></li>
+ *   <li>1 模具（仅限杆模具：{@code kubejs:rod_mold} / {@code immersiveengineering:mold_rod}），可插入，<b>不消耗、完成时返还</b></li>
  *   <li>2 产出（石墨电极），只能取出，不能手放</li>
  * </ul>
  *
@@ -50,9 +51,26 @@ public class ElectrodePressBlockEntity extends BlockEntity implements MenuProvid
     public static final int SLOT_OUTPUT = 2;
     public static final int SLOT_COUNT = 3;
 
-    /** 模具标签：与流体固化机共用同一套模具（杆模具做电极）。 */
-    public static final TagKey<net.minecraft.world.item.Item> MOLDS =
-            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("unbound", "molds"));
+    /** 杆模具白名单：kubejs 杆模具（原 {@code unbound:molds} 标签收录）与 IE 杆模具（JEI 展示项）。 */
+    public static final ResourceLocation ROD_MOLD_ID =
+            ResourceLocation.fromNamespaceAndPath("kubejs", "rod_mold");
+    public static final ResourceLocation IE_ROD_MOLD_ID =
+            ResourceLocation.fromNamespaceAndPath("immersiveengineering", "mold_rod");
+
+    /**
+     * 是否为可用于电极成型的杆模具。
+     *
+     * <p>2026-12-15：原先直接判定 {@code unbound:molds} 标签，但该标签是「所有模具」的合集，
+     * 固化机修好后还会补入板模具/握把模具，电极成型机会误把它们当杆模具用。这里收紧为
+     * 只认两种杆模具。
+     */
+    public static boolean isMold(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return ROD_MOLD_ID.equals(id) || IE_ROD_MOLD_ID.equals(id);
+    }
 
     /** 粘结剂：杂酚油（IE 焦炉副产，本包按 {@code c:creosote} 通用标签收）。 */
     public static final TagKey<net.minecraft.world.level.material.Fluid> CREOSOTE =
@@ -112,7 +130,7 @@ public class ElectrodePressBlockEntity extends BlockEntity implements MenuProvid
         public boolean isItemValid(int slot, ItemStack stack) {
             return switch (slot) {
                 case SLOT_POWDER -> isCokePowder(stack);
-                case SLOT_MOLD -> stack.is(MOLDS);
+                case SLOT_MOLD -> isMold(stack);
                 default -> false;                       // 产出槽不接受手动放入
             };
         }
@@ -203,7 +221,7 @@ public class ElectrodePressBlockEntity extends BlockEntity implements MenuProvid
     /**
      * 服务端 tick —— 电极成型配方（2026-12-10 接入）。
      *
-     * <p>流程：粉料槽有焦炭粉×8 + 模具槽有杆模具（{@code unbound:molds}）+ 杂酚油罐足量
+     * <p>流程：粉料槽有焦炭粉×8 + 模具槽有杆模具（{@link #isMold(ItemStack)}）+ 杂酚油罐足量
      * + 输出槽能容纳针状石墨锭 → 扣电推进；完成时消耗焦炭粉与杂酚油、模具不消耗、产针状石墨锭。
      */
     public void serverTick() {
@@ -213,7 +231,7 @@ public class ElectrodePressBlockEntity extends BlockEntity implements MenuProvid
         ItemStack powder = items.getStackInSlot(SLOT_POWDER);
         ItemStack mold = items.getStackInSlot(SLOT_MOLD);
         // 缺模具
-        if (mold.isEmpty() || !mold.is(MOLDS)) {
+        if (mold.isEmpty() || !isMold(mold)) {
             state = STATE_NO_MOLD;
             progress = 0;
             return;

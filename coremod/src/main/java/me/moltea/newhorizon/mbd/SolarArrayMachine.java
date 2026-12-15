@@ -194,9 +194,10 @@ public final class SolarArrayMachine {
         Block fluidPort = BuiltInRegistries.BLOCK.get(NHMvPorts.FLUID_IN);
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
-                // 2026-12-10 23:02 用户定稿：本机机身格可换成接口（各限 2 个），其余部位不可替换
+        // 2026-12-15 用户定稿 · 模板规则：本机发电 → 能源输出口强制至少 1 个（上限 2）；
+        // 本机不消耗流体，流体口不强制（保留可放、上限 2）。
         TraceabilityPredicate x = Predicates.blocks(casing)
-                .or(Predicates.blocks(energyPort).setMaxGlobalLimited(2, 0))
+                .or(Predicates.blocks(energyPort).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
                 .or(Predicates.blocks(fluidPort).setMaxGlobalLimited(2, 0));
         TraceabilityPredicate t = Predicates.blocks(tracker);
         TraceabilityPredicate p = Predicates.blocks(cell);

@@ -198,13 +198,14 @@ public final class CokingUnitMachine {
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
         TraceabilityPredicate m = Predicates.blocks(base);
-        // 2026-12-10 22:30 任意机身：机身格可换成接口（各自上限 2），基座/框架/加热器/玻璃不可替换
+        // 2026-12-15 用户定稿 · 模板规则：本机配方有物品进出、流体进出（煤焦油进 / 杂酚油+煤焦油出）、
+        // 电力输入 → 五类接口全部强制至少 1 个（各上限 1）。基座/框架/加热器/玻璃不可替换。
         TraceabilityPredicate x = Predicates.blocks(casing)
-                .or(Predicates.blocks(itemIn).setMaxGlobalLimited(1, 0))
-                .or(Predicates.blocks(itemOut).setMaxGlobalLimited(1, 0))
-                .or(Predicates.blocks(fluidOut).setMaxGlobalLimited(1, 0))
-                .or(Predicates.blocks(fluidIn).setMaxGlobalLimited(1, 0))
-                .or(Predicates.blocks(energyIn).setMaxGlobalLimited(1, 0));
+                .or(Predicates.blocks(itemIn).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
+                .or(Predicates.blocks(itemOut).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
+                .or(Predicates.blocks(fluidOut).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
+                .or(Predicates.blocks(fluidIn).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
+                .or(Predicates.blocks(energyIn).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0));
         TraceabilityPredicate f = Predicates.blocks(frame);
         TraceabilityPredicate h = Predicates.blocks(heater);
         TraceabilityPredicate g = Predicates.blocks(glass);

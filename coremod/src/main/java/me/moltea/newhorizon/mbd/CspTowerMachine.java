@@ -192,11 +192,12 @@ public final class CspTowerMachine {
         Block fluidOut = BuiltInRegistries.BLOCK.get(NHMvPorts.FLUID_OUT);
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
-                // 2026-12-10 23:02 用户定稿：本机机身格可换成接口（各限 2 个），其余部位不可替换
+                // 2026-12-15 用户定稿 · 模板规则：solar_steam 配方有水输入、蒸汽输出、跟踪电输入
+        // → 流体进 / 流体出 / 能源进 全部强制至少 1 个（各上限 2），其余部位不可替换。
         TraceabilityPredicate x = Predicates.blocks(casing)
-                .or(Predicates.blocks(energyPort).setMaxGlobalLimited(2, 0))
-                .or(Predicates.blocks(fluidIn).setMaxGlobalLimited(2, 0))
-                .or(Predicates.blocks(fluidOut).setMaxGlobalLimited(2, 0));
+                .or(Predicates.blocks(energyPort).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
+                .or(Predicates.blocks(fluidIn).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
+                .or(Predicates.blocks(fluidOut).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1));
         TraceabilityPredicate f = Predicates.blocks(frame);
         TraceabilityPredicate m = Predicates.blocks(mirror);
         TraceabilityPredicate r = Predicates.blocks(absorber);
@@ -327,11 +328,22 @@ public final class CspTowerMachine {
             pushSteam(machine, steam);
         }
 
+        /** 是否指定方块 id 的接口（输入口/输出口都是通用流体口，靠方块 id 区分）。 */
+        private static boolean isPort(FluidTankCapabilityTrait port, ResourceLocation id) {
+            final MBDMachine pm = port.getMachine();
+            return pm != null && pm.getHolder() != null
+                    && id.equals(BuiltInRegistries.BLOCK.getKey(pm.getHolder().getBlockState().getBlock()));
+        }
+
         /** 从结构里的通用流体输入口抽水，返回抽到多少 mB（不足则产多少算多少）。 */
         private int drainWater(MBDMachine machine, int amount) {
             int got = 0;
             for (ITrait trait : machine.getRecipeLogicTraits()) {
                 if (!(trait instanceof FluidTankCapabilityTrait fluid) || trait == this) {
+                    continue;
+                }
+                // 2026-12-15：只从流体输入口抽水（输出口只出蒸汽，别混进来）
+                if (!isPort(fluid, NHMvPorts.FLUID_IN)) {
                     continue;
                 }
                 for (FluidStorage src : fluid.storages) {
@@ -354,6 +366,10 @@ public final class CspTowerMachine {
             int left = amount;
             for (ITrait trait : machine.getRecipeLogicTraits()) {
                 if (!(trait instanceof FluidTankCapabilityTrait fluid) || trait == this) {
+                    continue;
+                }
+                // 2026-12-15：只推给流体输出口；输入口同时存在时绝不能把蒸汽灌进输入口（会卡死）
+                if (!isPort(fluid, NHMvPorts.FLUID_OUT)) {
                     continue;
                 }
                 for (FluidStorage dst : fluid.storages) {

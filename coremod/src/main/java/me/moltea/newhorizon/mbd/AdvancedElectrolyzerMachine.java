@@ -24,6 +24,7 @@ import com.lowdragmc.mbd2.common.machine.definition.config.ConfigRecipeLogicSett
 import com.lowdragmc.mbd2.common.machine.definition.config.MachineState;
 import com.lowdragmc.mbd2.common.machine.definition.config.toggle.ToggleCreativeTab;
 import com.lowdragmc.mbd2.common.trait.fluid.FluidTankCapabilityTrait;
+import com.lowdragmc.mbd2.common.trait.ToggleAutoIO;
 import com.lowdragmc.mbd2.common.trait.fluid.FluidTankCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTrait;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTraitDefinition;
@@ -198,6 +199,12 @@ public final class AdvancedElectrolyzerMachine {
         trait.setRecipeHandlerIO(io);
         trait.setGuiIO(io);
         trait.getCapabilityIO().setAllIO(io);
+        if (io == IO.OUT) {
+            ToggleAutoIO autoIO = trait.getAutoIO();
+            autoIO.setAllIO(IO.OUT);
+            autoIO.setInterval(1);
+            autoIO.setEnable(true);
+        }
         return trait;
     }
 
@@ -209,6 +216,12 @@ public final class AdvancedElectrolyzerMachine {
         trait.setRecipeHandlerIO(io);
         trait.setGuiIO(io);
         trait.getCapabilityIO().setAllIO(io);
+        if (io == IO.OUT) {
+            ToggleAutoIO autoIO = trait.getAutoIO();
+            autoIO.setAllIO(IO.OUT);
+            autoIO.setInterval(1);
+            autoIO.setEnable(true);
+        }
         return trait;
     }
 
@@ -220,6 +233,12 @@ public final class AdvancedElectrolyzerMachine {
         trait.setRecipeHandlerIO(io);
         trait.setGuiIO(io);
         trait.getCapabilityIO().setAllIO(io);
+        if (io == IO.OUT) {
+            ToggleAutoIO autoIO = trait.getAutoIO();
+            autoIO.setAllIO(IO.OUT);
+            autoIO.setInterval(1);
+            autoIO.setEnable(true);
+        }
         return trait;
     }
 

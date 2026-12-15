@@ -221,11 +221,12 @@ public final class RegenFuelCellMachine {
         Block energyOut = BuiltInRegistries.BLOCK.get(NHMvPorts.ENERGY_OUT);
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
-        // 2026-12-10 22:41：**电堆强制**（C 只认电池），钛机身（X）可换接口（各限 2 个）
+        // 2026-12-15 用户定稿 · 模板规则：本机反应要氢气+氧气（化学品入）、产水（流体出）、
+        // 发电（能源出）→ 三类接口全部强制至少 1 个（各上限 2）；电堆仍强制（C 只认电池）。
         TraceabilityPredicate x = Predicates.blocks(casing)
-                .or(Predicates.blocks(chemIn).setMaxGlobalLimited(2, 0))
-                .or(Predicates.blocks(fluidOut).setMaxGlobalLimited(2, 0))
-                .or(Predicates.blocks(energyOut).setMaxGlobalLimited(2, 0));
+                .or(Predicates.blocks(chemIn).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
+                .or(Predicates.blocks(fluidOut).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1))
+                .or(Predicates.blocks(energyOut).setMinGlobalLimited(1, 1).setMaxGlobalLimited(2, 1));
         TraceabilityPredicate c = Predicates.blocks(cell);
 
         FactoryBlockPattern factory = FactoryBlockPattern.start(

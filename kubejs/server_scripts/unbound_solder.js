@@ -5,8 +5,8 @@
 //   流体形态 kubejs:liquid_solder     ← 液态焊锡，见 startup_scripts/unbound_fluids.js
 //
 //   ① 化学反应釜（unboundmm:chem_reactor）：
-//        c:ingots/lead ×1 + c:ingots/silver ×1 → 焊锡 100mB
-//        银铅系低温焊料，两种金属在釜里熔在一起即可，不再引入新料。
+//        c:ingots/lead ×1 + c:ingots/tin ×1 → 焊锡 100mB
+//        铅锡系低温焊料（锡铅共熔），两种金属在釜里熔在一起即可，不再引入新料。
 //   ② 旋转冷凝器（mekanism:rotary）：
 //        焊锡(chemical) ↔ 液态焊锡(fluid)，1mB 对 1mB，与氟气/四氟乙烯同规格。
 //        字段铁律：输入侧 chemical_input 用 chemical、fluid_input 用 fluid；
@@ -18,10 +18,10 @@
 // ============================================================
 ServerEvents.recipes(event => {
 
-	// ① 反应釜：铅锭 + 银锭 → 焊锡
+	// ① 反应釜：铅锭 + 锡锭 → 焊锡
 	global.UB_CHEM_REACTOR(event, 200, [
 			{ type: 'minecraft:item', io: 'input', item: { tag: 'c:ingots/lead' }, count: 1 },
-			{ type: 'minecraft:item', io: 'input', item: { tag: 'c:ingots/silver' }, count: 1 },
+			{ type: 'minecraft:item', io: 'input', item: { tag: 'c:ingots/tin' }, count: 1 },
 			{ type: 'mekanism:chemical', io: 'output', id: 'unbound:solder', amount: 100 },
 			{ type: 'neoforge:energy', io: 'input', fe_per_tick: 210 }
 		]).id('unbound:mmcr/chem_reactor/solder')
@@ -35,5 +35,5 @@ ServerEvents.recipes(event => {
 		fluid_output: { amount: 1, id: 'kubejs:liquid_solder' }
 	}).id('unbound:mek/rotary/liquid_solder')
 
-	console.info('[焊锡] 反应釜 铅+银→焊锡100mB（10秒/64FE）；旋转冷凝器 焊锡↔液态焊锡 1:1')
+	console.info('[焊锡] 反应釜 铅+锡→焊锡100mB（10秒/210FE/t）；旋转冷凝器 焊锡↔液态焊锡 1:1')
 })

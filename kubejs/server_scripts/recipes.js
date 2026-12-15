@@ -117,16 +117,18 @@ ServerEvents.recipes(event => {
 	// 冶炼炉控制器配方改版 + 焦黑铸造盆配方删除（2026-12-15 用户要求）
 	//   焦黑铸造盆 modernfoundry:seared_basin ← 工作台 shaped（# = seared_brick）：删除
 	//   冶炼炉控制器 modernfoundry:smeltery_controller：
-	//     删旧浇铸（熔铜 + 焦黑砖），改用【熔铸炉体系】产出 = 熔融黑曜石 + 焦褐砖铸模
+	//     删旧浇铸（熔铜 + 焦黑砖），改用【熔铸炉体系】产出 = 熔融铜 + 焦褐砖铸模
 	//     焦黑盆/焦褐盆共用同一 CASTING_BASIN 配方表 → 两种盆都能接；cast 用焦褐砖决定配方匹配，
 	//     retextured 按放入的砖自动上贴图。熔铸炉控制器 foundry_controller、焦褐盆 scorched_basin 不动。
+	//   2026-12-15 修正：流体不能用熔融黑曜石——那会和熔铸炉控制器
+	//     （foundry_controller = 熔融黑曜石 1000 + 焦褐砖铸模）完全同料同模，铸造盆里两条配方冲突。
 	//   注意：不能再用 output:'...smeltery_controller' 兜底删，否则下面新加的配方会被一起删掉。
 	event.remove({ id: 'modernfoundry:smeltery/casting/seared/smeltery_controller' })
 	event.remove({ id: 'modernfoundry:smeltery/seared/basin' })
 	event.remove({ output: 'modernfoundry:seared_basin' })
 
-	// 冶炼炉控制器新配方：熔融黑曜石 1000mB + 焦褐砖铸模 → smeltery_controller（retextured 浇铸盆）
-	//   参数参照 foundry_controller 原浇铸（同流体/铸模，cooling 221，cast 消耗）
+	// 冶炼炉控制器新配方：熔融铜 360mB + 焦褐砖铸模 → smeltery_controller（retextured 浇铸盆）
+	//   参数沿用冶炼炉控制器原浇铸（熔铜 360、cooling 100、cast 消耗），铸模走焦褐砖体系
 	// 关键：retextured_casting_basin 的解码器要求 JSON 内自带 id 字段（原版配方都带），
 	//   只用 KubeJS 的 .id() 注入会导致 "Unable to fetch id from context" 解析失败、配方被丢弃。
 	event.custom({
@@ -134,8 +136,8 @@ ServerEvents.recipes(event => {
 		id: 'kubejs:modernfoundry/smeltery_controller_from_foundry',
 		cast: { tag: 'modernfoundry:foundry_bricks' },
 		cast_consumed: true,
-		cooling_time: 221,
-		fluid: { amount: 1000, tag: 'modernfoundry:molten_obsidian' },
+		cooling_time: 100,
+		fluid: { amount: 360, tag: 'c:molten_copper' },
 		result: 'modernfoundry:smeltery_controller'
 	}).id('kubejs:modernfoundry/smeltery_controller_from_foundry')
 

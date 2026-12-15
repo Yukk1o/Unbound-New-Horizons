@@ -4,29 +4,31 @@
 //   定位：EIO 大前期 → IE 前中期 → Mek 中后期高级工业 → ltxi 中后期并轨
 //   装备保留：MekaSuit / MekaTool / 传送机 / 纸箱
 // 规则（沿用）：外来模组只出设备不出资源。
-//   - 矿物世界生成：封 osmium/tin/lead/uranium（IE 有铅铀，锇锡走配方重写）
-//   - 保留 salt + fluorite：盐→HCl→HF→裂变燃料链，萤石是 HF 唯一原料，
-//     包内无其他模组产出，封了会卡死裂变堆
+//   - 矿物世界生成（2026-12-15 最终定稿）：锡/铅/铀统一保留 Mekanism 自身生成
+//     （IE 的铅/铀 vein_size=0 已关、Forestry 锡已关；矿辞也统一到 MEK 矿）。
+//     osmium / salt / fluorite 同样按 config/Mekanism/world.toml 现状生成
+//     （盐→HCl→HF→裂变燃料链，萤石是 HF 唯一原料，封了会卡死裂变堆）。
 // ⚠ 保留机器（提纯/化学注射/5x链/汽轮机/裂变/聚变等）的配方下一步
 //    重写为吃包内材料（钢/石板钢/ltxi芯片/1级电容），当前暂时用原版配方。
 // ============================================================
 
 // ------------------------------------------------------------
-// 1. 世界生成封禁 —— ⚠ 不在这里做
+// 1. 世界生成 —— ⚠ 不在这里做
 //
 // KubeJS 2101.7.2（NeoForge 1.21.1）没有 WorldgenEvents API，
 // 原写法会抛 ReferenceError: "WorldgenEvents" is not defined，
 // 并让本文件后续所有代码整段不执行（2026-11-24 实测）。
 //
-// 矿脉封禁改为关 Mekanism 自身配置：
-//   config/Mekanism/world.toml
-//     [tin]     shouldGenerate = false
-//     [osmium]  shouldGenerate = false
-//     [lead]    shouldGenerate = false
-//     [uranium] shouldGenerate = false
-//   保留 [fluorite] / [salt] = true
-//   （萤石是 HF 酸→裂变燃料唯一原料；盐是 HCl 链起点）
-// ⚠ 配置改动需重启游戏才生效，且只影响新生成的区块。
+// 矿脉开关只走各模组自身配置（改完需重启，且只影响新生成区块）：
+//   config/Mekanism/world.toml —— 2026-12-15 定稿现状：
+//     [tin] / [lead] / [uranium] / [osmium] / [fluorite] / [salt] shouldGenerate = true
+//     （锡/铅/铀统一保留 MEK 生成；osmium 等维持 MEK 默认）
+//   config/immersiveengineering-server.toml：
+//     [ores.bauxite] vein_size = 6（铝土矿正常生成）
+//     [ores.silver]  vein_size = 9（银矿唯一来源，正常生成）
+//     [ores.lead]    vein_size = 0（关闭，让位给 MEK 铅）
+//   config/enderio_evolution/worldgen.toml：generateSilverOre = false（让位给 IE 银）
+//   config/forestry-server.toml：spawn_tin_ore = false（让位给 MEK 锡）
 // ------------------------------------------------------------
 
 // ------------------------------------------------------------

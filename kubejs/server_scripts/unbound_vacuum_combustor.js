@@ -2,7 +2,8 @@
 // S2-6 真空燃烧器配方（server，/reload 生效）  2026-12-10
 //
 //   机器  vacuum_combustor（MBD 多方块 6×3×5），recipe type = new_horizoncore:combustion
-//   端口  FLUID_IN（纯氧）· FLUID_OUT（冷凝水）· ENERGY_IN（点火控制电）
+//   端口  FLUID_IN（燃料+纯氧）· FLUID_OUT（烟气+冷凝水）；结构强制这两个流体口（2026-12-15）
+//         ENERGY_IN 可放但不强制：配方本身不耗电（产热由机器 trait 直接给）
 //   产热  配方运行即产热 480 热/t（Java trait 自动，对齐 CSP 汽轮机满负荷）
 //
 //   燃料 = 流体燃料 + 纯氧（液态氧，走 c:oxygen 通用流体标签），四档同内燃机：

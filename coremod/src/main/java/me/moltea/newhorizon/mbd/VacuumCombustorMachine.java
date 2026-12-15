@@ -212,11 +212,12 @@ public final class VacuumCombustorMachine {
         Block energyIn = BuiltInRegistries.BLOCK.get(NHMvPorts.ENERGY_IN);
         Block controller = BuiltInRegistries.BLOCK.get(ID);
 
-                // 2026-12-10 22:30 任意机身：机身格可换成接口（各自上限 2），关键部位不可替换
+        // 2026-12-15 用户定稿 · 模板规则：本机配方只有流体进（燃料+纯氧）与流体出（烟气+水），
+        // 配方里没有电力输入 → 能源输入口不强制（保留可放、上限 1），只强制流体进出。
         TraceabilityPredicate x = Predicates.blocks(casing)
                 .or(Predicates.blocks(fluidIn).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
                 .or(Predicates.blocks(fluidOut).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0))
-                .or(Predicates.blocks(energyIn).setMinGlobalLimited(1).setMaxGlobalLimited(1, 0));
+                .or(Predicates.blocks(energyIn).setMaxGlobalLimited(1, 0));
         TraceabilityPredicate f = Predicates.blocks(frame);
         TraceabilityPredicate b = Predicates.blocks(lining);
         TraceabilityPredicate w = Predicates.blocks(glass);

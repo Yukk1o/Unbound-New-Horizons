@@ -22,6 +22,7 @@ import com.lowdragmc.mbd2.common.machine.definition.config.ConfigMachineSettings
 import com.lowdragmc.mbd2.common.machine.definition.config.ConfigRecipeLogicSettings;
 import com.lowdragmc.mbd2.common.machine.definition.config.MachineState;
 import com.lowdragmc.mbd2.common.machine.definition.config.toggle.ToggleCreativeTab;
+import com.lowdragmc.mbd2.common.trait.ToggleAutoIO;
 import com.lowdragmc.mbd2.common.trait.fluid.FluidTankCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.common.trait.forgeenergy.ForgeEnergyCapabilityTraitDefinition;
 import com.lowdragmc.mbd2.integration.mekanism.ChemicalSlot;
@@ -158,6 +159,10 @@ public final class AdvancedRotaryCondenserMachine {
         fluidOutput.setRecipeHandlerIO(IO.OUT);
         fluidOutput.setGuiIO(IO.OUT);
         fluidOutput.getCapabilityIO().setAllIO(IO.OUT);
+        ToggleAutoIO fluidOutAuto = fluidOutput.getAutoIO();
+        fluidOutAuto.setAllIO(IO.OUT);
+        fluidOutAuto.setInterval(1);
+        fluidOutAuto.setEnable(true);
 
         // MEK 化学品入口：六面均可注入
         ChemicalTankCapabilityTraitDefinition chemicalInput = new ChemicalTankCapabilityTraitDefinition();
@@ -176,6 +181,10 @@ public final class AdvancedRotaryCondenserMachine {
         chemicalOutput.setRecipeHandlerIO(IO.OUT);
         chemicalOutput.setGuiIO(IO.OUT);
         chemicalOutput.getCapabilityIO().setAllIO(IO.OUT);
+        ToggleAutoIO chemOutAuto = chemicalOutput.getAutoIO();
+        chemOutAuto.setAllIO(IO.OUT);
+        chemOutAuto.setInterval(1);
+        chemOutAuto.setEnable(true);
 
         // FE：六面均可输入
         ForgeEnergyCapabilityTraitDefinition energy = new ForgeEnergyCapabilityTraitDefinition();
