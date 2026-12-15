@@ -128,7 +128,7 @@ ServerEvents.recipes(event => {
 		' P ',
 		'PPP',
 		'P P'
-	], { P: { item: 'minecraft:oak_planks' } }).id('new_horizoncore:grip_wood')
+	], { P: { tag: 'minecraft:planks' } }).id('new_horizoncore:grip_wood')
 
 	event.shaped('new_horizoncore:grip_bakelite', [
 		' P ',

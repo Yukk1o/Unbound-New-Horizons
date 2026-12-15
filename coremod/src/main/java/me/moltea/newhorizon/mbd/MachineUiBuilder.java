@@ -442,17 +442,20 @@ public final class MachineUiBuilder {
      */
     public static UITemplate mbdStatusPage(String titleKey, String hintKey) {
         UIElement root = frame(titleKey);
+        // 能量条放左侧（x=8, y=20, 宽10 高54 → 占到 y=74）
         UiBind.verticalBar(root, ENERGY_BAR, 8.0F, 20.0F, UiBind.FILL_ENERGY);
-        root.addChild(arrowBar(PROGRESS_BAR, 76.0F, 34.0F));
-        // 提示行（静态文案，电子束熔炼炉由绑定端改成红字维度警告）
+        // 状态信息全部移到能量条右侧（x=26 起），不再压在条上。
+        // 旧版 hint 在 x=8,y=62 与能量条重叠 → 文字被挤到面板外（用户实录截图）。
+        // 进度箭头已按用户要求移除（接口型机器进度意义不大）。
+        row(root, ROW_STATUS, 26.0F, 22.0F);
+        row(root, ROW_ENERGY, 26.0F, 34.0F);
+        row(root, ROW_PROGRESS, 26.0F, 46.0F);
+        // 提示行：独占一行放在能量条右侧下方，缩短显示宽度避免溢出
         com.lowdragmc.lowdraglib2.gui.ui.elements.Label hint =
-                UiBind.label(hintKey, 0xFF606060, Horizontal.LEFT);
+                UiBind.label(hintKey, 0xFF404040, Horizontal.LEFT);
         hint.setId(ROW_HINT);
-        UiBind.absolute(hint, 8.0F, 62.0F, 160.0F, 9.0F);
+        UiBind.absolute(hint, 26.0F, 60.0F, 142.0F, 9.0F);
         root.addChild(hint);
-        row(root, ROW_STATUS, 74.0F);
-        row(root, ROW_ENERGY, 86.0F);
-        row(root, ROW_PROGRESS, 98.0F);
         return finish(root);
     }
 
@@ -509,11 +512,21 @@ public final class MachineUiBuilder {
     }
 
     private static void row(UIElement root, String id, float y) {
+        row(root, id, 8.0F, y, 160.0F);
+    }
+
+    /** 状态面板用：可指定 x 与宽度的状态行，避免与左侧能量条重叠。 */
+    private static void row(UIElement root, String id, float x, float y, float w) {
         com.lowdragmc.lowdraglib2.gui.ui.elements.Label label =
                 UiBind.label("gui.new_horizoncore.row.placeholder", 0xFF303030, Horizontal.LEFT);
         label.setId(id);
-        UiBind.absolute(label, 8.0F, y, 160.0F, 9.0F);
+        UiBind.absolute(label, x, y, w, 9.0F);
         root.addChild(label);
+    }
+
+    /** 状态面板用：带 x、默认宽度的状态行。 */
+    private static void row(UIElement root, String id, float x, float y) {
+        row(root, id, x, y, 142.0F);
     }
 
     /** 进度箭头（灰底 + 白色自左向右揭开，照抄高级装配机的成熟做法）。 */

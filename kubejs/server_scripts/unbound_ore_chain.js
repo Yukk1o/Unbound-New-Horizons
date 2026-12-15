@@ -339,7 +339,15 @@ ServerEvents.recipes(event => {
 		event.smelting(m.ingot, `#c:dusts/${m.k}`).xp(1.0).cookingTime(200).id(`kubejs:ore_chain/${m.k}_dust_smelt`)
 		event.blasting(m.ingot, `#c:dusts/${m.k}`).xp(1.0).cookingTime(100).id(`kubejs:ore_chain/${m.k}_dust_blast`)
 	})
-	console.info('[矿链] 烧炼只留两档：碎块=1锭 / 干净粉=1锭（粗矿、粗矿块不可直烧；钛/铌/锰除外）')
+	// 2026-12-15 用户定稿：铁/铜粗矿允许直接烧成锭（否则开局连铁镐都做不出来）。
+	//   仅这两种开例外，其余金属粗矿仍禁止直烧；数值用原版默认（xp 0.7 / 200t）。
+	;['iron', 'copper'].forEach(k => {
+		const raw = k === 'iron' ? 'minecraft:raw_iron' : 'minecraft:raw_copper'
+		const ingot = k === 'iron' ? 'minecraft:iron_ingot' : 'minecraft:copper_ingot'
+		event.smelting(ingot, raw).xp(0.7).cookingTime(200).id(`kubejs:ore_chain/${k}_raw_smelt`)
+		event.blasting(ingot, raw).xp(0.7).cookingTime(100).id(`kubejs:ore_chain/${k}_raw_blast`)
+	})
+	console.info('[矿链] 烧炼只留两档：碎块=1锭 / 干净粉=1锭（粗矿、粗矿块不可直烧；钛/铌/锰除外；铁/铜粗矿例外可直烧）')
 
 	// ========================================================
 	// 5. 洗净口 ①：IE 灌装机（水 250mB + 污浊粉 → 干净粉）

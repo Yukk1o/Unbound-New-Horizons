@@ -181,12 +181,12 @@
   "gui.new_horizoncore.regen_fuel_cell.energy": "Energy",
   "gui.new_horizoncore.inventory": "Inventory",
   "gui.new_horizoncore.row.placeholder": "",
-  "gui.new_horizoncore.row.progress": "§7Progress: §f%s%%",
+  "gui.new_horizoncore.row.progress": "§fProgress §0%s%%",
   "gui.new_horizoncore.row.heat": "§7Heat: §f%s §7/ %s",
   "gui.new_horizoncore.row.steam": "§7Steam: §f%s §7/ %s mB",
   "gui.new_horizoncore.row.buffer": "§7Buffer: §f%s §7/ %s FE",
   "gui.new_horizoncore.row.power": "§7Output: §f%s FE/t",
-  "gui.new_horizoncore.row.energy_port": "§7Energy port: §f%s §7/ %s FE",
+  "gui.new_horizoncore.row.energy_port": "§fEnergy port §0%s §8/ %s FE",
   "gui.new_horizoncore.row.out": "§7Output port: §f%s §7/ %s FE",
   "gui.new_horizoncore.row.out.none": "§7Output port: §f—§7 (no energy outlet in structure)",
   "gui.new_horizoncore.rfc.placeholder": "",
@@ -415,7 +415,7 @@
   "item.new_horizoncore.elite_sensor": "Elite High-End Sensor",
   "item.new_horizoncore.elite_robot_arm": "Elite High-End Robotic Arm",
   "item.new_horizoncore.elite_field_generator": "Elite High-End Field Generator",
-  "gui.new_horizoncore.mbd.status.idle": "§7Status §fIdle",
-  "gui.new_horizoncore.mbd.status.working": "§7Status §aWorking",
-  "gui.new_horizoncore.mbd.status.waiting": "§7Status §cWaiting for inputs"
+  "gui.new_horizoncore.mbd.status.idle": "§fStatus §6Idle",
+  "gui.new_horizoncore.mbd.status.working": "§fStatus §aWorking",
+  "gui.new_horizoncore.mbd.status.waiting": "§fStatus §cWaiting for inputs"
 }

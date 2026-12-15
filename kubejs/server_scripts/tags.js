@@ -73,3 +73,16 @@ ServerEvents.tags('item', event => {
 	//     没有配方可删，JEI 隐藏防误导；结构本体仍可搭（KubeJS 管不到成形） ---
 	event.add('c:hidden_from_recipe_viewers', 'immersiveengineering:assembler')
 })
+
+// ============================================================
+// 方块矿辞统一（2026-12-15 用户定稿）：银矿只保留 IE 一种。
+//   主世界原本同时生成 EIO 银矿(enderio_evolution:silver_ore) 与 IE 银矿
+//   (immersiveengineering:ore_silver)；两家的 c:ores/silver 会被 NeoForge 合并，
+//   导致矿链/JEI 认到两座矿。已在 config/enderio_evolution/worldgen.toml 关掉
+//   EIO 银矿生成，这里再把它从矿辞剔除，避免旧区块里残留的 EIO 银矿进链。
+//   IE 银矿为正宗（矿链 ingot 出口 = immersiveengineering:ingot_silver）。
+// ============================================================
+ServerEvents.tags('block', event => {
+	event.remove('c:ores/silver', 'enderio_evolution:silver_ore')
+	event.remove('c:ores/silver', 'enderio_evolution:deepslate_silver_ore')
+})

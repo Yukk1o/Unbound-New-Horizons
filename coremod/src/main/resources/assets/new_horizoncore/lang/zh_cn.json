@@ -181,12 +181,12 @@
   "gui.new_horizoncore.regen_fuel_cell.energy": "电量",
   "gui.new_horizoncore.inventory": "物品栏",
   "gui.new_horizoncore.row.placeholder": "",
-  "gui.new_horizoncore.row.progress": "§7进度 §f%s%%",
+  "gui.new_horizoncore.row.progress": "§f进度 §0%s%%",
   "gui.new_horizoncore.row.heat": "§7热量 §f%s §7/ %s",
   "gui.new_horizoncore.row.steam": "§7蒸汽 §f%s §7/ %s mB",
   "gui.new_horizoncore.row.buffer": "§7缓冲电量 §f%s §7/ %s FE",
   "gui.new_horizoncore.row.power": "§7当前功率 §f%s FE/t",
-  "gui.new_horizoncore.row.energy_port": "§7能量口 §f%s §7/ %s FE",
+  "gui.new_horizoncore.row.energy_port": "§f能量口 §0%s §8/ %s FE",
   "gui.new_horizoncore.row.out": "§7输出口 §f%s §7/ %s FE",
   "gui.new_horizoncore.row.out.none": "§7输出口 §f—§7（结构里没放电源输出口）",
   "gui.new_horizoncore.rfc.placeholder": "",
@@ -415,7 +415,7 @@
   "item.new_horizoncore.elite_sensor": "精英高端传感器",
   "item.new_horizoncore.elite_robot_arm": "精英高端机械臂",
   "item.new_horizoncore.elite_field_generator": "精英高端力场发生器",
-  "gui.new_horizoncore.mbd.status.idle": "§7状态 §f待机",
-  "gui.new_horizoncore.mbd.status.working": "§7状态 §a运行中",
-  "gui.new_horizoncore.mbd.status.waiting": "§7状态 §c缺料等待"
+  "gui.new_horizoncore.mbd.status.idle": "§f状态 §6待机",
+  "gui.new_horizoncore.mbd.status.working": "§f状态 §a运行中",
+  "gui.new_horizoncore.mbd.status.waiting": "§f状态 §c缺料等待"
 }
