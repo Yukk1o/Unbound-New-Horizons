@@ -91,18 +91,10 @@ ServerEvents.tags('item', event => {
 		'mekanism:basic_logistical_transporter', 'mekanism:advanced_logistical_transporter',
 		'mekanism:elite_logistical_transporter', 'mekanism:ultimate_logistical_transporter',
 		'mekanism:diversion_transporter', 'mekanism:restrictive_transporter',
-		// 断供资源（锇已并入矿链，相关隐藏全部解除；锡/铅/铀/钢维持）
-		'mekanism:tin_ore', 'mekanism:deepslate_tin_ore',
-		'mekanism:lead_ore', 'mekanism:deepslate_lead_ore',
-		'mekanism:uranium_ore', 'mekanism:deepslate_uranium_ore',
-		'mekanism:raw_lead',
-		'mekanism:ingot_tin',
-		'mekanism:ingot_lead', 'mekanism:ingot_uranium',
+		// 2026-12-15 用户定稿：铅/铀/锡统一保留 MEK，相关矿石/粗矿/锭/粉/块全部解除 JEI 隐藏。
+		// 钢/青铜/精炼黑曜石/萤石仍维持隐藏（非本轮统一范围）。
 		'mekanism:ingot_steel',
-		'mekanism:dust_tin',
 		'mekanism:dust_steel',
-		'mekanism:block_tin',
-		'mekanism:block_lead', 'mekanism:block_uranium',
 		'mekanism:block_steel', 'mekanism:block_bronze',
 		'mekanism:block_refined_obsidian', 'mekanism:block_refined_glowstone'
 	]

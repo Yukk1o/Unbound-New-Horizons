@@ -51,11 +51,23 @@ ServerEvents.tags('item', event => {
 	event.add('c:dusts/coal_coke', 'immersiveengineering:dust_coke')
 	event.add('c:coal_coke', 'immersiveengineering:coal_coke')
 	event.add('c:coal_coke', 'immersiveengineering:coal_coke_block')
-	// IE 矿物锭挂标准标签（铜/镍自动，银/铅/铝/铀为彩蛋消费端预留）
+	// IE 矿物锭挂标准标签（铜/镍自动，银/铝为彩蛋消费端预留）
 	event.add('c:ingots/silver', 'immersiveengineering:ingot_silver')
-	event.add('c:ingots/lead', 'immersiveengineering:ingot_lead')
 	event.add('c:ingots/aluminum', 'immersiveengineering:ingot_aluminum')
-	event.add('c:ingots/uranium', 'immersiveengineering:ingot_uranium')
+	// 2026-12-15 用户定稿：铅/铀/锡统一保留 MEK。
+	// IE 铅/铀锭退出通用矿辞（旧存档仍可凭 1:1 兑换转成 IE 锭用老配方），
+	// MEK 锭显式挂回 c:ingots/*，确保「一种金属一个锭」。
+	event.remove('c:ingots/lead', 'immersiveengineering:ingot_lead')
+	event.remove('c:ingots/uranium', 'immersiveengineering:ingot_uranium')
+	event.add('c:ingots/lead', 'mekanism:ingot_lead')
+	event.add('c:ingots/uranium', 'mekanism:ingot_uranium')
+	event.add('c:ingots/tin', 'mekanism:ingot_tin')
+	// 粗矿：IE 粗铅/粗铀退出 c:raw_materials，MEK 粗矿挂回；锡只有 MEK
+	;['lead', 'uranium'].forEach(m => {
+		event.remove(`c:raw_materials/${m}`, `immersiveengineering:raw_${m}`)
+		event.add(`c:raw_materials/${m}`, `mekanism:raw_${m}`)
+	})
+	event.add('c:raw_materials/tin', 'mekanism:raw_tin')
 	// SpacePloitation 钽挂标准标签（T5 阶段锭 JEI 统一显示）
 	event.add('c:ingots/tantalum', 'spaceploitation:tantalum_ingot')
 
@@ -85,4 +97,17 @@ ServerEvents.tags('item', event => {
 ServerEvents.tags('block', event => {
 	event.remove('c:ores/silver', 'enderio_evolution:silver_ore')
 	event.remove('c:ores/silver', 'enderio_evolution:deepslate_silver_ore')
+
+	// 2026-12-15 用户定稿：铅/铀/锡在世界生成与矿辞两方面都统一保留 MEK。
+	// IE 铅/铀矿已在 immersiveengineering-server.toml 关掉 vein_size=0，这里再把矿石
+	// 从 c:ores/* 剔除，避免旧区块残留矿仍进同一条链/JEI；MEK 矿石显式挂回。
+	;['lead', 'uranium'].forEach(m => {
+		event.remove(`c:ores/${m}`, `immersiveengineering:ore_${m}`)
+		event.remove(`c:ores/${m}`, `immersiveengineering:deepslate_ore_${m}`)
+		event.add(`c:ores/${m}`, `mekanism:${m}_ore`)
+		event.add(`c:ores/${m}`, `mekanism:deepslate_${m}_ore`)
+	})
+	// 锡：IE 本就不产锡矿，MEK 锡矿开启后显式挂标准标签（本体已声明，兜底）
+	event.add('c:ores/tin', 'mekanism:tin_ore')
+	event.add('c:ores/tin', 'mekanism:deepslate_tin_ore')
 })

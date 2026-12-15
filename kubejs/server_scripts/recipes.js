@@ -294,8 +294,8 @@ ServerEvents.recipes(event => {
 		// LTX 粉碎机机器本体：工作台合成删除（2026-12-11 用户要求——
 		// 粉碎职责已由 unbound/IE/Mek 粉碎机承担，本体不再可合成，仅存档遗留）
 		event.remove({ id: 'ltxi:shaped_recipes/grinder' })
-		// 锇/锡：本包没有任何锇锭、锡锭物品（c:ingots/osmium、c:ingots/tin 全库为空），
-		// 矿粒无处可用 → 保持删除，避免 JEI 里出现做出来没用的死产物
+		// 锇/锡：2026-12-15 起锡矿/锡锭统一保留 MEK 且已挂 c:ingots/tin，
+		// 但这两家的矿粒仍保持删除——锡链由 MEK 原生处理承担，不额外开 LT 研磨双轨。
 		event.remove({ id: 'ltxi:grinding/grind_osmium_ores' })
 		event.remove({ id: 'ltxi:grinding/grind_raw_osmium_materials' })
 		event.remove({ id: 'ltxi:grinding/grind_tin_ores' })
@@ -305,10 +305,10 @@ ServerEvents.recipes(event => {
 		// 补烧结（1 粒 → 1 锭），否则恢复的研磨配方出来的是死物品
 		if (Platform.mods['immersiveengineering'] != null) {
 			;[
-				['ltxi:lead_ore_pebbles', 'immersiveengineering:ingot_lead'],
+				['ltxi:lead_ore_pebbles', 'mekanism:ingot_lead'],
 				['ltxi:nickel_ore_pebbles', 'immersiveengineering:ingot_nickel'],
 				['ltxi:silver_ore_pebbles', 'immersiveengineering:ingot_silver'],
-				['ltxi:uranium_ore_pebbles', 'immersiveengineering:ingot_uranium']
+				['ltxi:uranium_ore_pebbles', 'mekanism:ingot_uranium']
 			].forEach(p => {
 				event.smelting(p[1], p[0]).xp(0.5).cookingTime(200)
 				event.blasting(p[1], p[0]).xp(0.5).cookingTime(100)

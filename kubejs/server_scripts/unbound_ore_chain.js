@@ -19,8 +19,8 @@
 //                                 铌没有原版粉 → 自造 kubejs:dust_niobium
 //
 // 覆盖 16 种金属（2026-11-25 追加钛 / 铌）；矿石/粗矿/粗矿块 一律不能直烧锭（绕道全清）
-// 锭口唯一化：钛→unbound:titanium_ingot、铅→IE 铅锭、银→IE 银锭；
-//   副锭（ltxi 钛锭 / unbound 铅锭 / EIO 银锭）靠 1:1 兑换补
+// 锭口唯一化（2026-12-15 改）：钛→unbound:titanium_ingot、铅/铀→MEK 锭、银→IE 银锭；
+//   副锭（ltxi 钛锭 / unbound 铅锭 / IE 铅铀锭 / EIO 银锭）靠 1:1 兑换补
 // ⚠ 自造物品在 startup（unbound_ore_items.js），需完整重启；配方 /reload
 // ============================================================
 ServerEvents.tags('item', event => {
@@ -88,8 +88,8 @@ ServerEvents.recipes(event => {
 		{ k: 'iron',      clump: 'mekanism:clump_iron',      dirty: 'mekanism:dirty_dust_iron',      dust: 'mekanism:dust_iron',              ingot: 'minecraft:iron_ingot',               block: 'minecraft:raw_iron_block' },
 		{ k: 'gold',      clump: 'mekanism:clump_gold',      dirty: 'mekanism:dirty_dust_gold',      dust: 'mekanism:dust_gold',              ingot: 'minecraft:gold_ingot',               block: 'minecraft:raw_gold_block' },
 		{ k: 'copper',    clump: 'mekanism:clump_copper',    dirty: 'mekanism:dirty_dust_copper',    dust: 'mekanism:dust_copper',            ingot: 'minecraft:copper_ingot',             block: 'minecraft:raw_copper_block' },
-		{ k: 'lead',      clump: 'mekanism:clump_lead',      dirty: 'mekanism:dirty_dust_lead',      dust: 'mekanism:dust_lead',              ingot: 'immersiveengineering:ingot_lead',    block: 'immersiveengineering:raw_block_lead' },
-		{ k: 'uranium',   clump: 'mekanism:clump_uranium',   dirty: 'mekanism:dirty_dust_uranium',   dust: 'mekanism:dust_uranium',           ingot: 'immersiveengineering:ingot_uranium', block: 'immersiveengineering:raw_block_uranium' },
+		{ k: 'lead',      clump: 'mekanism:clump_lead',      dirty: 'mekanism:dirty_dust_lead',      dust: 'mekanism:dust_lead',              ingot: 'mekanism:ingot_lead',             block: 'mekanism:block_raw_lead' },
+		{ k: 'uranium',   clump: 'mekanism:clump_uranium',   dirty: 'mekanism:dirty_dust_uranium',   dust: 'mekanism:dust_uranium',           ingot: 'mekanism:ingot_uranium',          block: 'mekanism:block_raw_uranium' },
 		{ k: 'nickel',    clump: 'kubejs:clump_nickel',      dirty: 'kubejs:dirty_dust_nickel',      dust: 'immersiveengineering:dust_nickel',    ingot: 'immersiveengineering:ingot_nickel' },
 		{ k: 'silver',    clump: 'kubejs:clump_silver',      dirty: 'kubejs:dirty_dust_silver',      dust: 'immersiveengineering:dust_silver',    ingot: 'immersiveengineering:ingot_silver' },
 		{ k: 'aluminum',  clump: 'kubejs:clump_aluminum',    dirty: 'kubejs:dirty_dust_aluminum',    dust: 'immersiveengineering:dust_aluminum',  ingot: 'immersiveengineering:ingot_aluminum' },
@@ -188,11 +188,13 @@ ServerEvents.recipes(event => {
 	console.info('[矿链] 钛/铌 绕道已清：ltxi 钛锭烧炼、unbound 粗矿直砸粉')
 
 	// ---- 副锭绕道（同一金属的第二个锭）----
-	//   unbound:lead_ingot（方铅矿锭） / enderio_evolution:silver_ingot（EIO 银锭）
-	//   这两个锭被各自模组的配方写死引用，不能删物品，但**不能有独立矿源**：
-	//   矿源全部收归链口（IE 铅锭 / IE 银锭），副锭靠第 8 节 1:1 兑换。
+	//   unbound:lead_ingot（方铅矿锭） / IE 铅铀锭 / EIO 银锭
+	//   这些锭被各自模组的配方写死引用，不能删物品，但**不能有独立矿源**：
+	//   矿源全部收归链口（MEK 铅铀锭 / IE 银锭），副锭靠第 8 节 1:1 兑换。
 	;['smelting', 'blasting'].forEach(t => {
 		event.remove({ type: `minecraft:${t}`, output: 'unbound:lead_ingot' })
+		event.remove({ type: `minecraft:${t}`, output: 'immersiveengineering:ingot_lead' })
+		event.remove({ type: `minecraft:${t}`, output: 'immersiveengineering:ingot_uranium' })
 		event.remove({ type: `minecraft:${t}`, output: 'enderio_evolution:silver_ingot' })
 	})
 
@@ -383,12 +385,20 @@ ServerEvents.recipes(event => {
 	//    单向兑换仅用于消化旧存档的 unbound:titanium_ingot（已无任何产出）。
 	event.shapeless('ltxi:titanium_ingot', ['unbound:titanium_ingot'])
 		.id('kubejs:ore_chain/titanium_ingot_ltxi_convert')
-	// 副锭兑换：链口出 IE 铅锭 / IE 银锭，各自模组的第二锭靠 1:1 换
-	event.shapeless('unbound:lead_ingot', ['immersiveengineering:ingot_lead'])
+	// 副锭兑换：链口出 MEK 铅/铀锭、IE 银锭，各模组第二锭靠 1:1 换
+	event.shapeless('unbound:lead_ingot', ['mekanism:ingot_lead'])
 		.id('kubejs:ore_chain/lead_ingot_unbound_convert')
+	event.shapeless('immersiveengineering:ingot_lead', ['mekanism:ingot_lead'])
+		.id('kubejs:ore_chain/lead_ingot_ie_convert')
+	event.shapeless('immersiveengineering:ingot_uranium', ['mekanism:ingot_uranium'])
+		.id('kubejs:ore_chain/uranium_ingot_ie_convert')
+	event.shapeless('immersiveengineering:raw_lead', ['mekanism:raw_lead'])
+		.id('kubejs:ore_chain/raw_lead_ie_convert')
+	event.shapeless('immersiveengineering:raw_uranium', ['mekanism:raw_uranium'])
+		.id('kubejs:ore_chain/raw_uranium_ie_convert')
 	event.shapeless('enderio_evolution:silver_ingot', ['immersiveengineering:ingot_silver'])
 		.id('kubejs:ore_chain/silver_ingot_eio_convert')
-	console.info('[矿链] 锭口径兑换：钛(unbound→ltxi) / 铅(IE→unbound) / 银(IE→EIO)，均 1:1')
+	console.info('[矿链] 锭口径兑换：钛(unbound→ltxi) / 铅铀(MEK→unbound,IE) / 银(IE→EIO)，粗矿 MEK→IE，均 1:1')
 })
 
 // ============================================================
