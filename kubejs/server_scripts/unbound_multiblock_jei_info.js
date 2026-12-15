@@ -115,7 +115,8 @@ RecipeViewerEvents.addInformation('item', event => {
 		'居住舱：深空火箭隔热罩之上、仪器舱之下，竖直叠 2 个'
 	])
 	info('unbound:rocket_hull', [
-		'仪器舱：舱室正下方（登月/行星际/深空×1，重型×2）'
+		'仪器舱：行星际 / 深空火箭舱室正下方×1，重型×2',
+		'登月火箭已改用登月火箭仪器舱，不再使用本件'
 	])
 	info('unbound:nose_cone', [
 		'整流罩：火箭最顶层，扣在舱室上方'
