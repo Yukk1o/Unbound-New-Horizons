@@ -61,13 +61,22 @@ ServerEvents.tags('item', event => {
 	event.remove('c:ingots/uranium', 'immersiveengineering:ingot_uranium')
 	event.add('c:ingots/lead', 'mekanism:ingot_lead')
 	event.add('c:ingots/uranium', 'mekanism:ingot_uranium')
+	// 2026-12-15 追加：Forestry 也产锡，且把 forestry:tin_ingot 挂进 c:ingots/tin。
+	//   已关其世界生成，这里再剔除矿辞，避免旧存档的 Forestry 锡锭混进统一链。
+	//   旧物品靠 1:1 兑换转 MEK（见 unbound_ore_chain.js）。
+	event.remove('c:ingots/tin', 'forestry:tin_ingot')
 	event.add('c:ingots/tin', 'mekanism:ingot_tin')
 	// 粗矿：IE 粗铅/粗铀退出 c:raw_materials，MEK 粗矿挂回；锡只有 MEK
 	;['lead', 'uranium'].forEach(m => {
 		event.remove(`c:raw_materials/${m}`, `immersiveengineering:raw_${m}`)
 		event.add(`c:raw_materials/${m}`, `mekanism:raw_${m}`)
 	})
+	// Forestry 粗锡同剔除（Forestry datapack 挂了 c:raw_materials/tin）
+	event.remove('c:raw_materials/tin', 'forestry:raw_tin')
 	event.add('c:raw_materials/tin', 'mekanism:raw_tin')
+	// Forestry 锡矿石（item 形态的矿辞，部分模组机器按 item tag 认）
+	event.remove('c:ores/tin', 'forestry:tin_ore')
+	event.remove('c:ores/tin', 'forestry:deepslate_tin_ore')
 	// SpacePloitation 钽挂标准标签（T5 阶段锭 JEI 统一显示）
 	event.add('c:ingots/tantalum', 'spaceploitation:tantalum_ingot')
 
@@ -107,7 +116,11 @@ ServerEvents.tags('block', event => {
 		event.add(`c:ores/${m}`, `mekanism:${m}_ore`)
 		event.add(`c:ores/${m}`, `mekanism:deepslate_${m}_ore`)
 	})
-	// 锡：IE 本就不产锡矿，MEK 锡矿开启后显式挂标准标签（本体已声明，兜底）
+	// 锡：2026-12-15 玩家反馈同处挖到 MEK+Forestry 两种锡矿 → 统一保留 MEK。
+	//   Forestry 锡矿生成已关（forestry-server.toml spawn_tin_ore=false），其
+	//   datapack 把矿石挂了 c:ores/tin，这里剔除，避免旧区块残留矿进链/JEI。
+	event.remove('c:ores/tin', 'forestry:tin_ore')
+	event.remove('c:ores/tin', 'forestry:deepslate_tin_ore')
 	event.add('c:ores/tin', 'mekanism:tin_ore')
 	event.add('c:ores/tin', 'mekanism:deepslate_tin_ore')
 })

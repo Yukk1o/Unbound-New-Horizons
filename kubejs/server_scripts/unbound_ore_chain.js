@@ -188,14 +188,16 @@ ServerEvents.recipes(event => {
 	console.info('[矿链] 钛/铌 绕道已清：ltxi 钛锭烧炼、unbound 粗矿直砸粉')
 
 	// ---- 副锭绕道（同一金属的第二个锭）----
-	//   unbound:lead_ingot（方铅矿锭） / IE 铅铀锭 / EIO 银锭
+	//   unbound:lead_ingot（方铅矿锭） / IE 铅铀锭 / EIO 银锭 / Forestry 锡锭
 	//   这些锭被各自模组的配方写死引用，不能删物品，但**不能有独立矿源**：
-	//   矿源全部收归链口（MEK 铅铀锭 / IE 银锭），副锭靠第 8 节 1:1 兑换。
+	//   矿源全部收归链口（MEK 铅铀锡锭 / IE 银锭），副锭靠第 8 节 1:1 兑换。
 	;['smelting', 'blasting'].forEach(t => {
 		event.remove({ type: `minecraft:${t}`, output: 'unbound:lead_ingot' })
 		event.remove({ type: `minecraft:${t}`, output: 'immersiveengineering:ingot_lead' })
 		event.remove({ type: `minecraft:${t}`, output: 'immersiveengineering:ingot_uranium' })
 		event.remove({ type: `minecraft:${t}`, output: 'enderio_evolution:silver_ingot' })
+		// 2026-12-15 锡统一 MEK：Forestry 锡矿/粗矿直烧锭是逃课口，全清
+		event.remove({ type: `minecraft:${t}`, output: 'forestry:tin_ingot' })
 	})
 
 	// 污浊粉禁止烧炼（兜底）
@@ -406,7 +408,17 @@ ServerEvents.recipes(event => {
 		.id('kubejs:ore_chain/raw_uranium_ie_to_mek_convert')
 	event.shapeless('enderio_evolution:silver_ingot', ['immersiveengineering:ingot_silver'])
 		.id('kubejs:ore_chain/silver_ingot_eio_convert')
-	console.info('[矿链] 锭口径兑换：钛(unbound→ltxi) / 铅铀(MEK↔unbound,IE) / 银(IE→EIO)，粗矿 MEK↔IE，均 1:1')
+	// 2026-12-15 锡统一 MEK：玩家旧存档挖到的 Forestry 锡锭/粗矿/矿石可 1:1 转 MEK，
+	//    bidirectional 让 MEK 锡也能换回 Forestry 锡（Forestry 机器/蜜蜂链可能写死引用）。
+	event.shapeless('mekanism:ingot_tin', ['forestry:tin_ingot'])
+		.id('kubejs:ore_chain/tin_ingot_forestry_to_mek_convert')
+	event.shapeless('forestry:tin_ingot', ['mekanism:ingot_tin'])
+		.id('kubejs:ore_chain/tin_ingot_mek_to_forestry_convert')
+	event.shapeless('mekanism:raw_tin', ['forestry:raw_tin'])
+		.id('kubejs:ore_chain/raw_tin_forestry_to_mek_convert')
+	event.shapeless('forestry:raw_tin', ['mekanism:raw_tin'])
+		.id('kubejs:ore_chain/raw_tin_mek_to_forestry_convert')
+	console.info('[矿链] 锭口径兑换：钛(unbound→ltxi) / 铅铀(MEK↔unbound,IE) / 银(IE→EIO) / 锡(MEK↔Forestry)，粗矿 MEK↔IE/Forestry，均 1:1')
 })
 
 // ============================================================
