@@ -9,6 +9,8 @@
 //   ⚠ 排除清单（重生成时勿再加回）：
 //   · conduit/construction_alloy_energy_conduit —— 2026-12-06 21:11 工作台配方
 //     全退役，改走装配机（unbound_rubber.js：4超高压线圈+200mB液态橡胶→×8）
+//   · conduit/crude_energy_conduit 的 I 位已手动改为 仅铜锭（2026-12-15，
+//     原铜/铁二选一会与极速物品导管同形同料冲突），重生成后须再改回仅铜
 // ============================================================
 ServerEvents.recipes(event => {
 	// ender_energy_conduit
@@ -46,8 +48,9 @@ ServerEvents.recipes(event => {
 	// conduit/construction_alloy_energy_conduit —— 已移除（2026-12-06 21:11 用户指令：
 	//   高强度铁合金能量导管/超高压能量导管工作台配方全部退役，改走装配机，
 	//   见 unbound_rubber.js；remove 删不掉同 reload 的 custom，必须从源码移除）
-	// conduit/crude_energy_conduit
-	event.custom({"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"kubejs:coated_resin"},"I":[{"item":"minecraft:copper_ingot"},{"item":"minecraft:iron_ingot"}]},"pattern":["BBB","III","BBB"],"result":{"components":{"enderio:conduit":"enderio_evolution:crude_energy_conduit"},"count":8,"id":"enderio:conduit"}}).id('kubejs:conduit_alt/conduit_crude_energy_conduit')
+	// conduit/crude_energy_conduit（2026-12-15：I 位由 铜/铁二选一 改为 仅铜锭，
+	//   否则用铁锭时与 极速物品导管(speedy_item_conduit, BBB/III/BBB, I=铁锭) 同形同料冲突）
+	event.custom({"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"kubejs:coated_resin"},"I":{"item":"minecraft:copper_ingot"}},"pattern":["BBB","III","BBB"],"result":{"components":{"enderio:conduit":"enderio_evolution:crude_energy_conduit"},"count":8,"id":"enderio:conduit"}}).id('kubejs:conduit_alt/conduit_crude_energy_conduit')
 	// conduit/crystalline_energy_conduit
 	event.custom({"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"kubejs:coated_resin"},"C":{"type":"enderio:conduit","conduit_type":"enderio_evolution:energetic_silver_energy_conduit"},"I":{"item":"enderio_evolution:crystalline_alloy_ingot"}},"pattern":["BBB","ICI","BBB"],"result":{"components":{"enderio:conduit":"enderio_evolution:crystalline_energy_conduit"},"count":8,"id":"enderio:conduit"}}).id('kubejs:conduit_alt/conduit_crystalline_energy_conduit')
 	// conduit/crystalline_pink_slime_energy_conduit

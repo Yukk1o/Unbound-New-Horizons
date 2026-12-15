@@ -25,6 +25,7 @@
 //   · 粗钢粒 / 粗钢块 / 粗钢磨珠的转换与配方
 //   · productivebees 粗钢蜜蜂（离心只出粗钢粒，不产锭）
 //   · 劣质能量导管 crude_energy_conduit（用铜/铁锭，无粗钢锭）
+//     （2026-12-15 追加：改为仅铜锭，见第 5 节——铁锭版与极速物品导管冲突）
 //   · construction_alloy_energy_conduit 升级链（按导管组件判定上一档，不受影响）
 //
 // 【生效】server 脚本，/reload 即可。
@@ -65,6 +66,29 @@ ServerEvents.recipes(event => {
 	event.remove({ id: 'enderio_evolution:conduit/construction_alloy_energy_conduit' })
 	// b) 涂胶树脂替代版（unbound_conduit_binder_sub.js 生成的 32 条之一）
 	event.remove({ id: 'kubejs:conduit_alt/conduit_construction_alloy_energy_conduit' })
+
+	// --------------------------------------------------------
+	// 5) 劣质能量导管（EVO jar 原配方·粘合剂版）：铜/铁二选一 → 仅铜（2026-12-15）
+	//    原配方 I=[铜锭, 铁锭] + B=粘合剂，BBB/III/BBB 与 极速物品导管
+	//    （speedy_item_conduit，I=铁锭）同形同料冲突（铁锭×6+粘合剂可合出两个产物）。
+	//    统一只用铜：remove 原配方后重建仅铜版（涂胶树脂替代版在
+	//    unbound_conduit_binder_sub.js 已同步改仅铜）。
+	// --------------------------------------------------------
+	event.remove({ id: 'enderio_evolution:conduit/crude_energy_conduit' })
+	event.custom({
+		type: 'minecraft:crafting_shaped',
+		category: 'misc',
+		key: {
+			B: { item: 'enderio:conduit_binder' },
+			I: { item: 'minecraft:copper_ingot' }
+		},
+		pattern: ['BBB', 'III', 'BBB'],
+		result: {
+			components: { 'enderio:conduit': 'enderio_evolution:crude_energy_conduit' },
+			count: 8,
+			id: 'enderio:conduit'
+		}
+	}).id('kubejs:conduit/crude_energy_conduit_copper_only')
 
 	console.info('[Unbound/粗钢锭退役] 粗钢锭产出×3+EIO合金炉含粗钢锭高强度铁合金锭配方已删；' +
 		'镀金粗钢合金能量导管配方已退役删除；高强度铁合金能量导管两条工作台配方已删（改走装配机）')
