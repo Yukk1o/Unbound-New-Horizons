@@ -127,8 +127,11 @@ ServerEvents.recipes(event => {
 
 	// 冶炼炉控制器新配方：熔融黑曜石 1000mB + 焦褐砖铸模 → smeltery_controller（retextured 浇铸盆）
 	//   参数参照 foundry_controller 原浇铸（同流体/铸模，cooling 221，cast 消耗）
+	// 关键：retextured_casting_basin 的解码器要求 JSON 内自带 id 字段（原版配方都带），
+	//   只用 KubeJS 的 .id() 注入会导致 "Unable to fetch id from context" 解析失败、配方被丢弃。
 	event.custom({
 		type: 'modernfoundry:retextured_casting_basin',
+		id: 'kubejs:modernfoundry/smeltery_controller_from_foundry',
 		cast: { tag: 'modernfoundry:foundry_bricks' },
 		cast_consumed: true,
 		cooling_time: 221,
