@@ -114,6 +114,16 @@ ServerEvents.recipes(event => {
 	event.remove({ id: 'modernfoundry:smeltery/casting/metal/copper/gear_gold_cast' })
 	event.remove({ id: 'modernfoundry:smeltery/casting/metal/copper/gear_sand_cast' })
 
+	// 冶炼炉控制器 + 焦黑铸造盆配方删除（2026-12-15 用户要求；只删焦黑/冶炼炉，焦褐/熔铸炉保留）
+	//   冶炼炉控制器 modernfoundry:smeltery_controller ← 浇铸配方 smeltery/casting/seared/smeltery_controller
+	//   焦黑铸造盆   modernfoundry:seared_basin       ← 工作台 shaped（# = seared_brick）
+	//   注意区分：熔铸炉控制器 foundry_controller、焦褐铸造盆 scorched_basin 一律不动；
+	//   两条"熔化回收"配方（控制器→铜 / 铸造盆→焦黑石）是消耗端，不是产出，保留。
+	event.remove({ id: 'modernfoundry:smeltery/casting/seared/smeltery_controller' })
+	event.remove({ output: 'modernfoundry:smeltery_controller' })
+	event.remove({ id: 'modernfoundry:smeltery/seared/basin' })
+	event.remove({ output: 'modernfoundry:seared_basin' })
+
 	// 星舰四大结构件：space/rift/vent 三个变体配方全部删除（按产出删，一网打尽）
 	;['ship_core', 'ship_cockpit', 'ship_frame', 'ship_drive'].forEach(o =>
 		event.remove({ output: 'unbound:' + o })
