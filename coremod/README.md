@@ -1,7 +1,7 @@
 # new_horizoncore（Unbound: New Horizon Core）
 
 Unbound: New Horizon 整合包的自研附属模组，modid `new_horizoncore`。
-本目录是其**全部 Java 源码与资源**，以 [MIT 协议](../LICENSE) 开源。
+本目录是其**全部 Java 源码与资源**，以 [CC BY-NC-SA 4.0 协议](../LICENSE) 发布：允许修改与再分发，须署名并以相同方式共享，禁止商用。
 
 ## 它是什么
 
@@ -35,4 +35,4 @@ python build.py --install  # 编译 + 打包 + 复制进 mods/
 
 ## 授权
 
-MIT —— 见仓库根目录 [LICENSE](../LICENSE)。永久开源、免费，不设付费使用限制。
+CC BY-NC-SA 4.0 —— 见仓库根目录 [LICENSE](../LICENSE)。© 2026 moltea and the Unbound: New Horizon contributors。允许学习、修改、复用与二次分发（须署名、注明修改、相同方式共享）；禁止任何商业用途。永久免费、不开设官方服务器。
