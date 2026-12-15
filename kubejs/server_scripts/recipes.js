@@ -114,15 +114,27 @@ ServerEvents.recipes(event => {
 	event.remove({ id: 'modernfoundry:smeltery/casting/metal/copper/gear_gold_cast' })
 	event.remove({ id: 'modernfoundry:smeltery/casting/metal/copper/gear_sand_cast' })
 
-	// 冶炼炉控制器 + 焦黑铸造盆配方删除（2026-12-15 用户要求；只删焦黑/冶炼炉，焦褐/熔铸炉保留）
-	//   冶炼炉控制器 modernfoundry:smeltery_controller ← 浇铸配方 smeltery/casting/seared/smeltery_controller
-	//   焦黑铸造盆   modernfoundry:seared_basin       ← 工作台 shaped（# = seared_brick）
-	//   注意区分：熔铸炉控制器 foundry_controller、焦褐铸造盆 scorched_basin 一律不动；
-	//   两条"熔化回收"配方（控制器→铜 / 铸造盆→焦黑石）是消耗端，不是产出，保留。
+	// 冶炼炉控制器配方改版 + 焦黑铸造盆配方删除（2026-12-15 用户要求）
+	//   焦黑铸造盆 modernfoundry:seared_basin ← 工作台 shaped（# = seared_brick）：删除
+	//   冶炼炉控制器 modernfoundry:smeltery_controller：
+	//     删旧浇铸（熔铜 + 焦黑砖），改用【熔铸炉体系】产出 = 熔融黑曜石 + 焦褐砖铸模
+	//     焦黑盆/焦褐盆共用同一 CASTING_BASIN 配方表 → 两种盆都能接；cast 用焦褐砖决定配方匹配，
+	//     retextured 按放入的砖自动上贴图。熔铸炉控制器 foundry_controller、焦褐盆 scorched_basin 不动。
+	//   注意：不能再用 output:'...smeltery_controller' 兜底删，否则下面新加的配方会被一起删掉。
 	event.remove({ id: 'modernfoundry:smeltery/casting/seared/smeltery_controller' })
-	event.remove({ output: 'modernfoundry:smeltery_controller' })
 	event.remove({ id: 'modernfoundry:smeltery/seared/basin' })
 	event.remove({ output: 'modernfoundry:seared_basin' })
+
+	// 冶炼炉控制器新配方：熔融黑曜石 1000mB + 焦褐砖铸模 → smeltery_controller（retextured 浇铸盆）
+	//   参数参照 foundry_controller 原浇铸（同流体/铸模，cooling 221，cast 消耗）
+	event.custom({
+		type: 'modernfoundry:retextured_casting_basin',
+		cast: { tag: 'modernfoundry:foundry_bricks' },
+		cast_consumed: true,
+		cooling_time: 221,
+		fluid: { amount: 1000, tag: 'modernfoundry:molten_obsidian' },
+		result: 'modernfoundry:smeltery_controller'
+	}).id('kubejs:modernfoundry/smeltery_controller_from_foundry')
 
 	// 星舰四大结构件：space/rift/vent 三个变体配方全部删除（按产出删，一网打尽）
 	;['ship_core', 'ship_cockpit', 'ship_frame', 'ship_drive'].forEach(o =>
