@@ -34,7 +34,7 @@ const tagsStatic = JSON.parse(fs.readFileSync(path.join(outDir, 'tags_static.jso
 const mods = JSON.parse(fs.readFileSync(path.join(outDir, 'mods.json'), 'utf8'))
 
 const sandbox = {
-  __INPUT: { originalRecipes: original.recipes || {}, tags: tagsStatic || {}, mods: mods || {} },
+  __INPUT: { originalRecipes: original.recipes || {}, tags: tagsStatic || {}, rawTags: original.rawTags, mods: mods || {} },
   __HOST: {
     sha1: (s) => crypto.createHash('sha1').update(String(s)).digest('hex'),
     now: () => new Date().toISOString()

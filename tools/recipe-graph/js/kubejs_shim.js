@@ -279,7 +279,19 @@
 
   // 每个原始配方只算一次资源 id（replaceInput 改写后置空重算）
   function getRes(rec) {
-    if (!rec.__res) rec.__res = resIds(rec.json || {})
+    if (!rec.__res) {
+      var json = rec.json || {}
+      rec.__res = resIds(json)
+      // These serializers expose a resolved primary stack to output filters.
+      // Keep tags in the source JSON and never expand all candidates as outputs.
+      var result = null
+      if (rec.type === 'immersiveengineering:arc_furnace') result = json.results?.[0]
+      if (rec.type === 'immersiveengineering:crusher' || rec.type === 'modernfoundry:casting_table') result = json.result
+      var tag = result?.basePredicate?.tag || result?.tag
+      var item = tag && (rec.type === 'modernfoundry:casting_table' ? singletonItem(tag) : firstOfTag(tag))
+      if (item) rec.__res.out.add(item)
+      if (rec.type === 'immersiveengineering:powerpack') rec.__res.out.add('immersiveengineering:powerpack')
+    }
     return rec.__res
   }
 
@@ -695,7 +707,7 @@
     for (var i = 0; i < list.length; i++) {
       var v = list[i]
       if (v === null || v === undefined) continue
-      if (typeof v === 'string') out.push(normTagName(v))
+      if (typeof v === 'string') out.push(v)
       else if (v.__kjsItem) out.push(String(v.id))
       else if (isObj(v) && (v.id || v.item)) out.push(String(v.id || v.item))
     }
@@ -793,8 +805,48 @@
     return empty ? !filled : filled
   }
 
+  // Datapacks reference other tags. Re-expand after scripts, before filtering recipes.
+  function refreshTagReferences(registry) {
+    var raw = INPUT.rawTags?.[registry]
+    if (!raw) return
+    var table = state.tags[registry]
+    var edits = new Map(), done = new Set(), active = new Set()
+    for (var op of state.tagOps) {
+      if (op.registry !== registry) continue
+      if (!edits.has(op.tag)) edits.set(op.tag, [])
+      edits.get(op.tag).push(op)
+    }
+    function resolve(name) {
+      if (done.has(name)) return table[name]
+      if (active.has(name)) return []
+      if (!raw[name] && !edits.has(name)) return []
+      active.add(name)
+      var values = new Set()
+      function apply(entry, add) {
+        var members = entry.startsWith('#') ? resolve(entry.slice(1)) : [entry]
+        for (var member of members) {
+          if (add) values.add(member)
+          else values.delete(member)
+        }
+      }
+      for (var entry of raw[name] || []) apply(entry, true)
+      for (var op of edits.get(name) || []) {
+        for (var entry of op.values) apply(entry, op.op === 'add')
+      }
+      var old = table[name]
+      if (!old || values.size !== old.length || !old.every(x => values.has(x))) table[name] = Array.from(values)
+      active.delete(name)
+      done.add(name)
+      return table[name]
+    }
+    for (var key of Object.keys(raw)) resolve(key)
+    for (var key of edits.keys()) resolve(key)
+  }
+
   function applyTagConditions() {
     if (inactive) return
+    refreshTagReferences('item')
+    refreshTagReferences('fluid')
     inactive = {}
     for (var id of Object.keys(state.original)) {
       var conditions = state.original[id].json?.['neoforge:conditions']

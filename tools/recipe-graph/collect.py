@@ -27,6 +27,7 @@
 """
 import argparse
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -78,7 +79,18 @@ def declared_mods(text):
             yield entry["modId"]
 
 
-def missing_mods(recipe, installed):
+def mod_fingerprint(mods):
+    jars = sorted((name, meta.get("jar")) for name, meta in mods.items())
+    return hashlib.sha256(json.dumps(jars).encode()).hexdigest()
+
+
+def absent_items(mods):
+    # Negative evidence only for these observed IDs and exact mod/JAR manifests.
+    ref = json.loads((TOOL_DIR / "data/absent_items.json").read_text("utf8"))
+    return set(ref["items"]) if mod_fingerprint(mods) in ref["manifests"] else set()
+
+
+def missing_mods(recipe, installed, absent=()):
     conditions = recipe.get("neoforge:conditions", [])
     if not isinstance(conditions, list):
         return []
@@ -96,6 +108,9 @@ def missing_mods(recipe, installed):
         elif kind == "neoforge:item_exists":
             item = condition.get("item")
             if not isinstance(item, str) or ":" not in item:
+                continue
+            if item in absent:
+                missing.add(item)
                 continue
             mod = item.partition(":")[0]
             if mod in ("minecraft", "kubejs"):
@@ -942,8 +957,9 @@ def main():
 
     # 按顶层 AND 条件检查模组及物品所属命名空间。嵌套的 not/or 不做推断。
     installed = set(l0["mods"]) | {"minecraft", "neoforge", "c"}
+    absent = absent_items(l0["mods"])
     inactive = {rid: missing for rid, r in original.items()
-                if (missing := missing_mods(r["json"], installed))}
+                if (missing := missing_mods(r["json"], installed, absent))}
     if not args.mods and not args.l0:
         from server_compat import LEGACY
         for rid in LEGACY:
@@ -958,6 +974,9 @@ def main():
     vanilla_layer = json.loads(VANILLA_TAGS_FILE.read_text(encoding="utf-8")) if VANILLA_TAGS_FILE.exists() else {}
     neo_layer = json.loads((TOOL_DIR / "data/neoforge_tags.json").read_text(encoding="utf8"))
     raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], l1["tags"]])
+    if absent:
+        for name, members in raw_tags["item"].items():
+            raw_tags["item"][name] = [v for v in members if v not in absent]
     resolved_tags, tag_unresolved = expand_tags(raw_tags)
     apply_tag_order(resolved_tags["item"], l0["mods"], l1["tags"]["item"])
 
@@ -972,7 +991,7 @@ def main():
 
     # ---- 写中间产物 ----
     (out_dir / "original_recipes.json").write_text(
-        json.dumps({"stats": {"total": len(original)}, "recipes": original}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        json.dumps({"stats": {"total": len(original)}, "recipes": original, "rawTags": raw_tags}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out_dir / "tags_static.json").write_text(json.dumps(resolved_tags, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out_dir / "mods.json").write_text(json.dumps(l0["mods"], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

@@ -1,6 +1,7 @@
 {
   "source": "TEST-0.2.2 / NeoForge 21.1.267 / run 49756107103",
   "providers": {
+    "enderio": "enderio-8.2.14-beta.jar",
     "enderio_evolution": "enderio_evolution-3.1.6-NeoForge-1.21.1.jar",
     "forestry": "forestry-1.21.1-3.0.0-alpha9.jar",
     "immersiveengineering": "ImmersiveEngineering-1.21.1-12.4.2-194.jar",
@@ -8,6 +9,7 @@
     "modernfoundry": "TinkersConstruct-Unofficial-Port-1.21.1-1.6.1-NeoForge.jar"
   },
   "items": {
+    "c:dusts/tin": ["mekanism:dust_tin", "enderio:powdered_tin"],
     "c:ingots/silver": [
       "immersiveengineering:ingot_silver",
       "enderio_evolution:silver_ingot"

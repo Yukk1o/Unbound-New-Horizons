@@ -63,7 +63,11 @@ class TemplateTests(unittest.TestCase):
         for rid in ("keep", "delete"):
             rows["x:" + rid] = {"type": "mekanismelements:infinity_ore_reprocessing",
                                 "json": {"output": {"id": "mekanism:dust_osmium", "count": 16}}}
-        tags = {"item": {"c:basic": ["x:chip"], "c:multi": ["x:chip", "x:other"]}}
+        rows["x:tagged"] = {"type": "immersiveengineering:crusher",
+                            "json": {"result": {"basePredicate": {"tag": "c:dusts/osmium"}, "count": 2}}}
+        rows["x:other"] = {"type": "modernfoundry:casting_table", "json": {"result": {"tag": "c:other"}}}
+        tags = {"item": {"c:dusts/osmium": ["mekanism:dust_osmium"], "c:other": ["mekanism:dust_osmium", "x:y"],
+                         "c:basic": ["x:chip"], "c:multi": ["x:chip", "x:other"]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "server_scripts").mkdir()
@@ -82,6 +86,8 @@ class TemplateTests(unittest.TestCase):
                            check=True, capture_output=True)
             result = json.loads((root / "effective_recipes.json").read_text("utf8"))["recipes"]
             self.assertIn("x:keep", result)
+            self.assertNotIn("x:tagged", result)
+            self.assertIn("x:other", result)
             self.assertNotIn("x:delete", result)
             self.assertEqual(result["x:two"]["json"]["result"], {"id": "ae2:formation_core", "count": 2})
             self.assertEqual(result["x:four"]["json"]["result"], {"id": "x:part", "count": 4})
@@ -91,6 +97,13 @@ class TemplateTests(unittest.TestCase):
 
 
 class TagTests(unittest.TestCase):
+    def test_registered_item_conditions_are_version_bound(self):
+        from collect import absent_items, missing_mods
+        row = {"neoforge:conditions": [{"type": "neoforge:item_exists", "item": "x:missing"}]}
+        self.assertEqual(missing_mods(row, {"x"}, {"x:missing"}), ["x:missing"])
+        self.assertEqual(missing_mods(row, {"x"}), [])
+        self.assertEqual(absent_items({"x": {"jar": "future.jar"}}), set())
+
     def test_condition_order(self):
         conditions = {
             "script": {"type": "hilt:tag_filled", "tag": "c:added"},
@@ -122,11 +135,14 @@ class TagTests(unittest.TestCase):
                 })
                 ServerEvents.tags('item', e => { e.add('c:added', 'x:a'); e.add('c:other', 'x:b') })
             """, encoding="utf8")
-            for key, obj in [("original_recipes", {"recipes": recipes}), ("tags_static", {}), ("mods", {})]:
+            for key, obj in [("original_recipes", {"recipes": recipes, "rawTags": {
+                    "item": {"c:parent": ["#c:added"], "c:top": ["#c:parent", "x:base"]}}}), ("tags_static", {}), ("mods", {})]:
                 (root / (key + ".json")).write_text(json.dumps(obj), encoding="utf8")
             subprocess.run(["node", Path(__file__).parent / "js/harness.mjs", "--out", tmp, "--kubejs", tmp],
                            check=True, capture_output=True)
             result = json.loads((root / "effective_recipes.json").read_text("utf8"))
+            updated = json.loads((root / "tags_final.json").read_text("utf8"))
+            self.assertEqual(updated["item"]["c:top"], ["x:a", "x:base"])
             self.assertEqual(result["stats"]["errors"], 0)
             self.assertEqual(set(result["recipes"]), {"x:script", "x:unknown", "x:or_unknown", "x:not_unknown"})
 
