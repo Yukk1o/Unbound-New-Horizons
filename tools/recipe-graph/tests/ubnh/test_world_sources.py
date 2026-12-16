@@ -64,9 +64,15 @@ class WorldTests(unittest.TestCase):
             self.assertIn("immersiveengineering:ore_aluminum", blocks)
             self.assertNotIn("immersiveengineering:ore_lead", blocks)
             self.assertIn("mekanism:fluorite_ore", blocks)
+            self.assertIn("mekanism:block_salt", blocks)
+            salt = d["worldgen/placed_feature"]["mekanism:salt"]
+            salt["placement"].append({"type": "unknown:restriction"})
+            self.assertNotIn("mekanism:block_salt", {b for _, b, _ in mining.ore_sources(d, {})})
+            salt["placement"].pop()
             (path / "Mekanism").mkdir()
-            (path / "Mekanism/world.toml").write_text("[fluorite]\nshouldGenerate=false")
+            (path / "Mekanism/world.toml").write_text("[fluorite]\nshouldGenerate=false\n[salt]\nshouldGenerate=false")
             d["worldLoot"] = prepare({"mods": mods}, path, path)
+            self.assertNotIn("mekanism:block_salt", {b for _, b, _ in mining.ore_sources(d, {})})
             self.assertNotIn("mekanism:fluorite_ore", {b for _, b, _ in mining.ore_sources(d, {})})
 
     def test_plant_needs_moon_and_stage(self):

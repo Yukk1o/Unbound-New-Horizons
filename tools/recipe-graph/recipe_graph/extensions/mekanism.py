@@ -1,9 +1,45 @@
 def ore_settings(cfg):
-    return {"ore_" + name + "_" + variant: bool(
+    settings = {"ore_" + name + "_" + variant: bool(
             spec.get("shouldGenerate") and vein.get("shouldGenerate")
             and vein.get("perChunk", 0) > 0 and vein.get("maxVeinSize", 0) > 0)
             for name, spec in cfg.items() if isinstance(spec, dict)
             for variant, vein in spec.items() if isinstance(vein, dict)}
+    salt = cfg.get("salt", {})
+    settings["mekanism:salt"] = (salt.get("shouldGenerate") is True and salt.get("perChunk", 0) > 0
+                                  and 0 < salt.get("minRadius", 0) <= salt.get("maxRadius", 0)
+                                  and salt.get("halfHeight", -1) >= 0)
+    return settings
+
+
+def mineral_deposit(key, placement, feature, settings, biomes):
+    # The verified disk requires water above an ocean floor of dirt or clay.
+    if key != "mekanism:salt" or not settings.get(key) or placement.get("feature") != key:
+        return
+    if not {"minecraft:river", "minecraft:ocean"} & biomes:
+        return
+    if placement.get("placement") != [
+        {"type": "mekanism:disableable", "retro_gen": False},
+        {"type": "minecraft:count", "count": {"type": "mekanism:configurable_constant"}},
+        {"type": "minecraft:in_square"},
+        {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR_WG"},
+        {"type": "minecraft:block_predicate_filter",
+         "predicate": {"fluids": "minecraft:water", "type": "minecraft:matching_fluids"}},
+        {"type": "minecraft:biome"},
+    ]:
+        return
+    if feature == {"type": "mekanism:disk", "config": {
+        "radius": {"type": "mekanism:configurable_uniform"},
+        "state_provider": {"fallback": {"state": {"Name": "mekanism:block_salt"},
+                                        "type": "minecraft:simple_state_provider"}, "rules": []},
+        "target": {"blocks": ["minecraft:dirt", "minecraft:clay"], "type": "minecraft:matching_blocks"},
+    }}:
+        return "mekanism:block_salt"
+
+
+def mining_notes(block, evidence, conditions):
+    if block == "mekanism:block_salt" and "mekanism:salt" in evidence:
+        return ["河流或海洋水下的泥土、黏土矿床", "精准采集获取盐块，普通采掘获取盐"]
+    return []
 
 
 def variants(rid, type_, raw, parse_slot, _dedupe):

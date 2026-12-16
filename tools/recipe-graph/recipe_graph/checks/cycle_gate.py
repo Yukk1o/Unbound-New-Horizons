@@ -187,6 +187,19 @@ def markdown(report, name, limit=None):
     lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
              "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
+    trial = report.get("trial")
+    if trial and not limit:
+        lines.extend(["### 首件来源试算", "", "仅增加候选路线，保留其他原料和设备条件。试算不改变实际可达性和 CI 判定。", ""])
+        for change in trial["alternatives"]:
+            lines.append(f"- `{change['output']}` · `{change['from']}` → `{change['to']}`")
+        if trial.get("skipped"):
+            lines.append("跳过试算 · " + trial["skipped"])
+        else:
+            lines.extend(["", "| 模拟 | 新增可达资源 | 打通目标 | 仍缺目标 |", "| --- | ---: | --- | --- |"])
+            for case in trial["cases"]:
+                lines.append(f"| {case['label']} | {case['added']} | {'、'.join(case['unlocked']) or '—'} | "
+                             f"{'、'.join(case['missing']) or '—'} |")
+        lines.append("")
     events = report.get("interactions", {})
     if PROBE and events.get("server"):
         lines.extend(PROBE.lines(events["server"]))
@@ -268,6 +281,7 @@ def write_reports(folder, graph, quests, rules, records=()):
             aliases = {p["runtime"]: p["static"] for kind in ("matchedAuto", "renumbered")
                        for p in data.get(kind, [])}
     report = inspect(graph, quests, rules, aliases)
+    report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")

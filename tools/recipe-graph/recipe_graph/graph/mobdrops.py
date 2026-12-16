@@ -605,6 +605,44 @@ def build_routes(recipes, consumers, explicit, ordinary, accepted, pending, gate
     return routes
 
 
+def trial_routes(spec, recipes, routes, seeds, tags):
+    """Test extra routes in isolation. Keep the original producer and all other slots."""
+    if not spec:
+        return {}
+    targets = spec["targets"]
+    changes = spec["alternatives"]
+    result = {"alternatives": changes, "targets": targets}
+    additions = []
+    for i, change in enumerate(changes):
+        item = change["output"]
+        matches = [(r, j) for r in recipes if r["outputs"] == [item] and r["type"] == change["type"]
+                   for j, slot in enumerate(r["inputs"]) if slot.get("raw") == [change["from"]]
+                   and bool(slot.get("machine")) == change.get("machine", False)]
+        if len(matches) != 1:
+            return dict(result, skipped=f"{item} 匹配到 {len(matches)} 个槽位，请复核配置")
+        original, j = matches[0]
+        slots = list(original["inputs"])
+        replacement = dict(slots[j], raw=[change["to"]])
+        resolve_tags([{"inputs": [replacement], "outputs": []}], tags)
+        if not replacement["alts"]:
+            return dict(result, skipped=f"{item} 候选前置为空")
+        slots[j] = replacement
+        additions.append(dict(original, id=f"@trial/{i}/{original['id']}", inputs=slots))
+
+    def evaluate(label, extra):
+        rows = recipes + extra
+        trial = build_routes(rows, index_graph(rows)[1], *seeds)
+        return {"label": label, "added": len(trial.keys() - routes.keys()),
+                "unlocked": [x for x in targets if x not in routes and x in trial],
+                "missing": [x for x in targets if x not in trial]}
+
+    cases = [evaluate("全部候选", additions)]
+    if len(additions) > 1:
+        cases.extend(evaluate("去掉 " + change["output"], additions[:i] + additions[i+1:])
+                     for i, change in enumerate(changes))
+    return dict(result, cases=cases)
+
+
 def route_roots(target, routes):
     stack = [(target, None)]
     seen = set()
@@ -940,8 +978,8 @@ def main():
         ordinary.difference_update(mining["skippedBlocks"])
         ordinary = {x for x in ordinary if not x.endswith(("_pickaxe", "_ore"))}
     active = [r for r in graph_recipes if not r.get("blockedReason") and (r["inputs"] or r["type"] in allowed_zero)]
-    routes = build_routes(active, consumers, explicit_sources, ordinary, accepted, drops - accepted,
-                          drop_gates(mob_items, mob_dimensions))
+    seeds = (explicit_sources, ordinary, accepted, drops - accepted, drop_gates(mob_items, mob_dimensions))
+    routes = build_routes(active, consumers, *seeds)
     if machines:
         machines.update(check_access(graph_recipes, producers, routes))
     strict_reach = {res for res, (phase, _, _) in routes.items() if phase == 0}
@@ -1045,6 +1083,7 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})

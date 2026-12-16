@@ -262,6 +262,13 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, pla
                 for dim in sorted({d for b in biomes for d in dims[b]}):
                     yield dim, block, key
         kind = feature.get('type')
+        deposit = getattr(for_type(kind), 'mineral_deposit', None)
+        if deposit and not placement.get('neoforge:conditions'):
+            settings = data.get('worldLoot', {}).get('oreSettings', {})
+            for dim in sorted({d for b in biomes for d in dims[b]}):
+                habitats = {b for b in biomes if dim in dims[b]}
+                if block := deposit(key, placement, feature, settings, habitats):
+                    yield dim, block, key
         if kind in ('immersiveengineering:ie_ore', 'mekanism:ore'):
             settings = data.get('worldLoot', {}).get('oreSettings', {})
             if kind == 'immersiveengineering:ie_ore':

@@ -38,6 +38,13 @@
     }
   },
   "mekanism": {
+    "salt": {
+      "shouldGenerate": true,
+      "perChunk": 2,
+      "minRadius": 2,
+      "maxRadius": 3,
+      "halfHeight": 1
+    },
     "tin": {
       "shouldGenerate": true,
       "small": {
