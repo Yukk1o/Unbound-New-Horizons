@@ -135,8 +135,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('base', type=Path)
     parser.add_argument('--prepare', type=Path)
+    parser.add_argument('--conflicts', type=Path, help='静态导出目录，生成临时只读匹配样本')
     args = parser.parse_args()
     if args.prepare:
         prepare(args.prepare, args.base)
     else:
+        if args.conflicts and PROBE:
+            from recipe_graph.checks.conflicts import samples
+            script = args.base / "kubejs/server_scripts/zzzz_interaction_probe.js"
+            text = script.read_text("utf8")
+            if "/*RG_CASES*/[]" in text:
+                doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
+                cases = samples(doc["recipes"], doc["tags"]["item"])
+                script.write_text(text.replace("/*RG_CASES*/[]", json.dumps(cases)), "utf8")
         run(args.base)

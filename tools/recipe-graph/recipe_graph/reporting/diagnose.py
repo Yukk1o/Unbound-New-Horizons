@@ -34,6 +34,7 @@ class Report:
         self.travel_gaps = self.evidence.get("removedTravel", {})
         self.machine_gaps = self.evidence.get("removedMachines", {})
         self.quests = data.get("questReport") or {}
+        self.conflict_impact = self.quests.get("audit", {}).get("conflictImpact", {})
         self.book = self.quests.get("book", {})
         self.names = data.get("names", {})
         self.producers, self.consumers = {}, {}
@@ -59,6 +60,7 @@ class Report:
         return {"status": self.evidence.get("statuses", {}).get(x),
                 "observations": self.evidence.get("observations", {}).get(x, []),
                 "removedRecipes": self.machine_gaps.get(x, self.travel_gaps.get(x, {})).get("removed", []),
+                "simulatedConflictLoss": self.conflict_impact.get("causes", {}).get(x),
                 "missingTravelItems": [k for k, v in self.travel_gaps.items() if x in v["destinations"]],
                 "missingMachines": [m for m, gap in self.machine_gaps.items() if x in gap["dependentOutputs"]],
                 "id": x, "reachable": x in self.routes, "via": self.routes.get(x),
@@ -163,6 +165,8 @@ class Report:
                     "runtime": diff.get("message"), "dependencyCycles": self.page([
                         {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
                         for r in self.quests.get("cycleGate", [])]),
+                    "conflictProbe": self.conflict_impact.get("counts", {}),
+                    "simulatedConflictLosses": self.page(self.conflict_impact.get("lost", [])),
                     "audit": {k: dict(Counter(r["kind"] for r in audit.get(k, []))) for k in ("active", "review", "ignored")}}
         if action == "trial":
             return self.health.get("cycleTrial") or None

@@ -176,3 +176,22 @@ def scan(records, tags, aliases=None):
             index[bucket, x].add(len(rules))
         rules.append(rule)
     return rows, {"parsed": len(rules), "skipped": dict(skipped), "total": len(records)}
+
+
+def sample(row):
+    grid = list(row["inputs"])
+    width = row["width"] or min(3, len(grid))
+    grid.extend([None] * (-len(grid) % width))
+    return {"domain": row["domain"], "grid": grid, "width": width, "count": max(row["counts"])}
+
+
+def samples(records, tags):
+    cases = []
+    for row in scan(records, tags)[0]:
+        if row["domain"] in {"minecraft:crafting", "mekanism:crushing"}:
+            case = sample(row)
+            if case not in cases:
+                cases.append(case)
+                if len(cases) == 512:
+                    break
+    return cases

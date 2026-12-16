@@ -35,11 +35,10 @@ env -u RECIPE_CI_PROFILE python -m unittest discover -s "$tool"
 stage "prepare"
 python "$tool/ci.py" run ci_server "$server" --prepare /release.zip
 python "$tool/ci.py" run server_compat "$server"
-stage "server and static collection"
-python "$tool/ci.py" run ci_server "$server" > /result/console.log 2>&1 &
-pid=$!
+stage "static collection and conflict samples"
 python "$tool/ci.py" collect --server "$server"
-if ! wait "$pid"; then
+stage "server"
+if ! python "$tool/ci.py" run ci_server "$server" --conflicts "$out" > /result/console.log 2>&1; then
   tail -60 /result/console.log
   python "$tool/ci.py" run server_log "$server" "$out" || true
   exit 1

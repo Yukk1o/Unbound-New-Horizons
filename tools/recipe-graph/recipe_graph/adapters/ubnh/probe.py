@@ -95,7 +95,10 @@ def install_probe(base):
         raise ValueError('炼药锅测试用例为空')
     template = (PROFILE_DIR / 'interaction_probe.js').read_text('utf8')
     from pathlib import Path
-    template = (Path(__file__).parents[2] / 'extensions/ltxi_probe.js').read_text('utf8') + '\n' + template
+    extensions = Path(__file__).parents[2] / 'extensions'
+    template = (extensions / 'ltxi_probe.js').read_text('utf8') + '\n' + template
+    template = (extensions / 'conflict_probe.js').read_text('utf8') + '\n' + template
+    template = template.replace('__CONFLICT_CASES__', '/*RG_CASES*/[]')
     with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
         f.write(template.replace('__WASHING__', json.dumps(cases)))
 

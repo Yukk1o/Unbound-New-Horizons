@@ -191,6 +191,14 @@ out/quest_report.md 和 .json 记录检查结果。全部任务检查依赖环�
 - `audit_report.json` 的 `conflicts` 保存覆盖数、已支持类型中无法解析的数量、白名单过滤后统计和阻断 ID。未支持的配方类型、空标签、动态产物、组件结果和未知谓词不参与匹配。通过 `active` 或 `ignored` 中的 `kind=conflict` 查看明细。AI 可用 `diagnose item` 查任一产物，再用 `diagnose audit` 查检查 ID。
 - 在 `audit_config.json` 设置 `conflicts.failOn`。默认 `none` 仅报告，`exact` 阻断完全相同，`all` 也阻断部分重叠。由 CI 的 `cycle_gate` 步骤统一执行。使用现有白名单的检查 ID 仅忽略一对冲突，配方 ID 通配规则可能同时忽略多对。白名单不改变图上的可达性。
 
+### 服务端默认匹配与独立试算
+
+Docker 和 GitHub Actions 先用同批模组静态采集，再启动临时服务端。手动执行时给 `ci_server` 启动命令加 `--conflicts <静态导出目录>`。工具只在临时实例的交互探针中嵌入最多 512 组不同的输入，不注册、删除或替换游戏配方，不调整顺序。相同摆法可验证多个冲突对。工作台调用原版匹配和组装方法。Mekanism 粉碎使用输入缓存查询和结果栈，不模拟工厂运行、已有缓存或输出槽限制。
+
+在运行时图谱的「任务图 → 异常检查 → 配方冲突」查看默认选择。原始样本见 `interaction_probe.json` 的 `conflicts`。只在两条配方均匹配、默认结果属于其中一条且产物及数量一致时采信。完全重叠的样本标为 `CONFIRMED`，部分重叠标为 `PARTIAL`。缺失、第三条被选中、未支持类型和异常为 `UNVERIFIED`。默认选择只描述当前样本，不证明玩家无法切换配方，也不代表所有标签成员都已实测。
+
+`audit_report.json` 中的 `conflictImpact` 是单独的假设分析。它先复算并核对原图，再假设完全重叠中从未在样本里被选中的配方均不可使用，重算资源、任务物品条件、机器、维度和依赖循环组。白名单仅影响告警，试算保留实际观测。循环按成员集合比较，组拆分可能同时显示新增与移出。原图、配方、任务和 CI 阻断规则不受试算影响。AI 可查看 `diagnose summary` 的 `simulatedConflictLosses`，再用 `diagnose item` 的 `simulatedConflictLoss` 追溯原路线涉及的配方 ID，通过 `diagnose audit` 对照默认结果。
+
 ## 自动检查任务旁路和产量
 
 按上面的顺序生成配方图，再运行 quest_check.py 和带 --quests 的 visualize.py。任务图右上角的「异常检查」按类别列出候选。展开记录可定位被绕过的任务、查看路径或打开配方。out/audit_report.md 和 out/audit_report.json 可独立阅读，JSON 还包含未参与产量计算的配方类型计数。

@@ -308,6 +308,9 @@ def write_reports(folder, graph, quests, rules, records=()):
     aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
     report["conflicts"] = quests.get("audit", {}).get("conflicts", {})
+    impact = quests.get("audit", {}).get("conflictImpact", {})
+    if impact:
+        report["conflictProbe"] = {"counts": impact["counts"], "lost": len(impact["lost"]) if "lost" in impact else None}
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
@@ -365,6 +368,11 @@ def enforce(folders, summary, previous=None, run=None):
                         f"完全相同 {conflicts['exact']} 对 · 部分重叠 {conflicts['partial']} 对 · "
                         f"阻断 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
             failed |= bool(conflicts["blocking"])
+        if probe := report.get("conflictProbe"):
+            message += "默认匹配实测 · " + "、".join(f"{k} {n}" for k, n in probe["counts"].items())
+            if probe["lost"] is not None:
+                message += f" · 独立试算失去来源 {probe['lost']} 项（不参与阻断）"
+            message += "\n"
         print(message)
         if summary:
             with summary.open("a", encoding="utf8") as f:

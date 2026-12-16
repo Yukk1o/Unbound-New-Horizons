@@ -95,16 +95,18 @@ jobs:
           python "$GITHUB_WORKSPACE/$TOOL/ci.py" run installer_check "$SERVER_DIR"
       - name: 修复发布包的服务端兼容问题
         run: python "$TOOL/ci.py" run server_compat "$SERVER_DIR"
+      - name: 静态采集并准备冲突样本
+        run: python "$TOOL/ci.py" collect --server "$SERVER_DIR"
       - name: 启动临时服务端、导出并关服
         env:
           MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
-        run: python "$TOOL/ci.py" run ci_server "$SERVER_DIR"
+        run: python "$TOOL/ci.py" run ci_server "$SERVER_DIR" --conflicts "$TOOL/out"
       - name: 汇总服务端错误
         if: always() && env.SERVER_DIR != ''
         run: python "$TOOL/ci.py" run server_log "$SERVER_DIR" "$TOOL/out"
-      - name: 用同一组模组执行静态采集并对账
+      - name: 对账并生成服务端图谱
         run: |
-          python "$TOOL/ci.py" collect --server "$SERVER_DIR" --compare
+          python "$TOOL/ci.py" run runtime_diff "$SERVER_DIR/kubejs/exported/$EXPORT_FILE"
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
           python "$TOOL/ci.py" run runtime_graph "$SERVER_DIR/kubejs/exported/$EXPORT_FILE"

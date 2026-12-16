@@ -7,6 +7,7 @@ from pathlib import Path
 from recipe_graph.graph.mobdrops import build_routes, index_graph, pat_match
 from recipe_graph.collection.quests import load_book
 from recipe_graph.checks.cycle_gate import write_reports, runtime_aliases
+from recipe_graph.checks.conflict_probe import analyze as conflict_impact
 from recipe_graph.sources.spawns import load_spawns
 from recipe_graph.checks.progression import scan_progression, classify, needs_table, assess_paths, world_rules
 from recipe_graph.checks.yield_check import yield_scan
@@ -221,6 +222,18 @@ def audit_report(audit):
              f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
              "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
              "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
+    trial = audit.get("conflictImpact", {})
+    if trial:
+        lines.extend(["## 默认匹配试算", "", trial["scope"], str(trial["counts"]), ""])
+        if trial.get("error"):
+            lines.append(trial["error"])
+        if "lost" in trial:
+            lines.extend([f"假设 {len(trial['excluded'])} 条配方无法使用，可达资源 {trial['before']} → {trial['after']}，"
+                          f"失去来源 {len(trial['lost'])} 项，涉及 {len(trial['quests'])} 个任务条件、"
+                          f"{len(trial['machines'])} 台机器、{len(trial['dimensions'])} 个维度。"
+                          f"依赖循环组新增 {len(trial['newGroups'])}，移出 {len(trial['removedGroups'])}。", ""])
+            for x, why in trial["causes"].items():
+                lines.append(f"- `{x}` · 原路线涉及 " + "、".join(why))
     for kind, title in [("conflict", "配方冲突"), ("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
                         ("bypass", "可能提前制作"), ("scenario", "专项场景")]:
         group = [r for r in rows if r["kind"] == kind]
@@ -230,6 +243,8 @@ def audit_report(audit):
             if kind == "conflict":
                 label = "完全相同" if r["overlap"] == "exact" else "部分重叠"
                 lines.append(f"- {r['domain']} · {label} · 示例输入（空格为 —）")
+                if obs := r.get("probe"):
+                    lines.append(f"- {obs['status']} · " + (obs.get("reason") or "默认选中 " + obs["selected"]))
                 width = r["width"] or len(r["inputs"])
                 for i in range(0, len(r["inputs"]), width):
                     lines.append("  - " + " | ".join(x or "—" for x in r["inputs"][i:i + width]))
@@ -299,6 +314,8 @@ def main():
     if probe and PROBE:
         probe["result"] = PROBE.summarize(probe, tags["item"], result["book"]["quests"])
         result["serverProbe"] = probe
+    impact = conflict_impact(graph, result["audit"], result["book"]["quests"])
+    result["audit"]["conflictImpact"] = impact
     cycles = write_reports(out, graph, result, rules, records)
     print("CI 循环检查待处理", len(cycles["active"]), "组")
     checks = result["audit"]
