@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from mobdrops import build_routes, index_graph, pat_match
+from mobdrops import build_routes, drop_gates, index_graph, pat_match
 
 HERE = Path(__file__).resolve().parent
 
@@ -80,7 +80,7 @@ def simulate(graph, cfg, capture=None):
         old, new = available(before), available(after)
         def solve(drops):
             # 两轮共用显式来源，禁用的掉落绝不能回退为无配方的自由根。
-            return build_routes(pool, consumers, sources, (), (), drops)
+            return build_routes(pool, consumers, sources, (), (), drops, drop_gates(drops, graph.get("mobDimensions", {})))
         baseline, changed, clean = solve(old), solve(new), solve({})
         if capture is not None:
             capture(stage, baseline, changed, clean)

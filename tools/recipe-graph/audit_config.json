@@ -47,6 +47,14 @@
           "minecraft:ender_dragon"
         ]
       },
+      "unbound:mercury": {"name": "水星", "requires": ["unbound:heavy_rocket"]},
+      "unbound:jupiter": {"name": "木星", "requires": ["unbound:heavy_rocket"]},
+      "unbound:venus": {"name": "金星", "requires": ["unbound:interplanetary_rocket"]},
+      "unbound:mars": {"name": "火星", "requires": ["unbound:interplanetary_rocket"]},
+      "unbound:saturn": {"name": "土星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:uranus": {"name": "天王星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:neptune": {"name": "海王星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:pluto": {"name": "冥王星", "requires": ["unbound:deep_space_rocket"]},
       "unbound:moon": {
         "name": "月球",
         "requires": [

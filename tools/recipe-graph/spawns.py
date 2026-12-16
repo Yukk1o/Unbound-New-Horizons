@@ -141,6 +141,10 @@ def resolve(data):
         for mob, source in mobs.items():
             for dim in sorted(dims[biome]):
                 evidence[mob][dim].append({"biome": biome, "source": source})
+    for mob, world in data.get("creatureWorlds", {}).items():
+        dim = {"nether": "minecraft:the_nether", "end": "minecraft:the_end"}.get(world, "unbound:" + world)
+        if dim in data.get("dimension", {}) or dim in BASE:
+            evidence[mob][dim].append({"source": "assets/unbound/creatures.json", "biome": None})
     return {"lootHints": {m: h for m, h in data.get("loot_table/entities", {}).items() if h},
             "dimensionBiomes": {d: sorted(b for b in dims if d in dims[b]) for d in set().union(*dims.values())},
             "evidence": dict(evidence), "unresolved": unknown, "biomes": len(biomes)}
@@ -156,25 +160,32 @@ def load_spawns(cache=CACHE, overrides=HERE.parents[1] / "kubejs/data"):
     return resolve(data)
 
 
+def scan_jar(data, jar):
+    from collect import load_json_text
+    for name in sorted(jar.namelist()):
+        if name == "assets/unbound/creatures.json":
+            for row in json.loads(jar.read(name))["creatures"]:
+                world = row.get("world")
+                if world and row.get("id"):
+                    data.setdefault("creatureWorlds", {})["unbound:" + row["id"]] = world
+        elif PATH.fullmatch(name):
+            ingest(data, name, load_json_text(jar.read(name).decode("utf-8-sig")))
+
+
 def main():
-    from collect import iter_mod_jars, load_json_text
+    from collect import mod_archives
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--client", required=True)
     parser.add_argument("--mods", required=True)
     parser.add_argument("--out", type=Path, default=CACHE)
     args = parser.parse_args()
     data = {}
-    def scan(jar):
-        for name in sorted(jar.namelist()):
-            if PATH.fullmatch(name):
-                ingest(data, name, load_json_text(jar.read(name).decode("utf-8-sig")))
     with zipfile.ZipFile(args.client) as jar:
         if json.loads(jar.read("version.json"))["id"] != "1.21.1":
             raise ValueError("需要 Minecraft 1.21.1")
-        scan(jar)
-    for entry in iter_mod_jars(args.mods):
-        with entry.opener() as jar:
-            scan(jar)
+        scan_jar(data, jar)
+    for jar in mod_archives(args.mods):
+        scan_jar(data, jar)
     args.out.write_bytes(gzip.compress(json.dumps(data, sort_keys=True).encode(), mtime=0))
     print(args.out, len(resolve(data)["evidence"]), "mobs")
 

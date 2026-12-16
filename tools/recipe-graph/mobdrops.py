@@ -511,7 +511,13 @@ def index_graph(recipes):
     return producers, consumers
 
 
-def build_routes(recipes, consumers, explicit, ordinary, accepted, pending):
+def drop_gates(sources, dimensions):
+    # 任一来源可满足。没有生成证据的生物保留宽松模式的未知来源语义。
+    return {item: sorted({"@dim/" + dim for mob in mobs for dim in dimensions[mob]})
+            for item, mobs in sources.items() if mobs and all(dimensions.get(m) for m in mobs)}
+
+
+def build_routes(recipes, consumers, explicit, ordinary, accepted, pending, gates=None):
     """每阶段传播到不动点。只记录首次可达的来源，前驱必定先于产物入图。"""
     routes = {}
     queue = deque()
@@ -525,12 +531,21 @@ def build_routes(recipes, consumers, explicit, ordinary, accepted, pending):
 
     # Exploration is a fallback. Never let a template replace a proven crafting chain.
     salvage = []
+    waiting = defaultdict(list)
     for phase, seeds in enumerate((explicit, ordinary, accepted, pending)):
         if phase == 1:
             for item, rid, inputs in salvage:
                 discover(item, rid, inputs)
         for res in sorted(seeds):
-            discover(res)
+            required = gates.get(res) if gates and phase >= 2 else None
+            if not required:
+                discover(res)
+            else:
+                for dim in required:
+                    if dim in routes:
+                        discover(res, inputs=[dim])
+                        break
+                    waiting[dim].append(res)
         if phase == 0:
             for r in sorted(recipes, key=lambda r: r["id"]):
                 if not r["inputs"]:
@@ -538,6 +553,8 @@ def build_routes(recipes, consumers, explicit, ordinary, accepted, pending):
                         discover(o, r["id"])
         while queue:
             res = queue.popleft()
+            for drop in waiting.pop(res, ()):
+                discover(drop, inputs=[res])
             for r, i in consumers.get(res, ()):
                 rid = r["id"]
                 if choices[rid][i] is not None:
@@ -564,6 +581,7 @@ def route_roots(target, routes):
             continue
         if recipe is None:
             roots.append({"res": res, "via": via})
+            stack.extend((a, via) for a in inputs)
         elif res not in seen:
             seen.add(res)
             stack.extend((a, recipe) for a in inputs)
@@ -832,13 +850,29 @@ def main():
     # Flowing variants and unparsed chemicals are not independent natural sources.
     unknown_fluids = {x for x in ordinary - explicit_sources if x.startswith(("fluid:", "chem:"))}
     ordinary -= unknown_fluids
+    mob_dimensions = {}
     if mining:
+        from spawns import load_spawns
+        evidence = load_spawns()["evidence"]
+        dimensions = cfg["progression"]["dimensions"]
+        for mob in {m for mobs in mob_items.values() for m in mobs}:
+            dims = set(evidence.get(mob, {}))
+            for dim, rule in dimensions.items():
+                if mob in rule.get("mobs", []):
+                    dims.add(dim)
+                if mob in rule.get("excludeMobs", []):
+                    dims.discard(dim)
+            if dims:
+                mob_dimensions[mob] = sorted(dims)
+        # 已删除配方的火箭不能从无配方的宽松根节点重新进入图。
+        ordinary.difference_update(x for rule in dimensions.values() for x in rule.get("requires", []))
         ordinary.difference_update(mining["skippedBlocks"])
         ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/"))
                     and not x.endswith(("_pickaxe", "_ore"))}
     allowed_zero = set(config.get("allowZeroInputTypes", []))
     active = [r for r in graph_recipes if r["inputs"] or r["type"] in allowed_zero]
-    routes = build_routes(active, consumers, explicit_sources, ordinary, accepted, drops - accepted)
+    routes = build_routes(active, consumers, explicit_sources, ordinary, accepted, drops - accepted,
+                          drop_gates(mob_items, mob_dimensions))
     if machines:
         machines.update(check_access(graph_recipes, producers, routes))
     strict_reach = {res for res, (phase, _, _) in routes.items() if phase == 0}
@@ -874,6 +908,8 @@ def main():
                 continue
             vias = _dedupe([lf["via"] for lf in roots if lf["res"] == res and lf.get("via")])
             for mob in mobs:
+                if mob in mob_dimensions and not any("@dim/" + d in routes for d in mob_dimensions[mob]):
+                    continue
                 rule = find_ignore_rule(ignore_rules, mob, res)
                 if rule:
                     mob_deps_ignored.append({"item": res, "mob": mob, "via": vias, "rule": rule})
@@ -951,6 +987,7 @@ def main():
         "recipes": {r["id"]: r for r in graph_recipes},
         "producers": {o: [r["id"] for r in rows] for o, rows in producers.items()},
         "consumers": {a: [[r["id"], i] for r, i in rows] for a, rows in consumers.items()},
+        "mobDimensions": mob_dimensions,
         "mobSources": mob_items,
         "lootSources": loot_sources,
         "routes": {res: {"phase": phase, "recipe": rid, "inputs": inputs}

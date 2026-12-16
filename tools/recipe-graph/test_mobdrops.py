@@ -198,6 +198,21 @@ class QuestTests(unittest.TestCase):
         self.assertEqual(missing_mods({"neoforge:conditions": conditions}, set()), ["tools", "woods"])
         self.assertEqual(missing_mods({"neoforge:conditions": conditions}, {"tools", "woods"}), [])
 
+    def test_drop_requires_reachable_world(self):
+        from mobdrops import build_routes, drop_gates, index_graph
+        from spawns import load_spawns
+        self.assertIn("unbound:mercury", load_spawns()["evidence"]["unbound:mirror_beetle"])
+        dims = {"beetle": ["mercury"], "other": ["earth"]}
+        travel = {"id": "travel", "inputs": [{"alts": ["rocket"]}], "outputs": ["@dim/mercury"]}
+        _, consumers = index_graph([travel])
+        def solve(drops):
+            return build_routes([travel], consumers, {"@dim/earth"}, set(), set(), drops, drop_gates(drops, dims))
+        self.assertNotIn("glass", solve({"glass": ["beetle"]}))
+        self.assertIn("glass", solve({"glass": ["beetle", "other"]}))
+        self.assertNotIn("glass", solve({"glass": ["beetle"], "rocket": ["beetle"]}))
+        routes = solve({"glass": ["beetle"], "rocket": ["other"]})
+        self.assertEqual(routes["glass"], (3, None, ["@dim/mercury"]))
+
     def test_gate_cycle_and_alternative(self):
         book = {"quests": {"a": {"parents": [], "tasks": [{"item": "brick"}]},
                             "b": {"parents": ["a"], "tasks": [{"item": "steel"}]}}}

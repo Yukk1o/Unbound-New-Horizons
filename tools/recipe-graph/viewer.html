@@ -233,6 +233,8 @@ function reason(id){
 }
 function mobState(m){
  if(checks[mode])return '场景外'
+ const dims=data.mobDimensions?.[m]
+ if(dims&&!dims.some(d=>has('@dim/'+d)))return '维度未解锁'
  if(mode==='graph')return '已登记'
  if(mode.endsWith('clean')||mode.endsWith('after')&&data.disabled.some(x=>x.mob===m&&x.item===focusId))return '已禁用'
  if(early&&!cfg.earlyMobs.some(p=>new RegExp('^'+p.split('*').map(x=>x.replaceAll('.','\\.')).join('.*')+'$').test(m)))return '后期'
@@ -326,8 +328,8 @@ function render(){
     const notes=qr.lootHints?.[id]?.[focusId]
     if(notes)el('p',b,notes.join(' · '))
     const rules=Object.values(qr.dimensions).filter(rule=>rule.mobs.includes(id))
-    if(!rules.length)el('p',b,'任务检查 · 生成维度未知')
-    for(const rule of rules)el('p',b,'任务检查 · '+rule.name+(rule.automatic?.includes(id)?'（群系解析）':'（手动配置）')+' · '+(rule.start?'起始维度':rule.requirements.map(a=>a.map(requirementName).join(' / ')).join(' + ')||'未配置入口'))
+    if(!rules.length)el('p',b,data.mobDimensions?.[id]?.map(d=>label('@dim/'+d)).join(' / ')||'任务检查 · 生成维度未知')
+    for(const rule of rules)el('p',b,'任务检查 · '+rule.name+(rule.automatic?.includes(id)?'（自动解析）':'（手动配置）')+' · '+(rule.start?'起始维度':rule.requirements.map(a=>a.map(requirementName).join(' / ')).join(' + ')||'未配置入口'))
    }
   }
   offset+=40

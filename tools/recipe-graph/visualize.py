@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 def build(graph, scenario=None, quests=None, coverage=None):
     stages = {}
     data = {"recipes": {}, "drops": graph["mobSources"], "views": stages}
+    data["mobDimensions"] = graph.get("mobDimensions", {})
     data["mining"] = graph.get("mining", {})
     data["health"] = graph.get("health")
     data["runtime"] = graph.get("runtime")
