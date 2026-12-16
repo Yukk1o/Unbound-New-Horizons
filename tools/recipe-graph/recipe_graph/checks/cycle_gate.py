@@ -377,7 +377,7 @@ def enforce(folders, summary, previous=None, run=None, *, mode="strict", referen
                         f"额外策略命中 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
             failed |= bool(conflicts["blocking"])
         if probe := report.get("conflictProbe"):
-            message += "默认匹配实测 · " + "、".join(f"{k} {n}" for k, n in probe["counts"].items())
+            message += "服务端冲突探针（MATCHED 仅表示输入匹配） · " + "、".join(f"{k} {n}" for k, n in probe["counts"].items())
             if probe["lost"] is not None:
                 message += f" · 独立试算失去来源 {probe['lost']} 项（不参与阻断）"
             message += "\n"

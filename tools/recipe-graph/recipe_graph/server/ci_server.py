@@ -146,6 +146,7 @@ if __name__ == '__main__':
             text = script.read_text("utf8")
             if "/*RG_CASES*/[]" in text:
                 doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
-                cases = samples(doc["recipes"], doc["tags"]["item"])
+                cases = samples(doc["recipes"], doc["tags"]["item"],
+                                registries=doc["tags"], enabled=doc.get("extensions", ()))
                 script.write_text(text.replace("/*RG_CASES*/[]", json.dumps(cases)), "utf8")
         run(args.base)

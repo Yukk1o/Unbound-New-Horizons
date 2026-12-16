@@ -1,7 +1,7 @@
 import unittest
 
-from recipe_graph.checks.conflicts import scan
-from recipe_graph.checks.conflict_probe import observation
+from recipe_graph.checks.conflicts import scan, sample, samples
+from recipe_graph.checks.conflict_probe import observation, analyze as impact
 
 
 TAGS = {"item": {"c:iron": ["iron", "other"]}, "fluid": {"water": ["water"]}, "chemical": {}}
@@ -36,6 +36,48 @@ def analyze(*rows, enabled=("mbd2", "mmcr", "modernfoundry")):
 
 
 class ProcessTests(unittest.TestCase):
+    def test_machine_samples_are_shared_without_inferring_a_blocker(self):
+        records = [mmcr(x) for x in "abc"]
+        for r in records:
+            del r["json"]["requirements"][1]
+        rows, _ = analyze(*records)
+        cases = samples(records, TAGS["item"], registries=TAGS, enabled=("mmcr",))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(cases, [dict(domain="mmcr:press", materials=["iron"], amounts=[2], energy=0)])
+        case = dict(cases[0], method="mmcr.search", matches=["a", "b", "c"], first="c")
+        graph = {"snapshot": {"source": "runtime"},
+                 "health": {"interactions": {"server": {"conflicts": [case]}}}}
+        report = impact(graph, {"active": rows, "ignored": []}, {})
+        self.assertEqual(report["counts"], {"MATCHED": 3})
+        self.assertEqual(report["channels"]["machine"]["excluded"], [])
+        self.assertEqual(rows[0]["probe"]["first"], "c")
+        for checks in ([], [case, case], [dict(case, matches=["a"])], [dict(case, energy=1)],
+                       [dict(case, amounts=[1])], [dict(case, method="mbd2.lookup")],
+                       [dict(case, error="failed")], [dict(case, first="d")]):
+            self.assertEqual(observation(rows[0], checks)["status"], "UNVERIFIED")
+
+    def test_mbd_lookup_uses_quantities_power_and_type(self):
+        a, b = mbd("a"), mbd("b")
+        for r in (a, b):
+            inputs = r["json"]["inputs"]
+            inputs.pop("mek_chemical")
+            inputs["item"].pop(0)
+            inputs["forge_energy"] = [{"content": 50, "perTick": True}]
+        hit, = analyze(a, b)[0]
+        case, = samples([a, b], TAGS["item"], registries=TAGS, enabled=("mbd2",))
+        self.assertEqual(case["energy"], 50)
+        self.assertEqual(dict(zip(case["materials"], case["amounts"])), {"iron": 1, "fluid:water": 100})
+        case.update(method="mbd2.lookup", matches=["b", "a"], first="b")
+        self.assertEqual(observation(hit, [case])["status"], "MATCHED")
+        self.assertEqual(observation(hit, [dict(case, domain="mbd2:other")])["status"], "UNVERIFIED")
+
+    def test_probe_scope(self):
+        a, b = mmcr("a"), mmcr("b")
+        self.assertIsNone(sample(analyze(a, mmcr("c", amount=200))[0][0]))
+        self.assertIsNone(sample(analyze(cast("a"), cast("b"))[0][0]))
+        self.assertIsNone(sample(analyze(mbd("a"), mbd("b"))[0][0]))
+        self.assertEqual(samples([a, b], TAGS["item"]), [])
+
     def test_mmcr_pool_and_counts(self):
         a, b = mmcr("a"), mmcr("b", amount=200)
         b["json"]["requirements"].reverse()

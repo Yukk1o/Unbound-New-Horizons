@@ -190,18 +190,29 @@ def scan(records, tags, aliases=None, *, registries=None, enabled=()):
 
 
 def sample(row):
+    if "process" in row:
+        process = row["process"]
+        if (row["overlap"] != "exact" or not row["domain"].startswith(("mmcr:", "mbd2:"))
+                or any(role != ["input", "input"] for role in process["roles"])
+                or any(x.startswith("chem:") for x in row["inputs"])
+                or (row["domain"].startswith("mmcr:") and any(x.startswith("fluid:") for x in row["inputs"]))
+                or any("tier" in c for c in process["conditions"])):
+            return None
+        return {"domain": row["domain"], "materials": list(row["inputs"]),
+                "amounts": [a for a, _ in process["amounts"]],
+                "energy": process["conditions"][0].get("fePerTick", 0)}
     grid = list(row["inputs"])
     width = row["width"] or min(3, len(grid))
     grid.extend([None] * (-len(grid) % width))
     return {"domain": row["domain"], "grid": grid, "width": width, "count": max(row["counts"])}
 
 
-def samples(records, tags):
+def samples(records, tags, *, registries=None, enabled=()):
     cases = []
-    for row in scan(records, tags)[0]:
-        if row["domain"] in {"minecraft:crafting", "mekanism:crushing"}:
+    for row in scan(records, tags, registries=registries, enabled=enabled)[0]:
+        if "process" in row or row["domain"] in {"minecraft:crafting", "mekanism:crushing"}:
             case = sample(row)
-            if case not in cases:
+            if case and case not in cases:
                 cases.append(case)
                 if len(cases) == 512:
                     break

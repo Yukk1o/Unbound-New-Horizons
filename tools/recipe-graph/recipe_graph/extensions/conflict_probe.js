@@ -12,7 +12,13 @@ function rgConflicts(server, report) {
     var obs = {domain:sample.domain, grid:sample.grid, count:sample.count, width:sample.width, matches:[]}
     checks.push(obs)
     try {
-      if (sample.domain === 'minecraft:crafting') {
+      if (sample.materials) {
+        obs.materials = sample.materials
+        obs.amounts = sample.amounts
+        obs.energy = sample.energy
+        if (sample.domain.indexOf('mmcr:') === 0) rgMMSearch(sample, obs)
+        else rgMBDSearch(manager, sample, obs)
+      } else if (sample.domain === 'minecraft:crafting') {
         var Input = Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
         var Type = Java.loadClass('net.minecraft.world.item.crafting.RecipeType')
         var List = Java.loadClass('java.util.ArrayList')

@@ -7,9 +7,9 @@ from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
 def observation(row, checks, *, automated=False):
-    if "process" in row:
-        return {"status": "UNVERIFIED", "reason": "仅核对配方输入，未实测机器选方或优先级"}
     expected = sample(row)
+    if expected is None:
+        return {"status": "UNVERIFIED", "reason": "仅核对配方输入，未实测机器选方或优先级"}
     found = [case for case in checks if all(case.get(k) == v for k, v in expected.items())]
     unknown = {"status": "UNVERIFIED"}
     if len(found) != 1:
@@ -19,6 +19,16 @@ def observation(row, checks, *, automated=False):
         case = dict(case.get("crafter", {}), matches=case.get("matches", []))
     if case.get("error"):
         return dict(unknown, reason=case["error"])
+    if "process" in row:
+        method = "mmcr.search" if row["domain"].startswith("mmcr:") else "mbd2.lookup"
+        matches = case.get("matches", [])
+        first = case.get("first")
+        if (case.get("method") != method or not set(row["recipes"]).issubset(matches)
+                or not first or first not in matches):
+            return dict(unknown, reason="服务端未同时匹配两条配方或未返回首选候选", matches=matches)
+        return {"status": "MATCHED", "method": method, "matches": matches, "first": first,
+                "reason": ("独立控制器、临时总线和空输出仓下的搜索结果" if method == "mmcr.search"
+                           else "按运行时索引和原料条件匹配的首条候选") + "，未验证整机执行"}
     selected = case.get("selected")
     if not set(row["recipes"]).issubset(case.get("matches", [])) or selected not in row["recipes"]:
         return dict(unknown, reason="未同时匹配两条配方或默认选中了其他配方", selected=selected)

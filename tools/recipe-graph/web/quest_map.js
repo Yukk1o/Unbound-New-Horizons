@@ -113,13 +113,13 @@ function showAudit(filter,kind,query=''){
  const trial=audit.conflictImpact
  if(kind==='conflict'&&trial?.counts){
   const c=trial.counts
-  el('p',head,'完全重叠实测 '+(c.CONFIRMED||0)+' · 部分重叠实测 '+(c.PARTIAL||0)+' · 待核实 '+(c.UNVERIFIED||0))
+  el('p',head,'完全重叠实测 '+(c.CONFIRMED||0)+' · 部分重叠实测 '+(c.PARTIAL||0)+' · 机器输入匹配 '+(c.MATCHED||0)+' · 待核实 '+(c.UNVERIFIED||0))
   if(trial.channels){
    const channelBox=el('details',head)
    el('summary',channelBox,'手动、机器与原版合成器')
    for(const [k,title] of [['manual','工作台默认匹配'],['machine','机器加工'],['crafter','原版合成器']]){
     const ch=trial.channels[k]
-    el('p',channelBox,title+' · 完全重叠实测 '+(ch.counts.CONFIRMED||0)+' · 待核实 '+(ch.counts.UNVERIFIED||0))
+    el('p',channelBox,title+' · 完全重叠实测 '+(ch.counts.CONFIRMED||0)+' · 输入匹配 '+(ch.counts.MATCHED||0)+' · 待核实 '+(ch.counts.UNVERIFIED||0))
     if(ch.lost)el('p',channelBox,'单独试算失去来源 '+ch.lost.length+' 项')
     if(ch.error)el('p',channelBox,ch.error,'qWarn')
    }
@@ -197,6 +197,10 @@ function showAudit(filter,kind,query=''){
     if(r.probe){
      const obs=r.probe
      if(obs.status==='UNVERIFIED')el('p',body,'待核实 · '+obs.reason,'qWarn')
+     else if(obs.status==='MATCHED'){
+      el('p',body,'服务端输入匹配 '+obs.matches.length+' 条 · '+obs.reason)
+      el('code',body,obs.first)
+     }
      else el('p',body,'服务端默认选中 · '+label(obs.output[0])+' ×'+obs.output[1])
     }
     if(r.crafter)el('p',body,'原版合成器 · '+(r.crafter.output?label(r.crafter.output[0])+' ×'+r.crafter.output[1]:'待核实'))
