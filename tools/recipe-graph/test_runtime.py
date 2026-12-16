@@ -95,6 +95,53 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(mirrors[rid]["auto_id"])
         self.assertFalse(enderio_smelting({**recipes, **mirrors}, mods))
 
+    def test_mirror_permutation_requires_complete_match(self):
+        def mirror(n, count):
+            return recipe("kubejs:series_mirror/basic_unboundmm_plate_roller_" + str(n), count)
+        left = snapshot(mirror(1, 2), mirror(2, 3), mirror(3, 3))
+        right = snapshot(mirror(1, 3.0), mirror(2, 2), mirror(3, 3))
+        result = compare(left, right)
+        self.assertEqual(len(result["renumbered"]), 2)
+        self.assertFalse(result["changed"])
+        right["recipes"][1]["json"]["count"] = 4
+        result = compare(left, right)
+        self.assertEqual(len(result["changed"]), 2)
+        self.assertFalse(result["renumbered"])
+        self.assertEqual(len(compare(snapshot(recipe("a"), recipe("b", 2)),
+                                     snapshot(recipe("b"), recipe("a", 2)))["changed"]), 2)
+
+    def test_auto_id_numeric_defaults(self):
+        def match(kind, a, b):
+            static = dict(id="auto", type=kind, json=a, auto_id=True)
+            live = dict(id="live", type=kind, json=b)
+            return bool(compare(snapshot(static), snapshot(live))["matchedAuto"])
+        self.assertTrue(match("ltxi:material_fusing", {"craft_time": 200}, {}))
+        self.assertFalse(match("ltxi:material_fusing", {"craft_time": 201}, {}))
+        self.assertTrue(match("ltxi:garden_simulating", {"consume_chance": 0}, {"consume_chance": 0.0}))
+        self.assertFalse(match("ltxi:garden_simulating", {"consume_chance": 0}, {"consume_chance": False}))
+        self.assertFalse(match("ltxi:garden_simulating", {"consume_chance": 0}, {"consume_chance": 0.01}))
+        self.assertTrue(match("immersiveengineering:bottling_machine",
+                              {"results": [{"id": "x:test", "count": 1}]}, {"results": [{"id": "x:test"}]}))
+        self.assertFalse(match("immersiveengineering:bottling_machine",
+                               {"results": [{"id": "x:test", "count": 2}]}, {"results": [{"id": "x:test"}]}))
+
+    def test_first_tag_member_is_guarded(self):
+        from collect import apply_tag_order
+        tag = "c:ingots/silver"
+        members = ["enderio_evolution:silver_ingot", "immersiveengineering:ingot_silver"]
+        mods = {"enderio_evolution": {"jar": "enderio_evolution-3.1.6-NeoForge-1.21.1.jar"},
+                "immersiveengineering": {"jar": "ImmersiveEngineering-1.21.1-12.4.2-194.jar"}}
+        tags = {tag: members}
+        apply_tag_order(tags, {}, {})
+        self.assertEqual(tags[tag], members)
+        apply_tag_order(tags, mods, {tag: []})
+        self.assertEqual(tags[tag], members)
+        apply_tag_order(tags, mods, {})
+        self.assertEqual(tags[tag], members[::-1])
+        tags[tag] = members + ["other:silver"]
+        apply_tag_order(tags, mods, {})
+        self.assertEqual(tags[tag], members + ["other:silver"])
+
     def test_diff(self):
         a = snapshot(recipe("changed"), recipe("same"), recipe("gone", 3), recipe("auto", auto_id=True),
                      recipe("auto2", auto_id=True), recipe("bad"))

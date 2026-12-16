@@ -60,12 +60,17 @@ class TemplateTests(unittest.TestCase):
         for rid, kind in [("craft", "minecraft:crafting_shaped"), ("machine", "mekanism:mek_data")]:
             rows["x:" + rid] = {"type": kind, "json": {"type": kind, "key": {
                 "A": {"tag": "c:basic"}, "B": {"tag": "c:multi"}}, "result": {"id": "x:chip"}}}
+        for rid in ("keep", "delete"):
+            rows["x:" + rid] = {"type": "mekanismelements:infinity_ore_reprocessing",
+                                "json": {"output": {"id": "mekanism:dust_osmium", "count": 16}}}
         tags = {"item": {"c:basic": ["x:chip"], "c:multi": ["x:chip", "x:other"]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "server_scripts").mkdir()
             (root / "server_scripts/test.js").write_text("""
                 ServerEvents.recipes(e => {
+                    e.remove({output: /^mekanism:dust_osmium$/})
+                    e.remove({id: 'x:delete'})
                     e.replaceInput({input: 'x:chip'}, 'x:chip', '#c:lv')
                     e.shaped('2x ae2:formation_core', ['a'], {a: 'x:chip'}).id('x:two')
                     e.shapeless('4x x:part', ['x:chip']).id('x:four')
@@ -76,6 +81,8 @@ class TemplateTests(unittest.TestCase):
             subprocess.run(["node", Path(__file__).parent / "js/harness.mjs", "--out", tmp, "--kubejs", tmp],
                            check=True, capture_output=True)
             result = json.loads((root / "effective_recipes.json").read_text("utf8"))["recipes"]
+            self.assertIn("x:keep", result)
+            self.assertNotIn("x:delete", result)
             self.assertEqual(result["x:two"]["json"]["result"], {"id": "ae2:formation_core", "count": 2})
             self.assertEqual(result["x:four"]["json"]["result"], {"id": "x:part", "count": 4})
             self.assertEqual(result["x:craft"]["json"]["key"], {"A": {"tag": "c:lv"}, "B": {"tag": "c:multi"}})
@@ -94,6 +101,14 @@ class TagTests(unittest.TestCase):
             "positive": {"type": "neoforge:tag_empty", "tag": "c:added"},
             "intersection": {"type": "hilt:tag_combination_filled", "match": ["c:added", "c:other"]},
             "ignored": {"type": "hilt:tag_combination_filled", "match": "c:added", "ignore": "c:added"},
+            "or_empty": {"type": "neoforge:or", "values": [
+                {"type": "hilt:tag_filled", "tag": "c:missing"},
+                {"type": "neoforge:mod_loaded", "modid": "absent"}]},
+            "or_unknown": {"type": "neoforge:or", "values": [
+                {"type": "hilt:tag_filled", "tag": "c:missing"}, {"type": "other:condition"}]},
+            "not_unknown": {"type": "neoforge:not", "value": {"type": "other:condition"}},
+            "and_false": {"type": "neoforge:and", "values": [
+                {"type": "hilt:tag_filled", "tag": "c:missing"}, {"type": "other:condition"}]},
             "unknown": {"type": "other:condition", "tag": "c:missing"},
         }
         recipes = {"x:" + k: {"type": "x:test", "json": {"neoforge:conditions": [c]}}
@@ -113,7 +128,30 @@ class TagTests(unittest.TestCase):
                            check=True, capture_output=True)
             result = json.loads((root / "effective_recipes.json").read_text("utf8"))
             self.assertEqual(result["stats"]["errors"], 0)
-            self.assertEqual(set(result["recipes"]), {"x:script", "x:unknown"})
+            self.assertEqual(set(result["recipes"]), {"x:script", "x:unknown", "x:or_unknown", "x:not_unknown"})
+
+    def test_optional_tag_provider(self):
+        from collect import parse_tag_json
+        data = {"values": [{"id": "absent:optional", "required": False},
+                           {"id": "loaded:optional", "required": False},
+                           {"id": "#absent:tag", "required": False},
+                           {"id": "absent:required"}, "other:explicit"]}
+        self.assertEqual(parse_tag_json(data, {"loaded"})["values"],
+                         ["loaded:optional", "#absent:tag", "absent:required", "other:explicit"])
+
+    def test_reprocessing_needs_seawater_and_machine(self):
+        from machines import attach_machines
+        typ = "mekanismelements:infinity_ore_reprocessing"
+        record = {"id": "x:tin", "type": typ, "json": {
+            "chemical_input": {"chemical": "mekanismelements:seawater", "amount": 9500},
+            "item_input": {"item": "mekanism:dirty_dust_tin", "count": 1},
+            "output": {"id": "mekanism:dust_tin", "count": 16}}}
+        inputs, outputs, _ = balances(record, {})
+        self.assertEqual(inputs, {("chem:mekanismelements:seawater",): 9500, ("mekanism:dirty_dust_tin",): 1})
+        self.assertEqual(outputs, {"mekanism:dust_tin": 16})
+        recipes = normalize_all([record], {})[0]
+        attach_machines(recipes, [record])
+        self.assertTrue(any(slot.get("machine") and slot["alts"] == [typ] for slot in recipes[0]["inputs"]))
 
     def test_block_registry_and_missing_slot(self):
         record = {"id": "x:mud", "type": "modernfoundry:casting_basin", "json": {

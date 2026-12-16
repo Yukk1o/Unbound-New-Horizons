@@ -128,7 +128,7 @@ def apply_tag_spec(table, tid, spec):
         cur[:] = [x for x in cur if x not in rem_set]
 
 
-def parse_tag_json(data):
+def parse_tag_json(data, installed=None):
     if not isinstance(data, dict):
         return None
     vals = data.get("values")
@@ -138,7 +138,11 @@ def parse_tag_json(data):
             if isinstance(e, str):
                 entries.append(e)
             elif isinstance(e, dict) and isinstance(e.get("id"), str):
-                entries.append(e["id"])
+                value = e["id"]
+                if (installed is not None and e.get("required") is False and not value.startswith("#")
+                        and ":" in value and value.partition(":")[0] not in installed):
+                    continue
+                entries.append(value)
     rem = [e for e in (data.get("remove") or []) if isinstance(e, str)]
     return {"values": entries, "replace": bool(data.get("replace", False)), "remove": rem}
 
@@ -164,13 +168,13 @@ class JarEntry:
 def iter_mod_jars(mods_arg):
     p = Path(mods_arg)
     if p.is_dir():
-        for jar in sorted(p.glob("*.jar")):
+        for jar in sorted(p.glob("*.jar"), key=lambda f: (f.name.casefold(), f.name)):
             yield JarEntry(jar.name, (lambda path=jar: zipfile.ZipFile(path)))
         return
     if p.is_file() and zipfile.is_zipfile(p):
         outer = zipfile.ZipFile(p)
         names = [n for n in outer.namelist() if n.lower().endswith(".jar") and ("/mods/" in n or n.startswith("mods/"))]
-        for n in sorted(names):
+        for n in sorted(names, key=lambda path: (path.rsplit("/", 1)[-1].casefold(), path)):
             def opener(name=n):
                 return zipfile.ZipFile(io.BytesIO(outer.read(name)))
             yield JarEntry(n.split("/")[-1], opener)
@@ -311,6 +315,7 @@ def mod_archives(mods_arg):
 def scan_mods(mods_arg):
     l0 = {"recipes": {}, "tags": {"item": {}, "fluid": {}, "chemical": {}}, "mods": {}, "loot_tables": {}}
     st = Counter()
+    pending_tags = []
     jars = list(iter_mod_jars(mods_arg))
     for parent in jars:
         for entry, zf in declared_packs(parent, st):
@@ -358,28 +363,24 @@ def scan_mods(mods_arg):
                     continue
                 m = CHEM_TAG_RE.match(n)
                 if m:
-                    try:
-                        spec = parse_tag_json(load_json_text(zf.read(n).decode("utf-8", "replace")))
-                    except Exception:  # noqa: BLE001
-                        st["tag_bad_json"] += 1
-                        spec = None
-                    if spec:
-                        apply_tag_spec(l0["tags"]["chemical"], f"{m.group(1)}:{m.group(2)}", spec)
-                        st["chem_tag_files"] += 1
+                    kind, tid = "chemical", f"{m[1]}:{m[2]}"
+                    st["chem_tag_files"] += 1
+                elif m := TAG_RE.match(n):
+                    kind, tid = norm_tag_kind(m[2]), f"{m[1]}:{m[3]}"
+                    if m[2] in ("items", "fluids"):
+                        st["legacy_plural_tag_files"] += 1
+                else:
                     continue
-                m = TAG_RE.match(n)
-                if m:
-                    spec = None
-                    try:
-                        spec = parse_tag_json(load_json_text(zf.read(n).decode("utf-8", "replace")))
-                    except Exception:  # noqa: BLE001
-                        st["tag_bad_json"] += 1
-                    if spec:
-                        kind = norm_tag_kind(m.group(2))
-                        tid = f"{m.group(1)}:{m.group(3)}"
-                        if m.group(2) in ("items", "fluids"):
-                            st["legacy_plural_tag_files"] += 1
-                        apply_tag_spec(l0["tags"][kind], tid, spec)
+                try:
+                    pending_tags.append((kind, tid, load_json_text(zf.read(n).decode("utf-8", "replace"))))
+                except ValueError:
+                    st["tag_bad_json"] += 1
+    # An optional provider may be declared by a later JAR. Preserve the original merge order.
+    installed = set(l0["mods"]) | {"minecraft", "neoforge", "c", "kubejs"}
+    for kind, tid, data in pending_tags:
+        spec = parse_tag_json(data, installed)
+        if spec:
+            apply_tag_spec(l0["tags"][kind], tid, spec)
     st["jars"] = len(jars)
     st["mods"] = len(l0["mods"])
     st["recipes"] = len(l0["recipes"])
@@ -394,7 +395,7 @@ def scan_mods(mods_arg):
 # L1：kubejs/data 扫描
 # ------------------------------------------------------------------
 
-def scan_kubejs_data(kubejs_dir):
+def scan_kubejs_data(kubejs_dir, installed=None):
     data_dir = Path(kubejs_dir) / "data"
     l1 = {"recipes": {}, "tags": {"item": {}, "fluid": {}, "chemical": {}}, "legacy": [], "loot_tables": {}}
     st = Counter()
@@ -433,7 +434,7 @@ def scan_kubejs_data(kubejs_dir):
         m = DATA_CHEM_TAG_RE.match(rel)
         if m:
             try:
-                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")))
+                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")), installed)
             except Exception:  # noqa: BLE001
                 st["tag_bad_json"] += 1
                 spec = None
@@ -443,7 +444,7 @@ def scan_kubejs_data(kubejs_dir):
         m = DATA_TAG_RE.match(rel)
         if m:
             try:
-                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")))
+                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")), installed)
             except Exception:  # noqa: BLE001
                 st["tag_bad_json"] += 1
                 continue
@@ -478,6 +479,17 @@ def merge_tag_layers(layers):
                     cur = merged[kind].setdefault(tag, [])
                     cur.extend(entries)
     return merged
+
+
+def apply_tag_order(tags, mods, overrides):
+    """Use observed registry order only for the same providers and exact member set."""
+    rules = json.loads((TOOL_DIR / "data/tag_order.json").read_text("utf8"))
+    for name, members in rules["items"].items():
+        if name in overrides or set(tags.get(name, [])) != set(members):
+            continue
+        providers = {item.partition(":")[0] for item in members}
+        if all(mods.get(mod, {}).get("jar") == rules["providers"][mod] for mod in providers):
+            tags[name] = members
 
 
 def expand_tags(raw):
@@ -901,7 +913,7 @@ def main():
         log(f"[collect] 已写 L0 快照：{args.write_l0}（{size / 1024 / 1024:.2f} MB）")
 
     # ---- L1 ----
-    l1, l1_stats = scan_kubejs_data(kubejs_dir)
+    l1, l1_stats = scan_kubejs_data(kubejs_dir, set(l0["mods"]) | {"minecraft", "neoforge", "c", "kubejs"})
     original = vanilla_recipes(args.client)
     vanilla_count = len(original)
     if args.write_vanilla:
@@ -947,6 +959,7 @@ def main():
     neo_layer = json.loads((TOOL_DIR / "data/neoforge_tags.json").read_text(encoding="utf8"))
     raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], l1["tags"]])
     resolved_tags, tag_unresolved = expand_tags(raw_tags)
+    apply_tag_order(resolved_tags["item"], l0["mods"], l1["tags"]["item"])
 
     # ---- 生物掉落物（实体战利品表 + 内置原版表）----
     mob_entities, mob_items, mob_meta = build_mob_drops(l0.get("loot_tables"), l1.get("loot_tables"))

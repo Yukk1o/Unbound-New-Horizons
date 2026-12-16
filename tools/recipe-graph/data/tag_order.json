@@ -1,0 +1,25 @@
+{
+  "source": "TEST-0.2.2 / NeoForge 21.1.267 / run 49756107103",
+  "providers": {
+    "enderio_evolution": "enderio_evolution-3.1.6-NeoForge-1.21.1.jar",
+    "forestry": "forestry-1.21.1-3.0.0-alpha9.jar",
+    "immersiveengineering": "ImmersiveEngineering-1.21.1-12.4.2-194.jar",
+    "mekanism": "Mekanism-1.21.1-10.7.19.85.jar",
+    "modernfoundry": "TinkersConstruct-Unofficial-Port-1.21.1-1.6.1-NeoForge.jar"
+  },
+  "items": {
+    "c:ingots/silver": [
+      "immersiveengineering:ingot_silver",
+      "enderio_evolution:silver_ingot"
+    ],
+    "c:ingots/bronze": [
+      "mekanism:ingot_bronze",
+      "forestry:bronze_ingot"
+    ],
+    "c:ingots/steel": [
+      "modernfoundry:steel_ingot",
+      "mekanism:ingot_steel",
+      "immersiveengineering:ingot_steel"
+    ]
+  }
+}

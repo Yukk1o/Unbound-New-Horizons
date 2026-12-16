@@ -27,6 +27,14 @@ Ender IO 8.2.14-beta 会把脚本处理后剩余的熔炉配方派生为合金�
 
 Supplementaries 4.1.4 与 Moonlight 3.8.3 的路牌和炮艇在 L0 后按橡木模板派生。木种依据木板、告示牌和船的产出 ID 推断，遇到同名木种按命名空间排序，后者覆盖前者。数据包和脚本可以继续覆盖或删除这些配方。图谱和产出倍率检查会把模板里的橡木原料换成对应木种。
 
+不同平台的 JAR 文件名按相同规则排序。压板机的编号由遍历顺序决定，对账只在同一机型、同一批编号的配方内容能完整一一对应时，才将编号互换单列到 `runtime_diff.json` 的 `renumbered`。原始 ID 仍保留在图里。
+
+`data/tag_order.json` 记录已核实的服务器银锭、青铜锭和钢锭标签顺序，供脚本 `Ingredient.getFirst()` 选择产物。仅当来源 JAR 文件名、成员集合均匹配且没有同名 KubeJS 数据包覆盖时使用，后续标签事件仍生效。升级模组时应复核首项。
+
+可选标签成员（`required: false`）在扫描完全部模组后按命名空间过滤，显式必需项和对其他标签的引用保留。加载条件支持嵌套的 AND、OR、NOT，未知条件保留待核对。Supplementaries 4.1.4 的 `flax`、`lumisene`、`rich_soil_planter` 按当前发布包启用的配置处理，修改模组配置后需重新核对。
+
+MekanismElements 的无限矿石再处理配方支持按 ID 或类型删除。服务端的 KubeJS 产物过滤器没有匹配到这种自定义配方，静态沙盒按相同行为处理。图中同时要求脏粉、海水化学品和再处理机器。
+
 更新 NeoForge 快照可运行 `python collect.py --neoforge 你的universal.jar --write-neoforge data/neoforge_recipes.json.gz`。
 
 L2 沙箱语义对齐 KubeJS `2101.7.2`（已用 `javap` 核对 `RecipesKubeEvent` / `KubeRecipe`）：

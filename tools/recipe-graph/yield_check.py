@@ -102,6 +102,13 @@ def balances(record, tags):
         for key in ("template", "base", "addition"):
             add(raw[key])
         add(raw["result"], True)
+    elif typ == "mekanismelements:infinity_ore_reprocessing":
+        add(raw["item_input"])
+        chemical = raw["chemical_input"]
+        if not isinstance(chemical.get("chemical"), str):
+            raise Unsupported
+        add({"id": "chem:" + chemical["chemical"], "count": chemical["amount"]})
+        add(raw["output"], True)
     elif typ == "enderio:alloy_smelting":
         for obj in raw["inputs"]:
             add(obj)

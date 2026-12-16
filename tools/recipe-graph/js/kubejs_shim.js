@@ -328,7 +328,11 @@
       else if (k === 'type') { if (!testStr(rec.type, v)) return false }
       else if (k === 'mod') { if (!testStr(String(rec.id).split(':')[0], v)) return false }
       else if (k === 'group') { if (!testStr(json.group || '', v)) return false }
-      else if (k === 'output') { if (!testAgainst(res().out, v)) return false }
+      else if (k === 'output') {
+        // This custom serializer exposes no output to KubeJS's recipe filter.
+        // Explicit ID/type removal still works and normalization reads the original JSON.
+        if (rec.type === 'mekanismelements:infinity_ore_reprocessing' || !testAgainst(res().out, v)) return false
+      }
       else if (k === 'input') {
         if (!testAgainst(res().in, v) && !(allowSingleton && typeof v === 'string' && v[0] !== '#' &&
           Array.from(res().in).some(id => id[0] === '#' && singletonItem(id.slice(1)) === v))) return false
@@ -575,6 +579,10 @@
           var rec = state.original[id]
           if (matchFilter(rec, filter)) list.push(rec)
         }
+        // Metal press mirrors use the callback index as their recipe suffix.
+        if (filter?.type === 'immersiveengineering:metal_press') {
+          list.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+        }
         for (var i = 0; i < list.length; i++) {
           try { cb(makeRecipeView(list[i])) } catch (e) {
             state.errors.push({ file: state.currentFile, phase: 'forEachRecipe callback', error: String(e && e.stack || e) })
@@ -752,6 +760,39 @@
 
   // 标签事件可能补齐矿辞。必须在首个配方回调前过滤，否则脚本会复制未加载的配方。
   var inactive = null
+  // Unknown conditions must not suppress recipes, including inside NOT / OR.
+  function conditionMet(c) {
+    if (!c || typeof c.type !== 'string') return null
+    if (c.type === 'neoforge:not') {
+      var inner = conditionMet(c.value)
+      return inner === null ? null : !inner
+    }
+    if (c.type === 'neoforge:or' || c.type === 'neoforge:and') {
+      if (!Array.isArray(c.values) || !c.values.length) return null
+      var any = c.type === 'neoforge:or'
+      var values = c.values.map(conditionMet)
+      return values.includes(any) ? any : values.includes(null) ? null : !any
+    }
+    if (c.type === 'neoforge:mod_loaded' && typeof c.modid === 'string') {
+      return ['minecraft', 'neoforge', 'c'].includes(c.modid) || !!modsObj[c.modid]
+    }
+    // Verified enabled defaults for the shipped Supplementaries version.
+    if (c.type === 'supplementaries:flag' && ['flax', 'lumisene', 'rich_soil_planter'].includes(c.flag)
+        && INPUT.mods?.supplementaries?.jar?.endsWith('supplementaries-1.21.1-4.1.4-neoforge.jar')) return true
+    var empty = c.type === 'neoforge:tag_empty'
+    var combo = c.type === 'hilt:tag_combination_filled'
+    if (!empty && !combo && c.type !== 'hilt:tag_filled') return null
+    var registry = c.registry ?? 'minecraft:item'
+    if (!['minecraft:item', 'minecraft:fluid'].includes(registry)) return null
+    var table = state.tags[registry.slice(10)]
+    var names = combo ? [].concat(c.match) : [c.tag]
+    var ignore = combo && c.ignore != null ? [].concat(c.ignore) : []
+    if (!names.length || !names.concat(ignore).every(n => typeof n === 'string' && n)) return null
+    var filled = (table[names[0]] || []).some(value =>
+      names.every(n => table[n]?.includes(value)) && !ignore.some(n => table[n]?.includes(value)))
+    return empty ? !filled : filled
+  }
+
   function applyTagConditions() {
     if (inactive) return
     inactive = {}
@@ -759,22 +800,8 @@
       var conditions = state.original[id].json?.['neoforge:conditions']
       if (!Array.isArray(conditions)) continue
       for (var c of conditions) {
-        var empty = c?.type === 'neoforge:tag_empty'
-        if (c?.type === 'neoforge:not' && c.value?.type === 'neoforge:tag_empty') c = c.value
-        else if (!empty && c?.type !== 'hilt:tag_filled' && c?.type !== 'hilt:tag_combination_filled') continue
-        var registry = c.registry ?? 'minecraft:item'
-        if (!['minecraft:item', 'minecraft:fluid'].includes(registry)) continue
-        var kind = registry.slice(10)
-        var table = state.tags[kind]
-        var combo = c.type === 'hilt:tag_combination_filled'
-        var names = combo ? [].concat(c.match) : [c.tag]
-        var ignore = combo && c.ignore != null ? [].concat(c.ignore) : []
-        if (!names.length || !names.concat(ignore).every(n => typeof n === 'string' && n)) continue
-        // Hilt 的 match 取交集，ignore 排除命中的成员。
-        var filled = (table[names[0]] || []).some(value =>
-          names.every(n => table[n]?.includes(value)) && !ignore.some(n => table[n]?.includes(value)))
-        if (empty === filled) {
-          inactive[id] = [kind + ' tag condition failed: ' + JSON.stringify(c)]
+        if (conditionMet(c) === false) {
+          inactive[id] = ['condition failed: ' + JSON.stringify(c)]
           delete state.original[id]
           break
         }

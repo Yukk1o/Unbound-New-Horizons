@@ -67,6 +67,8 @@ def main():
         counts = Counter(i.partition(':')[0] for i in entries(current, kind))
         if counts:
             lines.append(f"- {LABELS[kind]}主要来源 " + '、'.join(f"`{k}` × {v}" for k, v in counts.most_common(4)))
+    if current.get('renumbered'):
+        lines.append(f"- 压板机镜像有 {len(current['renumbered'])} 条仅编号互换，逐条对应见 `runtime_diff.json` 的 `renumbered`。")
     lines.append('完整增减清单见 `runtime_trend.json`。')
     args.current.with_name('runtime_trend.json').write_text(json.dumps(output, ensure_ascii=False, indent=2), 'utf8')
     with args.summary.open('a', encoding='utf8') as f:

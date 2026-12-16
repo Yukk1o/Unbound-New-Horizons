@@ -216,6 +216,9 @@
     "mekanism:washing": [
       "mekanism:chemical_washer"
     ],
+    "mekanismelements:infinity_ore_reprocessing": [
+      "mekanismelements:infinity_ore_reprocessing"
+    ],
     "minecraft:blasting": [
       "minecraft:blast_furnace"
     ],

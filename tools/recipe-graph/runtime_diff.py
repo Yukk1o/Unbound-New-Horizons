@@ -2,6 +2,7 @@
 from collections import defaultdict, deque
 from datetime import datetime
 import json
+import re
 from pathlib import Path
 
 KINDS = ('item', 'fluid', 'chemical')
@@ -28,8 +29,8 @@ def ie_stack(value):
         return value
     if set(value) == {'basePredicate', 'count'} and value['count'] == 1:
         return ie_stack(value['basePredicate'])
-    if set(value) == {'item', 'count'} and value['count'] == 1:
-        return {'item': value['item']}
+    if set(value) in ({'item', 'count'}, {'id', 'count'}) and value['count'] == 1:
+        return {k: v for k, v in value.items() if k != 'count'}
     return value
 
 
@@ -70,6 +71,8 @@ def payload(row):
                 body[field] = ie_stack(body[field])
         if isinstance(body.get('secondaries'), list):
             body['secondaries'] = [ie_secondary(v) for v in body['secondaries']]
+    if kind == 'ltxi:material_fusing':
+        body.setdefault('craft_time', 200)
     if kind == 'enderio:sag_milling' and isinstance(body.get('outputs'), list):
         body['outputs'] = [{k: v for k, v in out.items() if k != 'chance' or v != 1}
                            if isinstance(out, dict) else out for out in body['outputs']]
@@ -95,8 +98,43 @@ def payload(row):
     return [kind, body]
 
 
+def canonical_numbers(value):
+    # Codec JSON emits 0.0 for JS 0. Keep booleans, strings and non-integral chances intact.
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [canonical_numbers(v) for v in value]
+    if isinstance(value, dict):
+        return {k: canonical_numbers(v) for k, v in value.items()}
+    return value
+
+
 def signature(row):
-    return json.dumps(payload(row), sort_keys=True, separators=(',', ':'))
+    return json.dumps(canonical_numbers(payload(row)), sort_keys=True, separators=(',', ':'))
+
+
+def mirror_permutations(left, right, changes):
+    """Only accept a complete bijection within one numbered press family."""
+    groups = defaultdict(list)
+    for row in changes:
+        key = row['id']
+        match = re.fullmatch(r'kubejs:series_mirror/((?:basic|adv)_unboundmm_plate_roller)_([0-9]+)', key)
+        if match:
+            groups[match[1]].append(key)
+    pairs = []
+    for keys in groups.values():
+        targets = defaultdict(deque)
+        for key in keys:
+            targets[signature(right[key])].append(key)
+        matched = []
+        for key in keys:
+            options = targets[signature(left[key])]
+            if not options:
+                break
+            matched.append(dict(static=key, runtime=options.popleft()))
+        else:
+            pairs.extend(matched)
+    return pairs
 
 
 def compare(static, runtime):
@@ -118,6 +156,9 @@ def compare(static, runtime):
             fields = [k for k in sorted(a[1].keys() | b[1].keys())
                       if k not in a[1] or k not in b[1] or a[1][k] != b[1][k]]
             result['changed'].append(dict(id=key, fields=fields, staticType=a[0], runtimeType=b[0]))
+    result['renumbered'] = mirror_permutations(left, right, result['changed'])
+    moved = {pair['static'] for pair in result['renumbered']}
+    result['changed'] = [row for row in result['changed'] if row['id'] not in moved]
     unmatched = right.keys() - left.keys()
     candidates = defaultdict(deque)
     for key in sorted(unmatched):
@@ -166,7 +207,7 @@ def report(static, kubejs, output, path=None):
         data = dict(status='invalid', message='运行时快照不可用，已保留静态分析。' + str(exc))
     if data['status'] == 'compared':
         data['message'] = (f"导出于 {data['exportedAt']}。同 ID 归一化一致 {data['unchanged']}，"
-                           f"自动 ID 对齐 {len(data['matchedAuto'])}，内容差异 {len(data['changed'])}，"
+                           f"自动 ID 对齐 {len(data['matchedAuto'])}，镜像编号互换 {len(data['renumbered'])}，内容差异 {len(data['changed'])}，"
                            f"仅静态 {len(data['staticOnly'])}，仅运行时 {len(data['runtimeOnly'])}，"
                            f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
         if data['stale']:
