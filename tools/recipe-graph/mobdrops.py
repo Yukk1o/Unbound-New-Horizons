@@ -832,6 +832,8 @@ def main():
     if "terrain" in config:
         import mining as world
         terrain_data = world.load()
+        terrain_data["worldLoot"] = doc.get("worldLoot", {})
+        terrain_data["itemTags"] = tags.get("item", {})
         blocks = terrain_data.get("tags/block", {})
         for name in blocks:
             if name not in tags.setdefault("block", {}):
@@ -877,6 +879,9 @@ def main():
         graph_recipes.extend(extra)
     fire = attach_fire(graph_recipes, recipes_raw, config.get("fireSurfaces", {}))
     machines = attach_machines(graph_recipes, recipes_raw) if config.get("checkMachines") else {}
+    from world_sources import washing_recipes
+    washing = list(washing_recipes(doc.get("washing", [])))
+    graph_recipes.extend(washing)
     from health import bucket_recipes, startup_report
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
     mining = {}
@@ -1034,6 +1039,7 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    health["washing"] = {r["id"]: r["eventFile"] for r in washing}
     health["fireCrafting"] = fire
     health["solidifier"] = java_source
     health["unknownFluids"] = sorted(unknown_fluids)

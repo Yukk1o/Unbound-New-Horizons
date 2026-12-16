@@ -9,6 +9,7 @@ import zipfile
 
 from spawns import biome_index, ingest
 from structures import read_nbt
+from world_sources import modifiers
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / 'data/mining.json.gz'
@@ -82,7 +83,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     snapshot(args.client, args.mods)
 
-def ore_sources(data, unknown):
+def ore_sources(data, unknown, patch_blocks=()):
     placed = defaultdict(set)
     for biome, features in data.get('features', {}).items():
         for key in features:
@@ -123,9 +124,22 @@ def ore_sources(data, unknown):
         placement = data.get('worldgen/placed_feature', {}).get(key, {})
         ref = placement.get('feature')
         feature = ref if isinstance(ref, dict) else data.get('worldgen/configured_feature', {}).get(ref, {})
-        if feature.get('type') not in ('minecraft:ore', 'minecraft:scattered_ore'):
-            continue
         if any(p.get('count') == 0 for p in placement.get('placement', [])):
+            continue
+        if feature.get('type') == 'minecraft:random_patch':
+            cfg = feature['config']
+            nested = cfg.get('feature')
+            if not isinstance(nested, dict) or cfg.get('tries', 128) <= 0:
+                continue
+            child = nested.get('feature')
+            if not isinstance(child, dict) or child.get('type') != 'minecraft:simple_block':
+                continue
+            provider = child['config']['to_place']
+            block = provider.get('state', {}).get('Name')
+            if provider.get('type') == 'minecraft:simple_state_provider' and block in patch_blocks:
+                for dim in sorted({d for b in biomes for d in dims[b]}):
+                    yield dim, block, key
+        if feature.get('type') not in ('minecraft:ore', 'minecraft:scattered_ore'):
             continue
         for dim in sorted({d for b in biomes for d in dims[b]}):
             for target in feature['config']['targets']:
@@ -172,6 +186,13 @@ def structure_sources(data, unknown):
                   'minecraft:ocean_ruin':'underwater_ruin', 'minecraft:woodland_mansion':'woodland_mansion'}.get(obj.get('type'))
         if folder:
             used.update(x for x in templates if x.startswith('minecraft:' + folder + '/'))
+        meteorite = data.get('worldLoot', {}).get('meteorite')
+        if meteorite and key == 'ae2:meteorite' and obj.get('type') == 'ae2:ae2mtrt':
+            for dim in sorted(worlds):
+                yield dim, 'ae2:sky_stone_block', key, 'MeteoritePlacer'
+                if meteorite['presses']:
+                    yield dim, 'ae2:mysterious_cube', key, 'MeteoritePlacer.placeChest · ' + meteorite['config']
+            continue
         if not used:
             unknown[key] = '未解析生成模板'
         for dim in sorted(worlds):
@@ -179,7 +200,7 @@ def structure_sources(data, unknown):
                 for block in templates[name]['blocks']:
                     yield dim, block, key, name
 
-def block_drops(table):
+def block_drops(table, item_tags=None):
     """Only unconditional drops, standard Silk Touch and shears branches."""
     def condition(c):
         kind = c.get('condition')
@@ -205,6 +226,9 @@ def block_drops(table):
                 yield from walk(e, required)
                 if not e.get('conditions') or any(condition(c) is None for c in e['conditions']):
                     break
+        elif entry.get('type') == 'minecraft:tag' and not entry.get('expand', False) and not entry.get('functions'):
+            for item in (item_tags or {}).get(entry.get('name'), []):
+                yield item, tuple(sorted(set(filter(None, required))))
         elif entry.get('type') == 'minecraft:item' and entry.get('name'):
             if any(f.get('function') not in ('minecraft:apply_bonus', 'minecraft:explosion_decay',
                                               'minecraft:set_count', 'minecraft:limit_count', 'minecraft:copy_components')
@@ -253,7 +277,10 @@ def build(data, cfg, terrain):
     for dim, names in terrain.items():
         for name in names:
             locations[dim, name, 'mine']['terrain'] = ''
-    for dim, block, source in ore_sources(data, unknown):
+    extra = defaultdict(list)
+    for name, (block, item, chance, notes) in modifiers(data.get('worldLoot', {}), unknown):
+        extra[block].append((name, item, chance, notes))
+    for dim, block, source in ore_sources(data, unknown, extra):
         locations[dim, block, 'mine'][source] = ''
     for dim, block, source, template in structure_sources(data, unknown):
         locations[dim, block, 'salvage'].setdefault(source, template)
@@ -277,8 +304,16 @@ def build(data, cfg, terrain):
                      'minecraft:water', 'minecraft:lava', 'minecraft:bedrock', 'minecraft:barrier'):
             continue
         table = data.get('loot_table/blocks', {}).get(block, {})
-        drops = sorted(set(block_drops(table)))
-        if not drops:
+        drops = sorted(set(block_drops(table, data.get('itemTags'))))
+        for name, item, chance, notes in extra.get(block, []):
+            inputs = [slot(['@dim/' + dim])]
+            if block in tools:
+                inputs.append(slot(tools[block], tool=True))
+            recipe(f'@{kind}/{dim}/{block}/modifier/{name}', kind, inputs, item,
+                   outputChances={item: chance},
+                   mining={'dimension': dim, 'block': block, 'sources': evidence,
+                           'modifier': name, 'conditions': notes})
+        if not drops and block not in extra:
             skipped.add(block)
         for i, (item, conditions) in enumerate(drops):
             inputs = [slot(['@dim/' + dim])]
@@ -289,7 +324,9 @@ def build(data, cfg, terrain):
                 inputs.append(slot(['@ability/mine/' + block], tool=True))
             inputs.extend(slot([x], tool=True) for x in conditions)
             recipe(f'@{kind}/{dim}/{block}/{i}', kind, inputs, item,
-                   mining={'dimension': dim, 'block': block, 'sources': evidence})
+                   mining={'dimension': dim, 'block': block, 'sources': evidence,
+                           'conditions': ['不使用精准采集'] if block == 'ae2:mysterious_cube'
+                           and '@ability/silk_touch' not in conditions else []})
     return recipes, {'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

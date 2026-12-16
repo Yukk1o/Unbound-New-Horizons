@@ -217,7 +217,35 @@
   globalThis.StartupEvents = noopEventGroup()
   globalThis.ClientEvents = noopEventGroup()
   globalThis.PlayerEvents = noopEventGroup()
-  globalThis.BlockEvents = noopEventGroup()
+  const clicks = [], washing = []
+  globalThis.BlockEvents = new Proxy(noopEventGroup(), {
+    get(target, key) {
+      if (key !== 'rightClicked') return target[key]
+      return fn => {
+        if (typeof fn === 'function' && String(fn).includes('minecraft:water_cauldron'))
+          clicks.push({ file: state.currentFile, fn })
+      }
+    }
+  })
+
+  // Only infer the observed one-item, one-level water cauldron transition.
+  function probeWash(fn, id, level) {
+    const item = makeStack(id, 1), given = []
+    item.shrink = n => { item.count -= n }
+    let cancelled = false, drained = false
+    const block = {
+      id: 'minecraft:water_cauldron', properties: { level: String(level) },
+      set(name, props) {
+        drained = level === 1 ? name === 'minecraft:cauldron'
+          : name === block.id && Number(props.level) === level - 1
+      }
+    }
+    fn({ hand: 'MAIN_HAND', block, item, cancel() { cancelled = true },
+         player: { give(stack) { given.push(stack) } } })
+    if (cancelled && drained && item.count === 0 && given.length === 1 && given[0].count === 1)
+      return given[0].id
+  }
+
   globalThis.ItemEvents = noopEventGroup()
   globalThis.EntityEvents = noopEventGroup()
   globalThis.LevelEvents = noopEventGroup()
@@ -877,6 +905,15 @@
     setFile: function (f) { state.currentFile = f },
     noteLoaded: function (rel, kind) { state.loadedScripts.push({ file: rel, kind: kind }) },
     recordError: function (file, phase, error) { state.errors.push({ file: file, phase: phase, error: error }); flushPending() },
+    probeCauldrons(file, ids) {
+      for (const click of clicks.filter(c => c.file === file)) {
+        for (const input of ids) {
+          const output = probeWash(click.fn, input, 1)
+          if (output && [2, 3].every(level => probeWash(click.fn, input, level) === output))
+            washing.push({ file, input, output })
+        }
+      }
+    },
     handlerCount: function () { return state.handlers.length },
     runHandler: function (i) {
       var order = buildOrder()
@@ -911,6 +948,7 @@
         recipes[aid] = { type: a.type, json: a.json, layer: 'script', file: a.file, auto_id: a.auto_id }
       }
       return {
+        washing,
         stats: {
           originalCount: Object.keys(state.original).length + Object.keys(inactive).length,
           inactiveCount: Object.keys(inactive).length,

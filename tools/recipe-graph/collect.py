@@ -335,6 +335,7 @@ def mod_archives(mods_arg):
 def scan_mods(mods_arg):
     l0 = {"recipes": {}, "tags": {"item": {}, "fluid": {}, "chemical": {}}, "mods": {}, "loot_tables": {}}
     st = Counter()
+    import world_sources
     pending_tags = []
     jars = list(iter_mod_jars(mods_arg))
     for parent in jars:
@@ -352,6 +353,9 @@ def scan_mods(mods_arg):
                     break
             for n in names:
                 if not n.endswith(".json"):
+                    continue
+                if re.fullmatch(r"data/[^/]+/loot_modifiers/.+\.json", n):
+                    world_sources.ingest(l0.setdefault("worldLoot", {}), n, load_json_text(zf.read(n).decode("utf-8-sig")))
                     continue
                 definition = re.fullmatch(r"data/([^/]+)/tinkering/tool_definitions/(.+)\.json", n)
                 if definition:
@@ -678,6 +682,10 @@ def load_l0_snapshot(path):
         for kind, tags in legacy.items():
             for key, removals in tags.items():
                 apply_tag_spec(l0["tags"][kind], key, {"remove": removals})
+    import world_sources
+    l0["worldLoot"] = snap.get("worldLoot", {})
+    if "worldLoot" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
+        l0["worldLoot"] = world_sources.bundled(l0["mods"])
     l0["toolParts"] = snap.get("toolParts", {})
     if "toolParts" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
         l0["toolParts"] = json.loads((TOOL_DIR / "data/tool_parts.json").read_text("utf8"))
@@ -694,6 +702,7 @@ def save_l0_snapshot(path, l0, source, stats):
         "mods": l0["mods"],
         "recipes": l0["recipes"],
         "tags": l0["tags"],
+        "worldLoot": l0.get("worldLoot", {}),
         "toolParts": l0.get("toolParts", {}),
         "loot_tables": l0.get("loot_tables", {}),
     }
@@ -1100,7 +1109,13 @@ def main():
             name = p.relative_to(kubejs_dir / "data")
             key = name.parts[0] + ":" + "/".join(name.parts[3:])[:-5]
             tool_parts[key] = part_ids(load_json_text(p.read_text("utf8")))
+        import world_sources
+        config = kubejs_dir.parent / "config"
+        if args.mods and (Path(args.mods).parent / "config/ae2-common.toml").is_file():
+            config = Path(args.mods).parent / "config"
         export_doc = {
+            "washing": hr.get("washing", []),
+            "worldLoot": world_sources.prepare(l0, kubejs_dir, config),
             "toolParts": tool_parts,
             "meta": {
                 "format": 1,

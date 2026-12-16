@@ -126,6 +126,13 @@ def inspect(graph, quests, rules, aliases=None):
     active, ignored = classify(sorted(rows, key=lambda r: r["item"]), rules, identity_key=key)
     for category, dest in (("active", active), ("ignored", ignored)):
         dest.extend(r for r in quests["audit"][category] if r["kind"] == "cycle")
+    for row in active + ignored:
+        if row["kind"] == "dependency":
+            row["verification"] = "首件来源待核实"
+        elif row["kind"] == "quest_cycle":
+            row["verification"] = "任务配置存在回路"
+        else:
+            row["verification"] = "期望产量待核实" if row.get("uncertain") else "配方收支存在增殖"
     return {"active": active, "ignored": ignored}
 
 TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环", "cycle": "往返净增殖"}
@@ -134,13 +141,13 @@ TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环
 def markdown(report, name, limit=None):
     rows = report["active"]
     lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
-             "依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
+             "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
     for kind, title in TITLES.items():
         group = [r for r in rows if r["kind"] == kind]
         lines.extend([f"### {title}（{len(group)}）", ""])
         for r in group[:limit]:
-            lines.append(f"- `{r['id']}`")
+            lines.append(f"- `{r['id']}` · {r['verification']}")
             if kind == "dependency":
                 lines[-1] += f" · {len(r['inputs'])} 种资源 · {len(r['recipes'])} 条配方"
                 for step in r["steps"]:

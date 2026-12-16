@@ -36,7 +36,8 @@ def live_document(static, runtime):
         raise ValueError('未导出可分析配方')
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
     tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
-    return {'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
+    return {'washing': static.get('washing', []), 'worldLoot': static.get('worldLoot', {}),
+            'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
             'meta': {'source': 'runtime', 'recipeCount': len(records), 'skipped': skipped, 'materialTemplates': sorted(supplemented),
                      'staticTagFallback': fallback, 'exportedAt': runtime['meta']['exportedAt']}}
 

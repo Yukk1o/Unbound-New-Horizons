@@ -92,6 +92,10 @@ for (const f of serverFiles) {
     vm.runInContext('(function () {\n' + code + '\n})()', ctx, { filename: rel, timeout: SCRIPT_LOAD_TIMEOUT })
     vm.runInContext(`__harness.noteLoaded(${ctxJson(rel)}, 'server')`, ctx)
     serverLoaded++
+    if (code.includes('minecraft:water_cauldron')) {
+      const ids = [...new Set(code.match(/[a-z0-9_.-]+:[a-z0-9_./-]+/g) || [])]
+      vm.runInContext(`__harness.probeCauldrons(${ctxJson(rel)}, ${ctxJson(ids)})`, ctx, { timeout: HANDLER_TIMEOUT })
+    }
   } catch (e) {
     recordError(rel, 'script load', e)
   }
@@ -130,6 +134,7 @@ fs.writeFileSync(path.join(outDir, 'tags_final.json'), JSON.stringify(result.tag
 fs.writeFileSync(path.join(outDir, 'harness_result.json'), JSON.stringify({
   meta,
   stats: result.stats,
+  washing: result.washing,
   inactive: result.inactive,
   handlers: result.handlers,
   loadedScripts: result.loadedScripts,

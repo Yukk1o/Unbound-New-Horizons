@@ -1,0 +1,82 @@
+{
+  "data/immersiveengineering/loot_modifiers/hemp_from_grass.json": {
+    "type": "immersiveengineering:add_drop",
+    "conditions": [
+      {
+        "chance": 0.1,
+        "condition": "minecraft:random_chance"
+      },
+      {
+        "condition": "minecraft:inverted",
+        "term": {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#c:tools/shear"
+          }
+        }
+      },
+      {
+        "block": "minecraft:short_grass",
+        "condition": "minecraft:block_state_property"
+      }
+    ],
+    "item": {
+      "count": 1,
+      "id": "immersiveengineering:seed"
+    }
+  },
+  "data/immersiveengineering/loot_modifiers/hemp_from_tall_grass.json": {
+    "type": "immersiveengineering:add_drop",
+    "conditions": [
+      {
+        "chance": 0.1,
+        "condition": "minecraft:random_chance"
+      },
+      {
+        "condition": "minecraft:inverted",
+        "term": {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "items": "#c:tools/shear"
+          }
+        }
+      },
+      {
+        "block": "minecraft:tall_grass",
+        "condition": "minecraft:block_state_property"
+      }
+    ],
+    "item": {
+      "count": 1,
+      "id": "immersiveengineering:seed"
+    }
+  },
+  "data/immersiveengineering/loot_modifiers/trial_vault_blueprint.json": {
+    "type": "immersiveengineering:add_drop",
+    "conditions": [
+      {
+        "chance": 0.062,
+        "condition": "minecraft:random_chance"
+      },
+      {
+        "block": "minecraft:vault",
+        "condition": "immersiveengineering:blockstate"
+      }
+    ],
+    "item": {
+      "components": {
+        "immersiveengineering:blueprint": "automatons"
+      },
+      "count": 1,
+      "id": "immersiveengineering:blueprint"
+    }
+  },
+  "data/neoforge/loot_modifiers/global_loot_modifiers.json": {
+    "entries": [
+      "immersiveengineering:hemp_from_grass",
+      "immersiveengineering:hemp_from_tall_grass",
+      "immersiveengineering:trial_vault_blueprint"
+    ],
+    "replace": false
+  }
+}
