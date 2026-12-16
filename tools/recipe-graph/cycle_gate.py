@@ -102,7 +102,19 @@ def dependencies(graph):
                        recipes=sorted({r["recipe"] for rows in evidence.values() for r in rows}))
 
 
-def inspect(graph, quests, rules):
+def dependency_key(identity, aliases):
+    # Preserve original recipe IDs and slot numbers in the proof and links.
+    # Only the whitelist key uses the canonical ID and unordered mandatory slots.
+    inputs = {x: sorted((aliases.get(p["recipe"], p["recipe"]),
+                         sorted((s["machine"], s["choices"]) for s in p["slots"])) for p in rows)
+              for x, rows in identity["inputs"].items()}
+    return {**identity, "inputs": inputs, "recipes": sorted(aliases.get(r, r) for r in identity["recipes"])}
+
+
+def inspect(graph, quests, rules, aliases=None):
+    def key(row, identity):
+        return dependency_key(identity, aliases or {}) if row["kind"] == "dependency" else identity
+
     rows = list(dependencies(graph))
     book = quests["book"]["quests"]
     edges = {x: set(q["parents"]).intersection(book) for x, q in book.items()}
@@ -111,7 +123,7 @@ def inspect(graph, quests, rules):
         start = min(group)
         rows.append(dict(kind="quest_cycle", item=start, quest=start, inputs=internal, recipes=[],
                          path=witness(internal, start), titles={x: book[x].get("title", x) for x in group}))
-    active, ignored = classify(sorted(rows, key=lambda r: r["item"]), rules)
+    active, ignored = classify(sorted(rows, key=lambda r: r["item"]), rules, identity_key=key)
     for category, dest in (("active", active), ("ignored", ignored)):
         dest.extend(r for r in quests["audit"][category] if r["kind"] == "cycle")
     return {"active": active, "ignored": ignored}
@@ -149,7 +161,14 @@ def markdown(report, name, limit=None):
 
 
 def write_reports(folder, graph, quests, rules):
-    report = inspect(graph, quests, rules)
+    diff = folder / "runtime_diff.json"
+    aliases = {}
+    if diff.is_file():
+        data = json.loads(diff.read_text("utf8"))
+        if data.get("graphSource", {}).get("source") == "runtime":
+            aliases = {p["runtime"]: p["static"] for kind in ("matchedAuto", "renumbered")
+                       for p in data.get(kind, [])}
+    report = inspect(graph, quests, rules, aliases)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
     quests["cycleGate"] = [{k: v for k, v in row.items() if k not in ("inputs", "recipes")}

@@ -265,7 +265,7 @@ def scan_progression(graph, book, cfg):
     return findings, stats
 
 
-def classify(rows, rules):
+def classify(rows, rules, *, identity_key=None):
     """A rule suppresses one finding, never a graph edge used by other checks."""
     allowed = {"id", "kind", "quest", "parent", "item", "recipe", "reason"}
     if not isinstance(rules, list):
@@ -279,6 +279,8 @@ def classify(rows, rules):
     pending, ignored = [], []
     for row in rows:
         identity = {k: row.get(k) for k in ("kind", "quest", "parent", "item", "recipes", "inputs", "scenario", "rates")}
+        if identity_key:
+            identity = identity_key(row, identity)
         row["id"] = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
         for rule in rules:
             if "recipe" in rule and not any(pat_match(rid, rule["recipe"]) for rid in row["recipes"]):

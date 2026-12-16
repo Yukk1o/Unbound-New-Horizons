@@ -355,4 +355,4 @@ Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水�
 - `quest_cycle` 检查 FTB Quests 前置关系，包括任务依赖自身。
 - `cycle` 复用产量检查中的往返净增殖。含概率或标签的结果也要求复核，倍率为期望值。普通倍率差异、疑似旁路和仅有回路但能启动的配方不触发此项。
 
-在 `index.html` 的主线检查中展开 CI 闭环，点击步骤查看配方。导出时需传 `visualize.py --quests out/quest_report.json`。`cycle_report.md` 展示每组回路示例，`cycle_report.json` 的 inputs 保存整组逐配方证据。示例仅是组内一条路径，需结合其他配方判断。优先补全真实入口。确认特例后可在 `whitelist.json` 按组记录，例如 `{"kind":"dependency","id":"报告中的完整ID","reason":"已核实的来源及依据"}`。白名单仅豁免检查，不会将物品设为可达。网页本地白名单不会改写 CI。
+在 `index.html` 的主线检查中展开 CI 闭环，点击步骤查看配方。导出时需传 `visualize.py --quests out/quest_report.json`。`cycle_report.md` 展示每组回路示例，`cycle_report.json` 的 inputs 保存整组逐配方证据。示例仅是组内一条路径，需结合其他配方判断。优先补全真实入口。确认特例后可在 `whitelist.json` 按组记录，例如 `{"kind":"dependency","id":"报告中的完整ID","reason":"已核实的来源及依据"}`。闭环 ID 忽略槽位排列，并复用服务端对账已确认的自动 ID 和镜像编号映射。报告保留原始配方 ID 与槽号。白名单仅豁免检查，不会将物品设为可达。网页本地白名单不会改写 CI。

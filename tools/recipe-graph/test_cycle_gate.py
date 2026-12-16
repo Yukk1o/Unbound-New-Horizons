@@ -45,6 +45,15 @@ class CycleTests(unittest.TestCase):
                   ("d", "D", ["D"]), ("e", "E", []))
         self.assertEqual(sorted(r["item"] for r in dependencies(g)), ["A", "D"])
 
+    def test_equivalent_runtime_slot_order_and_auto_ids(self):
+        a = graph(("static", "A", ["ore"], ["A"]))
+        b = graph(("live", "A", ["A"], ["ore"]))
+        row, = inspect(a, quests(), [])["active"]
+        live, = inspect(b, quests(), [{"id": row["id"]}], {"live": "static"})["ignored"]
+        self.assertEqual(live["steps"][0]["slot"], 1)
+        self.assertEqual(live["recipes"], ["live"])
+        self.assertNotEqual(inspect(b, quests(), [])["active"][0]["id"], row["id"])
+
     def test_quest_and_gain(self):
         q = quests()
         q["book"]["quests"] = {"X": {"parents": ["Y"]}, "Y": {"parents": ["X"]}}
