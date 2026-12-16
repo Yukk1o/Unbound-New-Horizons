@@ -12,6 +12,7 @@ COMMANDS = {
     "ci_profile": "recipe_graph.ci_profile",
     "ci_server": "recipe_graph.server.ci_server",
     "collect": "recipe_graph.collection.collect",
+    "diagnose": "recipe_graph.reporting.diagnose",
     "cycle_gate": "recipe_graph.checks.cycle_gate",
     "installer_check": "recipe_graph.server.installer_check",
     "mining": "recipe_graph.sources.mining",

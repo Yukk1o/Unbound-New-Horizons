@@ -1097,7 +1097,11 @@ def main():
     health["materialCosts"] = {r["id"]: r["materialCost"] for r in graph_recipes if r.get("materialCost")}
     health["materialParts"] = {r["id"]: r["materialParts"] for r in graph_recipes if r.get("materialParts")}
     health["blockedRecipes"] = {r["id"]: r["blockedReason"] for r in graph_recipes if r.get("blockedReason")}
+    meta = doc.get("meta", {})
     graph = {
+        "snapshot": {k: meta[k] for k in ("source", "generatedAt", "exportedAt") if k in meta},
+        "origins": {row["id"]: {k: row[k] for k in ("file", "jar", "layer") if row.get(k)}
+                    for row in recipes_raw if row.get("id")},
         "health": health,
         "mining": mining,
         "structures": builds["structures"],

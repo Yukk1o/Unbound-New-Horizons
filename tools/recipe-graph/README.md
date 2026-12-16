@@ -13,6 +13,10 @@ python tools/recipe-graph/ci.py static
 
 打开 `tools/recipe-graph/out/index.html` 查看配方和任务图。退出码 5 表示存在未豁免的循环或洗矿实测失败，先看 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
 
+## AI 排查
+
+在工具目录用 `python ci.py run diagnose summary` 读取已有 HTML 报告。用 `python ci.py run diagnose trace unbound:advanced_assembler --limit 8` 追踪缺失前置。所有查询输出 JSON，支持用 `--out` 指定本地报告或下载的 CI 产物。详见 [AI 排查指南](docs/ai.md)。
+
 ## 按需运行
 
 ```sh

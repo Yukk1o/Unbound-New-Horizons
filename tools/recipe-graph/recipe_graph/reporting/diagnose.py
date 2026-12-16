@@ -1,0 +1,214 @@
+"""Read an offline report as bounded JSON, without executing any pack or page code."""
+import argparse
+from collections import Counter, deque
+import json
+from pathlib import Path
+import sys
+
+from recipe_graph.paths import OUT_DIR
+
+SCHEMA = "recipe-graph.diagnose/v1"
+PHASES = ("strict", "exploration_or_assumed", "accepted_drop", "pending_drop")
+
+
+def read_report(path):
+    html = path.read_text("utf8")
+    _, start, body = html.partition('<script id="data" type="application/json">')
+    payload, end, _ = body.partition("</script>")
+    if not start or not end:
+        raise ValueError("缺少配方图谱数据")
+    data = json.loads(payload)
+    if not isinstance(data, dict) or not isinstance(data.get("recipes"), dict) or "graph" not in data.get("views", {}):
+        raise ValueError("图谱格式不兼容")
+    return data
+
+
+class Report:
+    def __init__(self, data, limit=6, offset=0):
+        self.data, self.limit, self.offset = data, limit, offset
+        self.recipes = data["recipes"]
+        self.routes = data["views"]["graph"]
+        self.health = data.get("health") or {}
+        self.info = data.get("diagnostics", {})
+        self.quests = data.get("questReport") or {}
+        self.book = self.quests.get("book", {})
+        self.names = data.get("names", {})
+        self.producers, self.consumers = {}, {}
+        self.items = set(self.routes) | set(data.get("drops", {}))
+        for rid, row in self.recipes.items():
+            for x in row[2]:
+                self.producers.setdefault(x, set()).add(rid)
+            for slot in row[1]:
+                for x in slot[0]:
+                    self.consumers.setdefault(x, set()).add(rid)
+        self.items.update(self.producers)
+        self.items.update(self.consumers)
+
+    def page(self, values):
+        return {"total": len(values), "offset": self.offset,
+                "rows": values[self.offset:self.offset + self.limit]}
+
+    def label(self, x):
+        return {k: table[x] for k, table in self.names.items() if x in table}
+
+    def state(self, x):
+        phase = self.info.get("phases", {}).get(x)
+        return {"id": x, "reachable": x in self.routes, "via": self.routes.get(x),
+                "phase": PHASES[phase] if phase is not None else None}
+
+    def recipe(self, rid, chosen=None):
+        row = self.recipes[rid]
+        slots = []
+        for i, (alts, raw, count, unit, machine, tool) in enumerate(row[1]):
+            available = [x for x in alts if x in self.routes]
+            slots.append({"slot": i + 1, "role": "machine" if machine else "tool" if tool else "input",
+                          "raw": raw[:self.limit], "count": count, "unit": unit,
+                          "choices": len(alts), "examples": alts[:self.limit],
+                          "reachableChoices": len(available), "witness": next(iter(available), None),
+                          "chosen": chosen[i] if chosen and i < len(chosen) else None})
+        source = self.info.get("sources", {}).get(rid, rid)
+        evidence = self.data.get("mining", {}).get("sources", {}).get(rid)
+        if evidence:
+            evidence = dict(evidence, sources=self.page(sorted(evidence.get("sources", {}).items())))
+        return {"id": rid, "type": row[0], "mining": evidence, "bee": self.data.get("bees", {}).get(rid), "source": source, "origin": self.info.get("origins", {}).get(source),
+                "blockedReason": self.health.get("blockedRecipes", {}).get(rid),
+                "missingSlots": [s["slot"] for s in slots if not s["reachableChoices"]],
+                "inputs": slots, "outputs": row[2], "outputCount": row[5], "chances": row[3]}
+
+    def quest(self, key):
+        q = self.book["quests"][key]
+        return {"id": key, "title": q.get("title"), "chapter": self.book["chapters"].get(q["chapter"]),
+                "parents": q["parents"], "tasks": [{"item": t.get("item"), "type": t["type"],
+                 "reachable": t.get("reachable"), "count": t.get("count")} for t in q["tasks"]]}
+
+    def cycles(self, x):
+        hits = []
+        for row in self.quests.get("cycleGate", []):
+            members = self.quests.get("cycleMembers", {}).get(row["id"])
+            known = row["path"] + [s["output"] for loop in row.get("requiredLoops", []) for s in loop["steps"]]
+            if x in (members if members is not None else known):
+                hits.append(row["id"])
+        return hits
+
+    def item(self, x):
+        if x not in self.items:
+            raise KeyError(x)
+        ids = sorted(self.producers.get(x, ()), key=lambda key: (key != self.routes.get(x), key))
+        producers = self.page(ids)
+        producers["rows"] = [self.recipe(key, self.info.get("chosen", {}).get(x) if key == self.routes.get(x)
+                                         else None) for key in producers["rows"]]
+        quests = [key for key, q in self.book.get("quests", {}).items()
+                  if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
+        return {**self.state(x), "names": self.label(x), "cycles": self.cycles(x),
+                "producers": producers, "consumers": self.page(sorted(self.consumers.get(x, ()))),
+                "quests": self.page(quests), "drops": self.page(sorted(self.data.get("drops", {}).get(x, []))),
+                "audit": self.page([{"id": row["id"], "kind": row["kind"], "status": category}
+                                    for category in ("active", "review", "ignored")
+                                    for row in self.quests.get("audit", {}).get(category, []) if row.get("item") == x])}
+
+    def trace(self, target):
+        if target not in self.items:
+            raise KeyError(target)
+        queue, seen, rows = deque([target]), {target}, []
+        while queue and len(rows) < self.limit:
+            x = queue.popleft()
+            node = self.state(x)
+            node["cycles"] = self.cycles(x)
+            if x in self.routes:
+                if "chosen" not in self.info:
+                    raise ValueError("旧版报告没有记录实际选用的前置，请重新生成图谱")
+                inputs = self.info["chosen"].get(x, [])
+                node["inputs"] = inputs
+            else:
+                gaps = []
+                for key in sorted(self.producers.get(x, ())):
+                    rec = self.recipe(key)
+                    missing = [s for s in rec["inputs"] if not s["reachableChoices"]]
+                    gaps.append({"recipe": key, "blocked": rec["blockedReason"],
+                                 "missing": [{"role": s["role"], "slot": s["slot"], "choices": s["choices"],
+                                              "examples": s["examples"]} for s in missing]})
+                gaps.sort(key=lambda g: (bool(g["blocked"]), len(g["missing"])))
+                node.update(producerCount=len(gaps), candidates=gaps[:self.limit])
+                inputs = [i for g in node["candidates"] if not g["blocked"]
+                          for slot in g["missing"] for i in slot["examples"]]
+            rows.append(node)
+            for item in inputs:
+                if item not in seen:
+                    seen.add(item)
+                    queue.append(item)
+        return {"nodes": rows, "queued": len(queue)}
+
+    def query(self, action, key):
+        if action == "summary":
+            audit = self.quests.get("audit", {})
+            diff = self.data.get("runtime") or {}
+            return {"recipes": len(self.recipes), "reachable": len(self.routes),
+                    "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
+                    "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
+                    "runtime": diff.get("message"), "dependencyCycles": self.page([
+                        {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
+                        for r in self.quests.get("cycleGate", [])]),
+                    "audit": {k: dict(Counter(r["kind"] for r in audit.get(k, []))) for k in ("active", "review", "ignored")}}
+        if action == "trial":
+            return self.health.get("cycleTrial") or None
+        if action == "search":
+            term = key.casefold()
+            hits = []
+            for x in self.items:
+                names = [x.casefold()] + [v.casefold() for v in self.label(x).values()]
+                if any(term in n for n in names):
+                    hits.append((term not in names, x))
+            page = self.page(sorted(hits))
+            page["rows"] = [{**self.state(x), "names": self.label(x)} for _, x in page["rows"]]
+            return page
+        if action == "cycle":
+            row = next((r for r in self.quests.get("cycleGate", []) if r["id"] == key), None)
+            if not row:
+                raise KeyError(key)
+            steps = [dict(s, anchor=loop["anchor"]) for loop in row.get("requiredLoops", []) for s in loop["steps"]]
+            return {"id": key, "verification": row["verification"], "path": row["path"],
+                    "members": self.page(self.quests["cycleMembers"][key]) if key in self.quests.get("cycleMembers", {}) else None,
+                    "steps": self.page(steps or row["steps"]), "differences": row.get("runtimeDifferences", {})}
+        if action == "audit":
+            for group in ("active", "review", "ignored"):
+                for row in self.quests.get("audit", {}).get(group, []):
+                    if row["id"] == key:
+                        return {**{k: self.page(v) if isinstance(v, list) else v for k, v in row.items()},
+                                "status": group}
+            raise KeyError(key)
+        return {"item": self.item, "recipe": self.recipe, "quest": self.quest, "trace": self.trace}[action](key)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("summary", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
+    parser.add_argument("key", nargs="?")
+    parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
+    parser.add_argument("--limit", type=int, default=6)
+    parser.add_argument("--offset", type=int, default=0)
+    args = parser.parse_args()
+    path = args.out / "index.html" if args.out.is_dir() else args.out
+    result = {"schema": SCHEMA, "report": str(path), "action": args.action, "key": args.key}
+    try:
+        if (args.action in ("summary", "trial")) != (args.key is None):
+            raise ValueError("summary 和 trial 无需 ID，其他命令需要查询词或 ID")
+        if not 1 <= args.limit <= 50 or args.offset < 0:
+            raise ValueError("limit 应为 1 到 50，offset 应为非负数")
+        data = read_report(path)
+        report = Report(data, args.limit, args.offset)
+        result.update(pack=data.get("pack"), snapshot=report.info.get("snapshot"),
+                      warnings=[] if report.info else ["旧报告缺少来源、可达阶段和完整循环成员，空结果不能排除遗漏"])
+        if not report.quests:
+            result["warnings"].append("缺少任务与循环报告")
+        result["result"] = report.query(args.action, args.key)
+    except (KeyError, ValueError, OSError, TypeError, IndexError) as exc:
+        result["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        if isinstance(exc, KeyError):
+            result["error"]["hint"] = "本报告未找到对应记录。可先用 search 检索资源，不能据此认定游戏内不可获取。"
+    sys.stdout.buffer.write((json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf8"))
+    if "error" in result:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

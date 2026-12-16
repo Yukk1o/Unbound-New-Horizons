@@ -285,6 +285,8 @@ def write_reports(folder, graph, quests, rules, records=()):
     annotate(report, graph, records, aliases, data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
+    quests["cycleMembers"] = {row["id"]: sorted(row["inputs"]) for row in report["active"]
+                              if row["kind"] == "dependency"}
     quests["cycleGate"] = [{k: v for k, v in row.items() if k not in ("inputs", "recipes")}
                            for row in report["active"] if row["kind"] == "dependency"]
     return report
