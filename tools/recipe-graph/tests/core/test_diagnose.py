@@ -34,6 +34,16 @@ class DiagnoseTests(unittest.TestCase):
         self.assertEqual(item["firstSourceEvidence"]["notes"], ["test"])
         self.assertIsNone(Report(self.data).item("out")["firstSourceEvidence"])
 
+    def test_trades_are_searchable_without_granting_reachability(self):
+        self.assertIsNone(Report(self.data).item("b")["tradeOffers"])
+        offer = {"merchant": "pack:smith", "result": ["sale", 2], "costs": [["b", 1]]}
+        self.data["health"] = {"interactions": {"server": {"trades": {"offers": [offer]}}}}
+        report = Report(self.data)
+        self.assertEqual(report.item("b")["tradeOffers"]["total"], 0)
+        sale = report.item("sale")
+        self.assertFalse(sale["reachable"])
+        self.assertEqual(sale["tradeOffers"]["rows"], [offer])
+
     def test_alternative_and_machine(self):
         item = Report(self.data).query("item", "out")
         self.assertEqual(item["cycles"], ["cycle"])

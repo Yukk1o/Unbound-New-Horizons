@@ -229,12 +229,16 @@ def audit_report(audit):
     trial = audit.get("conflictImpact", {})
     if risk := trial.get("firstSource"):
         lines += ["## 首件风险", "", "只统计实测未选中配方的直接产物，按物品去重。高风险仍需游戏内确认，不参与阻断。", ""]
+        if trades := risk.get("tradeCoverage"):
+            lines += [f"交易取样 · 注册 {trades['listings']} 条，去重报价 {trades['offers']} 条，"
+                      f"跳过地图 {trades['maps']} 条，失败 {trades['failed']} 次。随机报价未穷举。", ""]
         for key, title in (("high", "高风险"), ("review", "待核实"), ("retained", "试算仍可达")):
             lines.append(f"### {title}（{risk['counts'].get(key, 0)}）")
             for item, entry in risk["items"].items():
                 if entry["status"] != key:
                     continue
                 lines.append(f"- `{item}` · " + "、".join(entry["recipes"]))
+                lines.extend("  - " + note for note in entry["evidence"].get("tradeNotes", []))
                 for table, drop in entry["evidence"].get("selfDrops", {}).items():
                     lines.append(f"  - `{table}` · {drop['note']}")
                 if entry["reasons"]:

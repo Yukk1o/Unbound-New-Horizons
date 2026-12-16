@@ -117,6 +117,8 @@ function showAudit(filter,kind,query=''){
   const risk=trial.firstSource
   if(risk){
    el('p',head,'首件检查 · 仅统计直接产物，按物品去重，不参与阻断。')
+   const trades=risk.tradeCoverage
+   if(trades)el('p',head,'交易取样'+(trades.incomplete?'不完整':'')+' · 注册 '+trades.listings+' 条，去重报价 '+trades.offers+' 条，跳过地图 '+trades.maps+' 条，失败 '+trades.failed+' 次。随机报价未穷举。')
    if(risk.error)el('p',head,risk.error,'qWarn')
    for(const [key,title] of [['high','高风险'],['review','待核实'],['retained','试算仍可达']]){
     const box=el('details',head)
@@ -125,6 +127,11 @@ function showAudit(filter,kind,query=''){
      if(entry.status!==key)continue
      const link=btn(box,label(item)+' ↗',()=>{qMap.close();go(item)},'entry')
      el('code',link,item)
+     for(const offer of entry.evidence?.trades||[]){
+      const tier=offer.merchant==='minecraft:wandering_trader'?'交易池 ':'等级 '
+      const costs=offer.costs.map(([id,n])=>label(id)+' × '+n).join(' + ')
+      el('code',link,offer.merchant+' · '+tier+offer.tier+' · '+costs+' → '+label(item)+' × '+offer.result[1])
+     }
      for(const drop of Object.values(entry.evidence?.selfDrops||{}))el('code',link,drop.note)
      if(entry.reasons.length)el('code',link,entry.reasons.join(' · '))
      if(key==='high')el('code',link,'已测生产配方均未选中，未发现独立奖励或战利品来源')

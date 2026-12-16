@@ -121,6 +121,7 @@ def source_notes(item, evidence):
         if evidence["failedTables"] or evidence["unknownTags"]:
             notes.append(f"未读取 {evidence['failedTables']} 张表，未解析标签 {evidence['unknownTags']} 条")
     notes.extend(row["note"] for row in evidence.get("selfDrops", {}).values())
+    notes.extend(evidence.get("tradeNotes", []))
     actions = evidence.get("actions", [])
     valid = [a for a in actions if not a.get("error") and a.get("after")]
     if len(valid) != len(actions) or evidence.get("error"):
@@ -171,6 +172,22 @@ def source_checks(item, server, placements=None):
     loot = server.get("loot", {})
     checks = server.get("result", {})
     evidence = {}
+    scan = server.get("trades", {})
+    offers = scan.get("offers", [])
+    sellers = {row["merchant"] for row in offers}
+    trader = "minecraft:wandering_trader"
+    if (server.get("tradeError") or not scan.get("complete") or scan.get("failed")
+            or trader not in sellers or not sellers - {trader}
+            or (item == "minecraft:filled_map" and scan.get("maps"))):
+        evidence["tradeIncomplete"] = True
+    for row in offers:
+        if row["result"][0] != item or any(cost == item for cost, _ in row["costs"]):
+            continue
+        evidence.setdefault("trades", []).append(row)
+        tier = "交易池" if row["merchant"] == trader else "等级"
+        costs = " + ".join(f"{key} × {n:g}" for key, n in row["costs"])
+        evidence.setdefault("tradeNotes", []).append(
+            f"{row['merchant']} · {tier} {row['tier']} · {costs} → {item} × {row['result'][1]:g}")
     if item in server.get("targets", ()) and loot.get("checked") and "tagHits" in checks:
         evidence.update(tables=loot["checked"], failedTables=len(loot.get("failed", [])),
                         unknownTags=len(checks.get("unknownTags", [])),
@@ -266,6 +283,11 @@ def analyze(graph, audit, quests):
         checks = {item: source_checks(item, server, placements) for pairs in losers.values() for row in pairs
                   for group in row.get("process", {}).get("results", [row["outputs"]]) for item, _ in group}
         summary["firstSource"] = first_source.assess(graph, losers, trial, checks)
+        scan = server.get("trades", {})
+        summary["firstSource"]["tradeCoverage"] = {
+            "listings": scan.get("listings", 0), "offers": len(scan.get("offers", [])),
+            "failed": scan.get("failed", 0), "maps": scan.get("maps", 0),
+            "incomplete": any(e.get("tradeIncomplete") for e in checks.values())}
     return summary
 
 

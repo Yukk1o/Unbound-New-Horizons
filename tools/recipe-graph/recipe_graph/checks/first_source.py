@@ -72,6 +72,10 @@ def assess(graph, losers, trial, checks):
             reasons.append("战利品表、标签或任务奖励未完整核对")
         if evidence.get("loot") or evidence.get("rewards"):
             reasons.append("存在战利品或任务奖励线索")
+        if evidence.get("tradeIncomplete"):
+            reasons.append("村民或流浪商人交易取样不完整")
+        if evidence.get("trades"):
+            reasons.append("发现出售该物品的交易，商人和支付条件待核实")
         actions = evidence.get("actions", [])
         if evidence.get("error") or any(a.get("error") or not a.get("after") for a in actions):
             reasons.append("交互测试不完整")

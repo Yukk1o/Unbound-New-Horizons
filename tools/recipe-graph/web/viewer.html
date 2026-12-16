@@ -127,6 +127,14 @@ for(const [id,[type,slots,outs]] of Object.entries(R)){
  for(const s of data.gates?.[id]||[])for(const a of s.alts)all.add(a)
 }
 for(const v of Object.values(data.views))for(const id of Object.keys(v))all.add(id)
+const sales=new Map()
+for(const offer of data.health?.interactions?.server?.trades?.offers||[]){
+ const item=offer.result[0]
+ if(!sales.has(item))sales.set(item,[])
+ sales.get(item).push(offer)
+ all.add(item)
+ for(const [id] of offer.costs)all.add(id)
+}
 const resources=[...all],ids=Object.keys(R)
 const keywords=new Map(resources.map(x=>[x,terms(x)]))
 for(const [tag,members] of Object.entries(data.fluidTags||{})){
@@ -433,6 +441,22 @@ function render(){
   const lost=data.lost[stage]
   if(lost.length)btn(summary,'查看失去可达性的 '+lost.length+' 项',()=>choose('失去可达性的资源',lost))
  }
+ }
+ if(sales.has(focusId)){
+  const offers=sales.get(focusId)
+  btn(summary,'查看交易报价 · '+offers.length,()=>{
+   const options=$('options');options.replaceChildren()
+   $('heading').textContent=label(focusId)+' · 交易报价'
+   el('p',options,'服务端取样的基础价格。职业等级、商人生成与付款条件仍需核实，未计入可达性。点击付款物品追溯来源。')
+   for(const offer of offers){
+    const trader=offer.merchant==='minecraft:wandering_trader'
+    el('h2',options,(trader?'流浪商人 · 交易池 ':offer.merchant+' · 等级 ')+offer.tier)
+    for(const [id,n] of offer.costs)btn(options,label(id)+' × '+n,()=>{$('dialog').close();go(id)}).title=id
+    el('p',options,'→ '+label(focusId)+' × '+offer.result[1])
+    if(offer.variants.length)el('code',options,'村民类型 · '+offer.variants.map(v=>v.replace('minecraft:','')).join('、'))
+   }
+   $('dialog').showModal()
+  })
  }
  if(mode==='graph'&&Object.keys(data.machineCycles).length){
   btn(summary,'疑似设备循环 · '+Object.keys(data.machineCycles).length,()=>{

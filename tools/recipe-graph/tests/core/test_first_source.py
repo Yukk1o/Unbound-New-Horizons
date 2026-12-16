@@ -17,6 +17,9 @@ class FirstSourceTests(unittest.TestCase):
                       "producers": {"y": ["lose"]}}
         self.trial = {"lost": ["y", "downstream"], "quests": [{"quest": "q", "items": ["y"]}]}
         self.evidence = {"tables": 12, "loot": [], "rewards": []}
+        self.trades = {"complete": True, "offers": [
+            {"merchant": merchant, "tier": 1, "costs": [["y", 2]], "result": ["emerald", 1]}
+            for merchant in ("pack:smith", "minecraft:wandering_trader")]}
 
     def assess(self):
         losers = first_source.candidates([self.row])
@@ -48,7 +51,8 @@ class FirstSourceTests(unittest.TestCase):
         table = "pack:custom"
         owner = {"blocks": [{"block": "y", "item": "y"}], "parents": []}
         loot = {"checked": 12, "hits": [{"item": "y", "table": table}], "owners": {table: owner}}
-        server = {"targets": ["y"], "result": {"tagHits": [], "rewards": []}, "loot": loot}
+        server = {"targets": ["y"], "result": {"tagHits": [], "rewards": []}, "loot": loot,
+                  "trades": self.trades}
         world = {"y": {"locations": [], "references": []}}
 
         def status(placements=world):
@@ -73,6 +77,32 @@ class FirstSourceTests(unittest.TestCase):
         self.assertEqual(status(), "review")
         loot.pop("owners")
         self.assertEqual(status(), "review")
+
+    def test_trade_results_and_incomplete_scans(self):
+        server = {"targets": ["y"], "result": {"tagHits": [], "rewards": []}, "loot": {"checked": 1}}
+
+        def status():
+            self.evidence = source_checks("y", server)
+            return self.assess()["y"]["status"]
+
+        self.assertEqual(status(), "review")
+        server["trades"] = self.trades
+        self.assertEqual(status(), "high")
+        self.trades["failed"] = 1
+        self.assertEqual(status(), "review")
+        self.trades["failed"] = 0
+        trader = self.trades["offers"].pop()
+        self.assertEqual(status(), "review")
+        self.trades["offers"].append(trader)
+        for seller in self.trades["offers"]:
+            offer = dict(seller, costs=[["emerald", 1], ["y", 1]], result=["y", 2])
+            self.trades["offers"].append(offer)
+            self.assertEqual(status(), "high")
+            offer["costs"][1] = ["book", 1]
+            self.assertEqual(status(), "review")
+            self.assertEqual(self.evidence["trades"], [offer])
+            self.assertIn("book", self.evidence["tradeNotes"][0])
+            self.trades["offers"].pop()
 
     def test_world_references_are_separate_from_modeled_locations(self):
         owners = {"pack:table": {"blocks": [{"block": "y", "item": "y"}]}}

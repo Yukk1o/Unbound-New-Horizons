@@ -47,6 +47,11 @@ class Report:
                     self.consumers.setdefault(x, set()).add(rid)
         self.items.update(self.producers)
         self.items.update(self.consumers)
+        self.trade_scan = self.health.get("interactions", {}).get("server", {}).get("trades")
+        self.sales = {}
+        for offer in (self.trade_scan or {}).get("offers", []):
+            self.sales.setdefault(offer["result"][0], []).append(offer)
+        self.items.update(self.sales)
 
     def page(self, values):
         return {"total": len(values), "offset": self.offset,
@@ -111,6 +116,7 @@ class Report:
                   if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
         cold = self.conflict_impact.get("coldStart", {})
         return {**self.state(x),
+                "tradeOffers": self.page(self.sales.get(x, [])) if self.trade_scan else None,
                 "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("items", {}).get(x),
                 "coldStartLoss": cold.get("causes", {}).get(x),
                 "firstSourceEvidence": cold.get("firstSources", {}).get(x),

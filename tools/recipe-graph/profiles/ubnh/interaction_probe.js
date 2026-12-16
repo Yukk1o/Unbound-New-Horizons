@@ -271,6 +271,7 @@ ServerEvents.tick(function (event) {
   rgSources(server,report)
   rgLtxi(server,report)
   rgConflicts(server,report)
+  try { rgTrades(server,report) } catch(e) {report.tradeError=String(e)+' '+e.stack}
   report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-LTXI] ' + JSON.stringify(report.ltxi))
   console.info('[RG-PROBE] clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))

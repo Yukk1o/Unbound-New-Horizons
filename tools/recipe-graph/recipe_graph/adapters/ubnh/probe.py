@@ -71,7 +71,11 @@ def lines(probe):
                    f"编码失败 {len(loot['failed'])} 张，直接命中 {len(loot['hits'])} 条，"
                    f"标签命中 {len(result['tagHits'])} 条，未解析标签 {len(result['unknownTags'])} 条，"
                    f"任务物品奖励命中 {len(result['rewards'])} 条。",
-                   "- 只核对表内物品、物品标签和直接任务奖励。动态生成、交易和自定义脚本仍需另查。", ""])
+                   "- 动态生成、独立商店和自定义脚本仍需另查。", ""])
+    if trades := probe.get("trades"):
+        output.extend([f"- 村民与流浪商人 · 注册交易 {trades['listings']} 条，"
+                       f"去重报价 {len(trades['offers'])} 条，跳过地图 {trades['maps']} 条，"
+                       f"取样失败 {trades['failed']} 次。随机交易未穷举。", ""])
     return output
 
 
@@ -96,6 +100,7 @@ def install_probe(base):
     template = (PROFILE_DIR / 'interaction_probe.js').read_text('utf8')
     from pathlib import Path
     extensions = Path(__file__).parents[2] / 'extensions'
+    template = (extensions / 'trade_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'ltxi_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'conflict_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'process_probe.js').read_text('utf8') + '\n' + template
