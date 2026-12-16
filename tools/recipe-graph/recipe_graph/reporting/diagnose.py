@@ -109,7 +109,10 @@ class Report:
                                          else None) for key in producers["rows"]]
         quests = [key for key, q in self.book.get("quests", {}).items()
                   if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
+        cold = self.conflict_impact.get("coldStart", {})
         return {**self.state(x),
+                "coldStartLoss": cold.get("causes", {}).get(x),
+                "firstSourceEvidence": cold.get("firstSources", {}).get(x),
                 "dependentOutputs": self.page(sorted(self.machine_gaps.get(x, {}).get("dependentOutputs", {}))),
                 "names": self.label(x), "cycles": self.cycles(x),
                 "producers": producers, "consumers": self.page(sorted(self.consumers.get(x, ()))),

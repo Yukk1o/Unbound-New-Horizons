@@ -60,6 +60,77 @@ function rgCraft(server, level, report) {
   }
 }
 
+// Probe actual output blocks in the temporary CI world. Do not grant input ports.
+function rgPortClicks(level, report) {
+  var Fake = Java.loadClass('net.neoforged.neoforge.common.util.FakePlayerFactory')
+  var Face = Java.loadClass('net.minecraft.core.Direction')
+  var Hand = Java.loadClass('net.minecraft.world.InteractionHand')
+  var Hit = Java.loadClass('net.minecraft.world.phys.BlockHitResult')
+  var blocks = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries').BLOCK
+  var RL = Java.loadClass('net.minecraft.resources.ResourceLocation')
+  var player = Fake.getMinecraft(level)
+  var pos = level.getSharedSpawnPos().above(8)
+  if (!level.isEmptyBlock(pos)) throw Error('occupied test position')
+  var old = level.getBlockState(pos)
+  var hit = new Hit(pos.getCenter(), Face.NORTH, pos, false)
+  var inv = player.getInventory()
+  var Pose = Java.loadClass('net.minecraft.world.entity.Pose')
+  var previousPose=player.getPose()
+  var previousShift=player.isShiftKeyDown()
+  var ItemEntity=Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
+  var Box=Java.loadClass('net.minecraft.world.phys.AABB')
+  var box=new Box(pos)
+  var tools = ['new_horizoncore:composite_alloy_wrench','new_horizoncore:titanium_wrench','mekanism:configurator']
+  var types = ['item','fluid','energy','chemical']
+  report.portClicks = []
+  for (var i=0;i<types.length;i++) {
+    var prefix='new_horizoncore:lv_'+types[i]+'_port_'
+    for (var j=0;j<tools.length*2+1;j++) {
+      var mining=j===tools.length*2
+      var row={block:prefix+'out', target:prefix+'in', tool:mining?tools[0]:tools[Math.floor(j/2)],
+        action:mining?'mine':'use', crouch:j%2===1}
+      report.portClicks.push(row)
+      try {
+        inv.clearContent()
+        var state=blocks.get(RL.parse(row.block)).defaultBlockState()
+        if (state.isAir() || !level.setBlock(pos,state,3)) throw Error('missing output block')
+        player.setShiftKeyDown(row.crouch)
+        player.setPose(row.crouch ? Pose.CROUCHING : Pose.STANDING)
+        if (player.isCrouching()!==row.crouch) throw Error('wrong pose')
+        player.setItemInHand(Hand.MAIN_HAND, Item.of(row.tool))
+        if (player.getMainHandItem().isEmpty()) throw Error('tool not installed')
+        if (mining) {
+          if (!level.getEntitiesOfClass(ItemEntity,box).isEmpty()) throw Error('occupied drop area')
+          row.result=String(player.gameMode.destroyBlock(pos))
+          row.drops=[]
+          var drops=level.getEntitiesOfClass(ItemEntity,box).iterator()
+          while(drops.hasNext()) {
+            var drop=drops.next()
+            row.drops.push(String(drop.getItem().id))
+            drop.discard()
+          }
+        } else {
+          row.result=String(player.gameMode.useItemOn(player,level,player.getMainHandItem(),Hand.MAIN_HAND,hit))
+        }
+        row.after=String(blocks.getKey(level.getBlockState(pos).getBlock()))
+        row.rotated=String(state)!==String(level.getBlockState(pos)) && row.after===row.block
+        row.items=[]
+        for(var k=0;k<inv.getContainerSize();k++) {
+          var stack=inv.getItem(k)
+          if(!stack.isEmpty()) row.items.push(String(stack.id))
+        }
+      } catch(e) {row.error=String(e)}
+      finally {
+        player.setPose(previousPose)
+        player.setShiftKeyDown(previousShift)
+        inv.clearContent()
+        level.setBlock(pos,old,3)
+      }
+    }
+  }
+  console.info('[RG-PORTS] '+JSON.stringify(report.portClicks))
+}
+
 function rgLoot(server, report) {
   var Registries = Java.loadClass('net.minecraft.core.registries.Registries')
   var Loot = Java.loadClass('net.minecraft.world.level.storage.loot.LootTable')
@@ -154,6 +225,10 @@ ServerEvents.tick(function (event) {
   var server = event.server
   try { rgClick(server.overworld(),report) } catch (e) { report.errors.push('click '+e+' '+e.stack) }
   try { rgCraft(server,server.overworld(),report) } catch (e) { report.errors.push('craft '+e+' '+e.stack) }
+  ;['item','fluid','energy','chemical'].forEach(function(kind) {
+    report.targets.push('new_horizoncore:lv_'+kind+'_port_in')
+  })
+  try { rgPortClicks(server.overworld(),report) } catch(e) {report.portError=String(e)}
   try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
   rgSources(server,report)
   rgLtxi(server,report)

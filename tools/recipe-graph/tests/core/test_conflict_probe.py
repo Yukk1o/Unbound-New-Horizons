@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from recipe_graph.checks.conflict_probe import analyze, observation
+from recipe_graph.checks.conflict_probe import analyze, observation, first_sources, execution
 from recipe_graph.checks.conflicts import sample
 
 
@@ -48,6 +48,42 @@ class ConflictProbeTests(unittest.TestCase):
             self.assertEqual(replay.call_args.args[2], {"b"})
             analyze(graph, {"active": rows, "ignored": []}, {})
             self.assertEqual(replay.call_args.args[2], set())
+
+    def test_machine_output_access_requires_all_six_sides(self):
+        row = dict(self.row, process={"results": [[["dust", 1]], [["part", 2]]]})
+        run = dict(id="a", ticks=5, duration=5, status="IDLE", outputs=[["dust", 1]])
+        access = {"item": "part", "guiInput": False, "insert": [False] * 6}
+        case = dict(method="mbd2.lookup", execution=run, matches=["a", "b"], outputAccess=[access],
+                    reversed=dict(run, id="b", outputs=[["part", 2]]))
+        result = execution(row, case)
+        self.assertEqual(result["outputAccess"]["part"], {"guiInput": False, "insertingSides": 0})
+        self.assertEqual(result["reversed"]["id"], "b")
+        access["insert"][2] = True
+        self.assertEqual(execution(row, case)["outputAccess"]["part"]["insertingSides"], 1)
+        access["insert"].pop()
+        self.assertNotIn("outputAccess", execution(row, case))
+        case["reversed"]["ticks"] = 4
+        self.assertNotIn("reversed", execution(row, case))
+
+    def test_first_source_evidence_separates_absent_and_unchecked(self):
+        test = {"cold": {"outputs": [["dust", 1]]}}
+        rows = [dict(self.row, probe={"execution": test})]
+        trial = {"lost": ["part", "other"]}
+        self.assertEqual(first_sources(trial, rows, {})["part"]["notes"], [])
+        server = {"targets": ["part"], "loot": {"checked": 2, "hits": [{"table": "chest", "item": "part"}]},
+                  "result": {"tagHits": [{"table": "bonus", "item": "part"}],
+                             "rewards": [{"quest": "quest", "item": "part"}]},
+                  "portClicks": [{"action": "use", "target": "part", "after": "dust", "rotated": True,
+                                  "items": ["tool"]},
+                                 {"action": "mine", "target": "part", "block": "dust", "after": "air",
+                                  "drops": ["part"], "items": []},
+                                 {"action": "use", "target": "part", "error": "failed"}]}
+        found = first_sources(trial, rows, server)
+        self.assertEqual(set(found), {"part"})
+        self.assertEqual(found["part"]["rewards"], ["quest"])
+        self.assertEqual(found["part"]["loot"], ["chest", "bonus"])
+        self.assertIn("拆除后取得目标物品", found["part"]["notes"])
+        self.assertIn("交互测试不完整，请查看原始记录", found["part"]["notes"])
 
     def test_impact_does_not_mutate_graph_or_confuse_partial_matches(self):
         rows = {"a": ("ore", "dust"), "b": ("ore", "part"), "machine": ("part", "press"),

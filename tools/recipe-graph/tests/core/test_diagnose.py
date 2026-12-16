@@ -25,6 +25,15 @@ class DiagnoseTests(unittest.TestCase):
                             "cycleMembers": {"cycle": ["machine", "out"]}},
         }
 
+    def test_first_source_evidence_is_separate_from_main_route(self):
+        cold = {"causes": {"b": ["make"]}, "firstSources": {"b": {"notes": ["test"]}}}
+        self.data["questReport"]["audit"] = {"conflictImpact": {"coldStart": cold}}
+        item = Report(self.data).query("item", "b")
+        self.assertTrue(item["reachable"])
+        self.assertEqual(item["coldStartLoss"], ["make"])
+        self.assertEqual(item["firstSourceEvidence"]["notes"], ["test"])
+        self.assertIsNone(Report(self.data).item("out")["firstSourceEvidence"])
+
     def test_alternative_and_machine(self):
         item = Report(self.data).query("item", "out")
         self.assertEqual(item["cycles"], ["cycle"])

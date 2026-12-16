@@ -160,7 +160,7 @@ function rgMBDSearch(manager, s, obs, level) {
   if (s.ports) obs.ports=s.ports
   // Detached block entities, never installed in the world. The level supplies
   // the profiler and recipe manager. A new instance isolates each experiment.
-  function run(cached, seed) {
+  function run(cached, seed, reverse) {
     var block = registry.BLOCK.get(RL.parse(s.block))
     var Pos = Java.loadClass('net.minecraft.core.BlockPos')
     var be = block.newBlockEntity(new Pos(0,level.getMaxBuildHeight()+16,0),block.defaultBlockState())
@@ -184,6 +184,21 @@ function rgMBDSearch(manager, s, obs, level) {
     }
     if (String(machine.getRecipeType())!==s.domain.substring(5)) throw Error('machine type mismatch')
     var out=ports.OUT_item && ports.OUT_item.storage
+    if (seed && out && seed.indexOf('fluid:')!==0) {
+      try {
+        var def=ports.OUT_item.getDefinition()
+        var IO=Java.loadClass('com.lowdragmc.mbd2.api.capability.recipe.IO')
+        var io=def.getCapabilityIO()
+        var sides=[io.getFrontIO(),io.getBackIO(),io.getLeftIO(),io.getRightIO(),io.getTopIO(),io.getBottomIO()]
+        var access={item:seed,gui:String(def.getGuiIO()),guiInput:def.getGuiIO().support(IO.IN),insert:[]}
+        for(var side=0;side<sides.length;side++) {
+          var handler=ports.OUT_item.getCapContent(sides[side])
+          access.insert.push(!!handler && handler.insertItem(0,Item.of(seed),true).isEmpty())
+        }
+        if(!obs.outputAccess) obs.outputAccess=[]
+        obs.outputAccess.push(access)
+      } catch(accessError) {obs.accessError=String(accessError)}
+    }
     if (seed && out) {
       for (var o=0;o<out.getSlots();o++) out.setStackInSlot(o,Item.of(seed))
     }
@@ -196,7 +211,8 @@ function rgMBDSearch(manager, s, obs, level) {
       if (!ports.IN_forge_energy) throw Error('missing power port')
       var power=ports.IN_forge_energy.storage
       power.receiveEnergy(100000000,false)
-      for(var h=0;h<stacks.length;h++) {
+      for(var index=0;index<stacks.length;index++) {
+        var h=reverse?stacks.length-1-index:index
         if (s.materials[h].indexOf('fluid:')===0) ports.IN_fluid.storages[0].setFluid(stacks[h].copy())
         else ports.IN_item.storage.setStackInSlot(slot++,stacks[h].copy())
       }
@@ -242,6 +258,7 @@ function rgMBDSearch(manager, s, obs, level) {
   }
   try {
     obs.execution=run(null)
+    if(stacks.length>1) obs.reversed=run(null,null,true)
     obs.trials=[]
     for(var c=0;c<obs.matches.length;c++) {
       var id=obs.matches[c]

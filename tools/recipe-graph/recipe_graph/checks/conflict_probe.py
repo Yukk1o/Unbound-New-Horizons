@@ -40,6 +40,18 @@ def execution(row, case):
         result["error"] = "空输出仓的实际产物或数量与配方不符"
         return result
     result["cold"] = cold
+    reverse = case.get("reversed")
+    if (completed(reverse) and (reverse["id"] not in row["recipes"] or verified(reverse, reverse["id"]))):
+        result["reversed"] = reverse
+    if case.get("accessError"):
+        result["accessError"] = case["accessError"]
+    for access in case.get("outputAccess", []):
+        sides = access.get("insert")
+        if (access.get("item") in {x for x, _ in row["outputs"]}
+                and type(access.get("guiInput")) is bool and isinstance(sides, list)
+                and len(sides) == 6 and all(type(v) is bool for v in sides)):
+            result.setdefault("outputAccess", {})[access["item"]] = {
+                "guiInput": access["guiInput"], "insertingSides": sum(sides)}
     for trial in case.get("trials", []):
         target = trial.get("id") if mmcr else trial.get("requested")
         if target == rid or not verified(trial, target):
@@ -91,6 +103,76 @@ def observation(row, checks, *, automated=False):
             "selected": selected, "other": row["recipes"][1 - pos], "output": case["output"]}
 
 
+def source_notes(item, evidence):
+    """Shared human-readable text for the Markdown and offline graph."""
+    notes = []
+    for sample in evidence["machines"].values():
+        reverse = sample["reversed"]
+        if reverse:
+            notes.append("反序投料与空仓结果一致" if reverse == sample["cold"] else
+                         "反序投料结果不同 · " + "、".join(x for x, _ in reverse))
+        if access := sample["access"]:
+            gui = "允许" if access["guiInput"] else "禁止"
+            notes.append(f"输出槽界面配置{gui}放入，六面中 {access['insertingSides']} 面接受插入")
+    if "tables" in evidence:
+        notes.append(f"直接任务奖励 {len(evidence['rewards'])} 条，{evidence['tables']} 张战利品表中物品或标签命中 "
+                     f"{len(evidence['loot'])} 条")
+        if evidence["failedTables"] or evidence["unknownTags"]:
+            notes.append(f"未读取 {evidence['failedTables']} 张表，未解析标签 {evidence['unknownTags']} 条")
+    actions = evidence.get("actions", [])
+    valid = [a for a in actions if not a.get("error") and a.get("after")]
+    if len(valid) != len(actions) or evidence.get("error"):
+        notes.append("交互测试不完整，请查看原始记录")
+    clicks = [a for a in valid if a["action"] == "use"]
+    if clicks:
+        changed = sum(a["after"] == item or item in a["items"] for a in clicks)
+        notes.append(f"右键 {len(clicks)} 次，旋转 {sum(a['rotated'] for a in clicks)} 次，"
+                     f"目标方块或背包物品命中 {changed} 次")
+    for action in valid:
+        if action["action"] == "mine":
+            drops = action["drops"]
+            if item in action["items"] or item in drops:
+                notes.append("拆除后取得目标物品")
+            elif drops == [action["block"]]:
+                notes.append("拆除只掉落原方块")
+            else:
+                notes.append("拆除结果待核对")
+    return list(dict.fromkeys(notes))
+
+
+def first_sources(trial, rows, server):
+    """Summarize witnesses without promoting a simulated inventory write to a player route."""
+    sources = {}
+    loot = server.get("loot", {})
+    checks = server.get("result", {})
+    for item in trial.get("lost", []):
+        machines = {}
+        for row in rows:
+            test = row["probe"].get("execution", {})
+            if not test.get("cold") or item not in [x for x, _ in row.get("outputs", ())]:
+                continue
+            machines[row["id"]] = {
+                "block": test.get("block"), "cold": test["cold"]["outputs"],
+                "reversed": test.get("reversed", {}).get("outputs"),
+                "access": test.get("outputAccess", {}).get(item)}
+        if not machines:
+            continue
+        evidence = {"machines": machines}
+        if item in server.get("targets", ()) and loot.get("checked") and "tagHits" in checks:
+            evidence.update(tables=loot["checked"], failedTables=len(loot.get("failed", [])),
+                            unknownTags=len(checks.get("unknownTags", [])),
+                            loot=[x["table"] for x in loot.get("hits", []) + checks["tagHits"] if x["item"] == item],
+                            rewards=[x["quest"] for x in checks["rewards"] if x["item"] == item])
+        actions = [x for x in server.get("portClicks", []) if x["target"] == item]
+        if actions:
+            evidence["actions"] = actions
+        if server.get("portError"):
+            evidence["error"] = server["portError"]
+        evidence["notes"] = source_notes(item, evidence)
+        sources[item] = evidence
+    return sources
+
+
 def analyze(graph, audit, quests):
     rows = [row for group in ("active", "ignored") for row in audit[group] if row["kind"] == "conflict"]
     if not rows:
@@ -129,7 +211,8 @@ def analyze(graph, audit, quests):
             competitors.update(row["recipes"])
     if competitors:
         trial = replay(graph, quests, competitors - cold_ids)
-        trial["scope"] = "仅保留空仓样本选中的机器配方，未模拟其他投料、样板或切换操作。"
+        trial["scope"] = "只保留常规投料下的空仓选方。反序投料、样板和切换操作不计入本次试算。"
+        trial["firstSources"] = first_sources(trial, rows, server)
         summary["coldStart"] = trial
     cache = {}
     for channel in summary["channels"].values():

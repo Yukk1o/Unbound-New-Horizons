@@ -244,7 +244,10 @@ def audit_report(audit):
                 lines.append(cold["error"])
             if "lost" in cold:
                 lines.append(f"失去来源 {len(cold['lost'])} 项，涉及 {len(cold['quests'])} 个任务条件。")
-                lines.extend(f"- `{x}`" for x in cold["lost"])
+                for x in cold["lost"]:
+                    lines.append(f"- `{x}`")
+                    evidence = cold.get("firstSources", {}).get(x, {})
+                    lines.extend("  - " + note for note in evidence.get("notes", []))
     for kind, title in [("conflict", "配方冲突"), ("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
                         ("bypass", "可能提前制作"), ("scenario", "专项场景")]:
         group = [r for r in rows if r["kind"] == kind]
@@ -262,7 +265,7 @@ def audit_report(audit):
                             lines.append(f"- {mode} · `{run['id']}` · {run['outputs']}")
                             if test.get("ports"):
                                 lines.append("- 使用临时接口，未验证完整结构")
-                        for key, note in (("cache", "模拟缓存"), ("seeded", "预放目标产物"), ("repeat", "清空后继续加工")):
+                        for key, note in (("cache", "模拟缓存"), ("seeded", "直接写入内部输出仓的对照实验"), ("repeat", "清空后继续加工")):
                             if test[key]:
                                 lines.append(f"- {note} · " + "、".join(test[key]))
                         if test.get("error"):

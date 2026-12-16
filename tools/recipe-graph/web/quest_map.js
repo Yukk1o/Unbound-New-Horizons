@@ -132,7 +132,10 @@ function showAudit(filter,kind,query=''){
    const box=el('details',head)
    el('summary',box,'机器空仓试算 · 失去来源 '+cold.lost.length+' 项')
    el('p',box,cold.scope+' 仅用于排查首件来源，不计入 CI 阻断。')
-   for(const x of cold.lost)btn(box,label(x),()=>{qMap.close();go(x)},'entry')
+   for(const x of cold.lost){
+    const entry=btn(box,label(x)+' ↗',()=>{qMap.close();go(x)},'entry')
+    for(const note of cold.firstSources?.[x]?.notes||[])el('code',entry,note)
+   }
   }
   if(trial.error)el('p',head,trial.error,'qWarn')
   if(trial.lost){
@@ -215,7 +218,7 @@ function showAudit(filter,kind,query=''){
        el('p',body,(test.mode==='plan'?'MMCR 单次收支模拟':'MBD2 空仓加工 '+run.ticks+' tick')+' · '+product)
        if(test.ports)el('p',body,'临时连接输入、输出和能源接口，未搭建完整结构')
        if(!r.recipes.includes(run.id))el('p',body,'空仓选中了这两条以外的配方','qWarn')
-       if(test.seeded.length)el('p',body,'预放目标产物后可切换，仍需核实首件来源。','qWarn')
+       if(test.seeded.length)el('p',body,'探针直接写入内部输出仓后可切换，玩家能否放入需另查。','qWarn')
        else el('p',body,'尚未验证可切换到其他产物。')
       }
       if(test?.error)el('p',body,'加工待核实 · '+test.error,'qWarn')
@@ -272,7 +275,9 @@ function showAudit(filter,kind,query=''){
     if(r.process){
      const test=r.probe?.execution
      if(test?.cold?.id===rid)el('code',b,'空仓选中')
-     if(test?.seeded.includes(rid))el('code',b,'预放后产出'+(test.repeat.includes(rid)?' · 清空后继续产出':''))
+     const access=test?.outputAccess?.[out]
+     if(access)el('code',b,'界面配置'+(access.guiInput?'允许':'禁止')+'放入 · '+access.insertingSides+'/6 面接受插入')
+     if(test?.seeded.includes(rid))el('code',b,'内部预放后产出'+(test.repeat.includes(rid)?' · 清空后继续产出':''))
      if(test?.cache.includes(rid))el('code',b,'模拟缓存命中，不代表玩家可锁定')
      const notes=Object.entries(r.process.conditions[i]).filter(([k,v])=>v!==false).map(([k,v])=>(processKeys[k]||k)+' '+(v===true?'是':typeof v==='object'?JSON.stringify(v):v))
      if(notes.length)el('code',b,notes.join(' · '))
