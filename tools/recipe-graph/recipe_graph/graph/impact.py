@@ -2,7 +2,7 @@
 from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
-def impact(report, changes):
+def impact(report, changes, *, focus=None):
     solver = report.info.get("solver")
     if not solver:
         raise ValueError("报告缺少求解快照，请用新版 ci.py 重新生成")
@@ -101,6 +101,10 @@ def impact(report, changes):
                 quests.append({"quest": key, "title": quest.get("title"), "item": task["item"],
                                "before": old, "after": new})
     targets = {x: {"before": x in before, "after": x in after} for x in report.health.get("targets", {})}
+    if focus is not None:
+        targets[focus] = {"before": focus in before, "after": focus in after,
+                          "phase": after[focus][0] if focus in after else None,
+                          "via": after[focus][1] if focus in after else None}
     return {"simulation": True, "applied": applied, "targets": targets,
             "before": len(before), "after": len(after), "gained": report.page(sorted(gained)),
             "lost": report.page(sorted(lost)), "questItemChanges": report.page(quests),

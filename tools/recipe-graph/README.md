@@ -15,7 +15,7 @@ python tools/recipe-graph/ci.py static
 
 ## AI 排查
 
-在工具目录用 `python ci.py run diagnose summary` 读取已有 HTML 报告。用 `python ci.py run diagnose trace unbound:advanced_assembler --limit 8` 追踪缺失前置。所有查询输出 JSON，支持用 `--out` 指定本地报告或下载的 CI 产物。用 `python ci.py run diagnose impact --changes profiles/ubnh/impact-example.json` 试算改动对产线和任务的影响。可选的本地 MCP 服务提供同样的查询和模拟能力。详见 [AI 排查指南](docs/ai.md)。
+在工具目录用 `python ci.py run diagnose summary` 读取已有 HTML 报告。用 `python ci.py run diagnose trace unbound:advanced_assembler --limit 8` 追踪缺失前置。所有查询输出 JSON，支持用 `--out` 指定本地报告或下载的 CI 产物。用 `python ci.py run diagnose impact --changes profiles/ubnh/impact-example.json` 试算改动对产线和任务的影响。用 `python ci.py run diagnose suggest unbound:advanced_assembler` 搜索允许范围内改动最少的解锁方案。可选的本地 MCP 服务提供相同的查询、模拟和建议能力。详见 [AI 排查指南](docs/ai.md)。
 
 ## 按需运行
 

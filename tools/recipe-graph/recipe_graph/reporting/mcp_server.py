@@ -23,7 +23,8 @@ def create_server(path):
 
     def response(report, result):
         return {"schema": SCHEMA, "pack": data.get("pack"), "snapshot": report.info.get("snapshot"),
-                "canSimulate": bool(report.info.get("solver")), "result": result,
+                "canSimulate": bool(report.info.get("solver")),
+                "repairRules": report.health.get("repairRules", []), "result": result,
                 "warnings": [] if report.info else ["旧版图谱缺少来源、阶段和完整循环成员"]}
 
     @server.tool(annotations=readonly)
@@ -52,6 +53,21 @@ def create_server(path):
         """
         report = page(limit, offset)
         return response(report, impact(report, changes))
+
+    @server.tool(annotations=readonly)
+    def suggest_repairs(target: str, rules: list[dict] | None = None, max_changes: int = 4,
+                        limit: int = 6, offset: int = 0) -> dict[str, Any]:
+        """Search for small sets of extra routes to unlock one resource ID. Simulation only.
+        Defaults to the report's repairRules. Optional rules are objects with exact recipe type,
+        output glob, from and to raw IDs, and machine=true for a machine slot.
+        Check search.truncated and replay plans.rows[i].changes via simulate_impact for details.
+        """
+        from recipe_graph.graph.suggest import suggest
+        report = page(limit, offset)
+        try:
+            return response(report, suggest(report, target, rules, max_changes))
+        except KeyError as exc:
+            raise ValueError(f"找不到目标 {exc}，可用 search 确认资源 ID") from exc
 
     return server
 

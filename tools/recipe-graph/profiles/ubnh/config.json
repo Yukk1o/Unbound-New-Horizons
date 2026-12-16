@@ -47,6 +47,10 @@
     "modernfoundry:molten_ender",
     "unbound:rocket_fuel"
   ],
+  "repairRules": [
+    {"output": "new_horizoncore:basic_*", "type": "unbound:advanced_assembling", "from": "unbound:advanced_assembler", "to": "unbound:basic_assembler", "machine": true},
+    {"output": "mekanism:basic_*_factory", "type": "minecraft:crafting_shaped", "from": "#item:c:circuits/mv", "to": "#item:c:circuits/lv"}
+  ],
   "cycleTrial": {
     "targets": ["kubejs:chip_die", "kubejs:advanced_sensor", "ltxi:t2_circuit", "unbound:advanced_assembler", "unbound:lunar_rocket", "ltxi:t3_circuit"],
     "alternatives": [

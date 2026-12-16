@@ -144,6 +144,7 @@ class Report:
             diff = self.data.get("runtime") or {}
             return {"recipes": len(self.recipes), "reachable": len(self.routes),
                     "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
+                    "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
                     "runtime": diff.get("message"), "dependencyCycles": self.page([
                         {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
@@ -181,10 +182,12 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "impact", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
+    parser.add_argument("action", choices=("summary", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
     parser.add_argument("--changes", help="impact 专用的 JSON 文件，- 表示从 stdin 读取")
+    parser.add_argument("--rules", type=Path, help="suggest 专用的替换规则数组，默认读取报告")
+    parser.add_argument("--max-changes", type=int, help="suggest 最多调整几处，默认 4")
     parser.add_argument("--limit", type=int, default=6)
     parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
@@ -201,7 +204,15 @@ def main():
                       warnings=[] if report.info else ["旧报告缺少来源、可达阶段和完整循环成员，空结果不能排除遗漏"])
         if not report.quests:
             result["warnings"].append("缺少任务与循环报告")
-        if args.action == "impact":
+        if args.action != "suggest" and (args.rules is not None or args.max_changes is not None):
+            raise ValueError("--rules 和 --max-changes 仅用于 suggest")
+        if args.action == "suggest":
+            from recipe_graph.graph.suggest import suggest
+            if args.changes is not None:
+                raise ValueError("suggest 使用 --rules，已有方案请用 impact")
+            rules = json.loads(args.rules.read_bytes()) if args.rules else None
+            result["result"] = suggest(report, args.key, rules, 4 if args.max_changes is None else args.max_changes)
+        elif args.action == "impact":
             from recipe_graph.graph.impact import impact
             if not args.changes:
                 raise ValueError("impact 需要 --changes 文件路径或 -")

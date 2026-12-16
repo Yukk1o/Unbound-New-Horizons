@@ -25,7 +25,9 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
             async with stdio_client(params) as pipes, ClientSession(*pipes) as client:
                 await client.initialize()
                 tools = await client.list_tools()
-                self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact"})
+                self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact", "suggest_repairs"})
+                result = await client.call_tool("suggest_repairs", {"target": "target"})
+                self.assertEqual(result.structuredContent["result"]["status"], "already_reachable")
                 result = await client.call_tool("simulate_impact", {"changes": [{"op": "disable", "recipe": "demo"}]})
                 self.assertFalse(result.isError, result.content)
                 self.assertEqual(result.structuredContent["result"]["lost"]["rows"], ["target"])

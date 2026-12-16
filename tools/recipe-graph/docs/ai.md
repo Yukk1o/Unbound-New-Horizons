@@ -54,6 +54,31 @@ python ci.py run diagnose impact --out out --changes profiles/ubnh/impact-exampl
 - 先复算原始可达集合及阶段，出现偏差则停止。每次调用都从同一报告开始，保留既有来源。删除唯一配方不会自动把产物视为天然资源。增加配方也不会删除已有的宽松来源。
 - 查看 `gained`、`lost`、`targets`、`phaseChanges` 和 `questItemChanges`。阶段 0 到 3 依次为严格、探索或假设、认可掉落、待核对掉落。任务按单项物品条件计数，标签有其他可达成员就仍然满足。不会推断任务完成、数量、产率、机器容量、供电、自动镜像或游戏内实际可执行性。模拟不会改写报告、游戏脚本和 CI 判定。
 
+## 自动搜索解锁方案
+
+```sh
+python ci.py run diagnose suggest unbound:advanced_assembler --out out/live
+python ci.py run diagnose suggest kubejs:advanced_sensor --max-changes 2 --out out
+```
+
+`suggest` 接受一个资源 ID。先用 `summary` 查看报告内的 `repairRules`。这些规则来自项目的图谱配置，限定允许尝试的替换。也可用 `--rules rules.json` 传入自定义 JSON 数组，覆盖本次查询的规则。以下示例允许基础工厂尝试使用 LV 电路。
+
+```json
+[
+  {
+    "type": "minecraft:crafting_shaped",
+    "output": "mekanism:basic_*_factory",
+    "from": "#item:c:circuits/mv",
+    "to": "#item:c:circuits/lv"
+  }
+]
+```
+
+- `type` 为精确配方类型，`output` 为区分大小写的物品 ID 通配模式，`from` 和 `to` 使用原始槽位 ID 或完整标签。设备替换还要设置 `"machine": true`。工具只针对单产物、可唯一识别的缺失槽位提出附加路线。跳过停用配方、模拟生成的来源、工具槽及没有可达成员的替换项。每条建议只替换一个槽位，其他输入和原配方均保留。
+- 从目标逆向追踪缺失的生产条件，包括维度限定的掉落。按改动数从少到多搜索。默认最多 4 项，`--max-changes` 接受 1 到 8。找到首批可解锁组合后，用完整图谱复算，并按变化的任务物品条件数、新增资源数、可达阶段变化数升序排列。目标原本可达时返回 `already_reachable` 和可达阶段。
+- `search.tested` 是筛选过的组合数，`search.replayed` 是完整复算数。最多检查 4096 种组合，最多复算 12 个入选方案。当 `truncated` 为真时，排序仅覆盖已验证部分。`no_plan_in_search` 只表示当前规则和预算内未找到方案。
+- 把 `plans.rows[i].changes` 数组直接传给 `impact` 查看详细影响。用 `evidence` 找回来源脚本，核对目标的 `targets[目标ID].phase`。阶段 1 到 3 仍依赖探索、宽松假设或掉落。即使阶段 0 也需要核实机器兼容性。不要用模拟结果直接豁免循环。
+
 ## 本地 MCP 服务
 
 服务使用 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)，通过标准输入输出与本地客户端通信。仅在启动服务的环境安装可选依赖。普通 CI 和 JSON CLI 无需安装。以下为在工具目录内执行的 PowerShell 示例。
@@ -68,6 +93,7 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 
 - `diagnose` 接受 `action`、可选的 `key` 以及分页参数。先调用 `{"action":"summary"}` 核对快照和 `canSimulate`。然后用 `{"action":"item","key":"unbound:advanced_assembler"}` 查看前置。
 - `simulate_impact` 接受 `changes` 数组和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
+- `suggest_repairs` 接受 `target`、可选的 `rules`、`max_changes` 和分页参数。先用 `{"target":"unbound:advanced_assembler"}` 搜索，再将候选的 `changes` 数组传入 `simulate_impact` 逐项复核。
 
 ## 交付结论
 
