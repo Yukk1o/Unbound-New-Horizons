@@ -114,7 +114,8 @@ class Report:
                 "quests": self.page(quests), "drops": self.page(sorted(self.data.get("drops", {}).get(x, []))),
                 "audit": self.page([{"id": row["id"], "kind": row["kind"], "status": category}
                                     for category in ("active", "review", "ignored")
-                                    for row in self.quests.get("audit", {}).get(category, []) if row.get("item") == x])}
+                                    for row in self.quests.get("audit", {}).get(category, []) if row.get("item") == x
+                                    or (row["kind"] == "conflict" and any(v[0] == x for v in row["outputs"]))])}
 
     def trace(self, target):
         if target not in self.items:

@@ -146,7 +146,7 @@ jobs:
             tools/recipe-graph/out/runtime_diff.json
             tools/recipe-graph/out/runtime_trend.json
             tools/recipe-graph/out/live/index.html
-            tools/recipe-graph/out/live/audit_report.json
+            tools/recipe-graph/out/live/audit_report.*
             tools/recipe-graph/out/live/cycle_report.*
             tools/recipe-graph/out/live/cycle_trend.json
             tools/recipe-graph/out/live/normalization_coverage.json

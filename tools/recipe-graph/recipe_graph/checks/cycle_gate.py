@@ -293,7 +293,7 @@ def annotate(report, graph, records, aliases, data):
             row["runtimeDifferences"] = hits
 
 
-def write_reports(folder, graph, quests, rules, records=()):
+def runtime_aliases(folder):
     diff = folder / "runtime_diff.json"
     aliases, data = {}, {}
     if diff.is_file():
@@ -301,7 +301,13 @@ def write_reports(folder, graph, quests, rules, records=()):
         if data.get("graphSource", {}).get("source") == "runtime":
             aliases = {p["runtime"]: p["static"] for kind in ("matchedAuto", "renumbered")
                        for p in data.get(kind, [])}
+    return aliases, data
+
+
+def write_reports(folder, graph, quests, rules, records=()):
+    aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
+    report["conflicts"] = quests.get("audit", {}).get("conflicts", {})
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
@@ -354,6 +360,11 @@ def enforce(folders, summary, previous=None, run=None):
         if previous and len(folders) > 1:
             baseline = previous / ("live" if folder.name == "live" else "static")
         message = trend_summary(folder, report, baseline, run) + markdown(report, folder.name, 4)
+        if conflicts := report.get("conflicts"):
+            message += (f"\n配方冲突 · {folder.name} · 已解析 {conflicts['parsed']}/{conflicts['total']} · "
+                        f"完全相同 {conflicts['exact']} 对 · 部分重叠 {conflicts['partial']} 对 · "
+                        f"阻断 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
+            failed |= bool(conflicts["blocking"])
         print(message)
         if summary:
             with summary.open("a", encoding="utf8") as f:

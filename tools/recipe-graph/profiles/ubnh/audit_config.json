@@ -1,4 +1,5 @@
 {
+  "conflicts": {"failOn": "none"},
   "progression": {
     "includeOtherTypes": true,
     "sources": [

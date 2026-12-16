@@ -6,10 +6,11 @@ from pathlib import Path
 
 from recipe_graph.graph.mobdrops import build_routes, index_graph, pat_match
 from recipe_graph.collection.quests import load_book
-from recipe_graph.checks.cycle_gate import write_reports
+from recipe_graph.checks.cycle_gate import write_reports, runtime_aliases
 from recipe_graph.sources.spawns import load_spawns
 from recipe_graph.checks.progression import scan_progression, classify, needs_table, assess_paths, world_rules
 from recipe_graph.checks.yield_check import yield_scan
+from recipe_graph.checks.conflicts import scan as conflict_scan, identity as conflict_identity
 from recipe_graph.graph.simulate import prepare, trace
 
 
@@ -140,7 +141,7 @@ def report(result):
     return "\n".join(lines) + "\n"
 
 
-def run_audit(result, graph, records, tags, config, whitelist):
+def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     pending = []
     cfg = dict(config["progression"])
     if not graph.get("machines"):
@@ -176,19 +177,32 @@ def run_audit(result, graph, records, tags, config, whitelist):
         pending.extend(r for r in loose if key(r) not in found)
     assess_paths(pending, result["book"]["quests"])
     retired = graph.get("machines", {}).get("disabledRecipes", {})
-    ratios, coverage = yield_scan([r for r in records if r["id"] not in retired], tags, config["yield"])
+    effective = [r for r in records if r["id"] not in retired]
+    ratios, coverage = yield_scan(effective, tags, config["yield"])
+    conflicts, conflict_stats = conflict_scan(effective, tags["item"], aliases)
     stats["ungated"] = sum(bool(r["ungatedTypes"]) for r in pending)
     stats["candidateQuests"] = len({r["quest"] for r in pending})
     pending.extend(ratios)
+    pending.extend(conflicts)
     for scenario in result["scenarios"]:
         rule = scenario["rule"]
         for hit in scenario["hits"]:
             pending.append({"kind": "scenario", "quest": rule["quest"], "scenario": rule["name"],
                             "item": hit["item"], "recipes": [s["recipe"] for s in hit["path"].values() if s["recipe"]]})
-    active, ignored = classify(pending, whitelist)
+    def identity(row, base):
+        return conflict_identity(row, base, aliases or {})
+
+    active, ignored = classify(pending, whitelist, identity_key=identity)
+    policy = config.get("conflicts", {}).get("failOn", "none")
+    if policy not in ("none", "exact", "all"):
+        raise ValueError("conflicts.failOn 仅支持 none、exact 或 all")
+    hits = [r for r in active if r["kind"] == "conflict"]
+    conflict_stats.update(exact=sum(r["overlap"] == "exact" for r in hits),
+                          partial=sum(r["overlap"] == "partial" for r in hits), failOn=policy,
+                          blocking=[r["id"] for r in hits if policy in ("all", r["overlap"])])
     review = [r for r in active if r.get("reviewReasons")]
     active = [r for r in active if not r.get("reviewReasons")]
-    result["audit"] = {"stats": stats, "dimensions": result["dimensions"], "review": review, "coverage": coverage, "active": active, "ignored": ignored,
+    result["audit"] = {"stats": stats, "conflicts": conflict_stats, "dimensions": result["dimensions"], "review": review, "coverage": coverage, "active": active, "ignored": ignored,
                        "whitelist": whitelist, "threshold": config["yield"].get("minMultiplier", 2)}
     for s in result["scenarios"]:
         for hit in s["hits"]:
@@ -207,13 +221,21 @@ def audit_report(audit):
              f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
              "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
              "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
-    for kind, title in [("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
+    for kind, title in [("conflict", "配方冲突"), ("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
                         ("bypass", "可能提前制作"), ("scenario", "专项场景")]:
         group = [r for r in rows if r["kind"] == kind]
         lines += [f"## {title}（{len(group)}）", ""]
         for r in group:
             lines.append(f"### `{r['item']}` · `{r['id']}`")
-            if kind in ("cycle", "ratio"):
+            if kind == "conflict":
+                label = "完全相同" if r["overlap"] == "exact" else "部分重叠"
+                lines.append(f"- {r['domain']} · {label} · 示例输入（空格为 —）")
+                width = r["width"] or len(r["inputs"])
+                for i in range(0, len(r["inputs"]), width):
+                    lines.append("  - " + " | ".join(x or "—" for x in r["inputs"][i:i + width]))
+                for rid, n, (out, count) in zip(r["recipes"], r["counts"], r["outputs"]):
+                    lines.append(f"- `{rid}` · 每槽 ×{n} → `{out}` ×{count}")
+            elif kind in ("cycle", "ratio"):
                 inputs = " → ".join(r["inputs"]) if kind == "cycle" else " + ".join(
                     f"{x['count']} × {' / '.join(x['alts'])}" for x in r["inputs"])
                 lines.append(f"- {inputs} · {r['factor']:.5g} 倍" + ("（含概率或标签产出）" if r["uncertain"] else ""))
@@ -271,7 +293,7 @@ def main():
     if isinstance(records, dict):
         records = [{"id": k, **v} for k, v in records.items()]
     rules = load(args.whitelist)
-    run_audit(result, graph, records, tags, load(args.audit_config), rules)
+    run_audit(result, graph, records, tags, load(args.audit_config), rules, runtime_aliases(out)[0])
     probe = graph.get("health", {}).get("interactions", {}).get("server")
     from recipe_graph.adapters import PROBE
     if probe and PROBE:
