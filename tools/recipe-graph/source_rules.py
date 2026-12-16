@@ -154,7 +154,7 @@ def classify(rows, records, allowed):
         if not record:
             continue
         raw = record["json"]
-        if kind in MATERIAL_CRAFT:
+        if kind in MATERIAL_CRAFT and not row.get("testedGrid"):
             row["blockedReason"] = "匠魂材料类型与部件匹配待核对"
             continue
         if any(not slot.get("machine") for slot in row["inputs"]):

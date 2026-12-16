@@ -1,0 +1,31 @@
+{
+  "name": "UBNH",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.267",
+  "release": {
+    "url": "https://github.com/knifeHD/Unbound-New-Horizons/releases/download/TEST-0.2.2/Unbound_NewHorizons_TEST-0.2.2.zip",
+    "sha256": "d4211c2dbf467b5d4a085e69c248909197a5e5af6641617fa22ac1d5b5c40505"
+  },
+  "clientOnly": [
+    "sodium",
+    "mousetweaks",
+    "sound_physics_remastered",
+    "inventoryprofilesnext",
+    "libipn",
+    "xaerominimap",
+    "jecharacters",
+    "immediatelyfast",
+    "entityculling",
+    "betteradvancedtooltips"
+  ],
+  "serverConfigs": [
+    "config/immersiveengineering-server.toml",
+    "config/Mekanism/world.toml"
+  ],
+  "interactionProbe": "ubnh",
+  "graph": "config.json",
+  "scenario": "iron_scenario.json",
+  "questRules": "quest_rules.json",
+  "audit": "audit_config.json",
+  "whitelist": "whitelist.json"
+}

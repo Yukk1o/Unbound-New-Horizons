@@ -92,6 +92,57 @@ function rgLoot(server, report) {
   }
 }
 
+function rgSources(server, report) {
+  var level = server.overworld()
+  var List = Java.loadClass('java.util.ArrayList')
+  var src = report.special = {drops:{}, grids:[], errors:[]}
+  try {
+    var mode = Java.loadClass('appeng.api.config.CondenserOutput')
+    src.singularity = Number(mode.SINGULARITY.requiredPower)
+  } catch(e) { src.errors.push('ae2 '+e) }
+  try {
+    var Drop = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingDropsEvent')
+    var Handler = Java.loadClass('com.maxwell.cyber_ware_port.common.entity.EntitiesItemDropEvents')
+    var mobs = ['cyber_zombie','cyber_skeleton','cyber_creeper','cyber_wither_skeleton']
+    for (var m=0;m<mobs.length;m++) {
+      var name = 'cyber_ware_port:'+mobs[m]
+      var mob = level.createEntity(name)
+      var drops = new List()
+      var event = new Drop(mob,level.damageSources().generic(),drops,true)
+      var seen = src.drops[name] = []
+      mob.getRandom().setSeed(12345)
+      for (var n=0;n<4096;n++) {
+        Handler.onLivingDrops(event)
+        if (!drops.isEmpty()) {
+          var id = String(drops.get(0).getItem().id)
+          if (seen.indexOf(id)<0) seen.push(id)
+          drops.clear()
+        }
+      }
+      seen.sort()
+    }
+  } catch(e) { src.errors.push('cyber '+e) }
+  try {
+    var Input = Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
+    var Type = Java.loadClass('net.minecraft.world.item.crafting.RecipeType')
+    var patterns = ['s sc cl l','lsllcllcl','l lglgc c','lflc cl l','scslcl']
+    var map = {' ':'air',s:'string',c:'iron_ingot',l:'leather',g:'glass_pane',f:'flint'}
+    for(var i=0;i<patterns.length;i++){
+      if (i===4) {map.s='stick';map.c='oak_planks'}
+      var items = new List(), grid = []
+      for(var j=0;j<patterns[i].length;j++){
+        var item = 'minecraft:'+map[patterns[i].charAt(j)]
+        grid.push(item)
+        items.add(Item.of(item))
+      }
+      var input = Input.of(3,grid.length/3,items)
+      var match = server.getRecipeManager().getRecipeFor(Type.CRAFTING, input, level)
+      src.grids.push({grid:grid, recipe:match.isPresent()?String(match.get().id()):null,
+        result:match.isPresent()?String(match.get().value().assemble(input,server.registryAccess()).id):null})
+    }
+  } catch(e) { src.errors.push('materials '+e) }
+}
+
 ServerEvents.tick(function (event) {
   if (++rgProbeTicks !== 20) return
   var report = {clicks:[], crafts:[], errors:[], washing:__WASHING__,
@@ -104,6 +155,8 @@ ServerEvents.tick(function (event) {
   try { rgClick(server.overworld(),report) } catch (e) { report.errors.push('click '+e+' '+e.stack) }
   try { rgCraft(server,server.overworld(),report) } catch (e) { report.errors.push('craft '+e+' '+e.stack) }
   try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
+  rgSources(server,report)
+  report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-PROBE] clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))
   JsonIO.write('kubejs/exported/interaction_probe.json', report)
 })

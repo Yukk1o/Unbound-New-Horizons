@@ -6,6 +6,8 @@ import re
 import sys
 import zipfile
 
+from ci_profile import library, load
+
 
 def inspect(base, lines, args):
     art = False
@@ -32,7 +34,7 @@ def inspect(base, lines, args):
 
 
 def main(root):
-    args = (root / 'libraries/net/neoforged/neoforge/21.1.267/unix_args.txt').read_text('utf8')
+    args = (root / library(load()) / 'unix_args.txt').read_text('utf8')
     lines = (root / 'installer.log').read_text('utf8', errors='replace').splitlines()
     report = inspect(root, lines, args)
     (root / 'installer_check.json').write_text(json.dumps(report, indent=2), 'utf8')

@@ -87,6 +87,8 @@ try{const prev=localStorage.getItem('ubnh-name-language');if(['zh_cn','en_us','i
 const pretty=x=>x.split(':').pop().replaceAll('_',' ')
 function label(x){
  if(locale.value==='id')return x
+ if(x.startsWith('@blueprint/'))return label(x.slice(11))+'蓝图'
+ if(x==='recipe_graph:condenser')return '物质聚合 · 奇点模式'
  if(x.startsWith('@surface/')){
   const [,dim,...parts]=x.split('/')
   return label(parts.join('/'))+'表面 · '+label('@dim/'+dim)
@@ -194,7 +196,7 @@ if(data.health){
     el('p',sectionDiff,src?'当前图使用服务端配方 '+src.recipeCount+' 条，跳过编码失败 '+src.skipped.length+' 条。静态标签回退 · '+(src.staticTagFallback.join('、')||'无'):'当前图使用静态分析数据。')
     if(src?.materialTemplates?.length){
      const d=el('details',sectionDiff)
-     el('summary',d,'匠魂静态模板 · '+src.materialTemplates.length+' · 材料条件待核对')
+     el('summary',d,'匠魂静态模板 · '+src.materialTemplates.length+' · 按试配结果检查')
      for(const rid of src.materialTemplates){
       const out=R[rid]?.[2]?.[0]
       if(out)btn(d,label(out)+' · '+rid,()=>{dialog.close();$('view').value='graph';go(out,rid)},'entry')
@@ -233,6 +235,15 @@ if(data.health){
     el('p',crafts,name(r.circuit)+' + '+name(r.sensor)+' → '+(r.result?label(r.result):'未匹配'))
    }
    el('p',p,'核对 '+probe.targets.length+' 种物品 · 战利品表 '+probe.loot.checked+' 张 · 直接及标签命中 '+(probe.loot.hits.length+result.tagHits.length)+' · 任务奖励命中 '+result.rewards.length)
+  }
+  const src=h.specialSources
+  if(src?.origin){
+   const panel=section('特殊来源 · '+src.origin)
+   if(src.unavailable)el('p',panel,'缺少有效实测记录','bad')
+   for(const [mob,n] of Object.entries(src.drops))el('p',panel,label(mob)+' · 事件采样发现 '+n+' 种掉落 · 继承 '+label(src.parents[mob])+' 的生成维度')
+   if(src.singularity)jump(panel,'ae2:singularity','奇点 · 聚合阈值 '+src.singularity)
+   el('p',panel,'匠魂试配成功 '+src.crafts.length+' 组，未匹配 '+src.unmatched.length+' 组')
+   for(const id of src.crafts)jump(panel,R[id][2][0],label(R[id][2][0]))
   }
   const events=h.interactions
   if(events?.registrations?.length){
@@ -482,6 +493,10 @@ function draw(){
  }else{
   const [type,,outs]=R[selected]
   mid.push({id:type,role:reason(selected),process:true,sub:selected})
+  if(type==='cyber_ware_port:engineering')el('p',detail,'在义体工作台拆解，按配方概率获得对应义体的蓝图。')
+  if(type==='cyber_ware_port:assembly')el('p',detail,'装配需要与目标义体匹配的蓝图。')
+  if(type==='recipe_graph:condenser')el('p',detail,'物质聚合器选择奇点模式，安装足够容量的存储组件。圆石为示例投入，未模拟批量供应。')
+  if(data.health?.specialSources?.crafts?.includes(selected))el('p',detail,'仅展示服务端试配通过的材料组合。')
   if(data.health?.washing?.[selected]){
    el('p',detail,'主手持污浊粉右键装水的炼药锅。每次消耗 1 份粉和 1 格水，水桶用于补水。')
    el('code',detail,data.health.washing[selected])

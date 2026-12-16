@@ -146,6 +146,8 @@ def run_audit(result, graph, records, tags, config, whitelist):
     if not graph.get("machines"):
         cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
     spawn = load_spawns()
+    from special_sources import inherit_dimensions
+    inherit_dimensions(spawn["evidence"], graph.get("health", {}).get("specialSources", {}).get("parents", {}))
     all_mobs = {m for mobs in graph.get("lootSources", graph.get("mobSources", {})).values() for m in mobs}
     configured = cfg.get("dimensions", {})
     cfg["dimensions"] = {}

@@ -98,7 +98,66 @@ def column_variants(features, key, seen=()):
         yield from column_variants(features, obj["config"]["default"].get("feature"), seen + (key,))
 
 
-def ore_sources(data, unknown, patch_blocks=(), columns=None):
+def surface_state(feature):
+    """Only providers tied to an actual biome placement, not bonemeal-only features."""
+    cfg = feature.get('config', {})
+    kind = feature.get('type')
+    if kind == 'minecraft:disk':
+        rule = cfg.get('state_provider', {})
+        if rule.get('rules') or not cfg.get('target'):
+            return
+        provider = rule.get('fallback', {})
+    elif kind in ('minecraft:vegetation_patch', 'minecraft:waterlogged_vegetation_patch'):
+        provider = cfg.get('ground_state', {})
+    elif kind == 'minecraft:tree':
+        provider = cfg.get('foliage_provider', {})
+    elif kind == 'minecraft:random_patch' and cfg.get('tries', 128) > 0:
+        child = cfg.get('feature', {})
+        child = child.get('feature') if isinstance(child, dict) else None
+        if not isinstance(child, dict) or child.get('type') != 'minecraft:simple_block':
+            return
+        provider = child.get('config', {}).get('to_place', {})
+        if provider.get('state', {}).get('Name') != 'minecraft:sweet_berry_bush':
+            return
+    else:
+        return
+    if provider.get('type') == 'minecraft:simple_state_provider':
+        return provider.get('state')
+
+
+def sapling_chance(table):
+    # Vanilla shears or silk touch take the leaves. Bare hands reach the next branch.
+    for pool in table.get('pools', []):
+        if pool.get('conditions') or not pool.get('rolls', 1):
+            continue
+        for entry in pool.get('entries', []):
+            if entry.get('type') != 'minecraft:alternatives' or entry.get('conditions'):
+                continue
+            children = entry.get('children', [])
+            if len(children) != 2:
+                continue
+            first, second = children
+            guards = first.get('conditions', [])
+            if len(guards) != 1 or guards[0].get('condition') != 'minecraft:any_of':
+                continue
+            terms = guards[0].get('terms', [])
+            if len(terms) != 2 or not all(t.get('condition') == 'minecraft:match_tool' for t in terms):
+                continue
+            if terms[0].get('predicate') != {'items': 'minecraft:shears'}:
+                continue
+            enchants = terms[1].get('predicate', {}).get('predicates', {}).get('minecraft:enchantments')
+            if enchants != [{'enchantments': 'minecraft:silk_touch', 'levels': {'min': 1}}]:
+                continue
+            if second.get('type') != 'minecraft:item' or not second.get('name', '').endswith('_sapling'):
+                continue
+            cond = [c for c in second.get('conditions', []) if c.get('condition') != 'minecraft:survives_explosion']
+            if len(cond) == 1 and cond[0].get('condition') == 'minecraft:table_bonus':
+                chances = cond[0].get('chances', [])
+                if chances and 0 < chances[0] <= 1:
+                    yield second['name'], chances[0]
+
+
+def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None):
     placed = defaultdict(set)
     for biome, features in data.get('features', {}).items():
         for key in features:
@@ -141,6 +200,9 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None):
         feature = ref if isinstance(ref, dict) else data.get('worldgen/configured_feature', {}).get(ref, {})
         if any(p.get('count') == 0 for p in placement.get('placement', [])):
             continue
+        if surfaces is not None and (state := surface_state(feature)) and state.get('Name'):
+            for dim in sorted({d for b in biomes for d in dims[b]}):
+                surfaces.append((dim, key, state))
         if feature.get('type') == 'minecraft:random_patch':
             cfg = feature['config']
             nested = cfg.get('feature')
@@ -234,10 +296,13 @@ def structure_sources(data, unknown):
                 for block in templates[name]['blocks']:
                     yield dim, block, key, name
 
-def block_drops(table, item_tags=None):
+def block_drops(table, item_tags=None, state=None):
     """Only unconditional drops, standard Silk Touch and shears branches."""
     def condition(c):
         kind = c.get('condition')
+        if kind == 'minecraft:block_state_property' and state and c.get('block') == state['Name']:
+            if all(state.get('Properties', {}).get(k) == v for k, v in c.get('properties', {}).items()):
+                return ''
         if kind == 'minecraft:survives_explosion':
             return ''
         if kind == 'minecraft:inverted' and condition(c.get('term', {})) == '@ability/silk_touch':
@@ -315,8 +380,18 @@ def build(data, cfg, terrain):
     for name, (block, item, chance, notes) in modifiers(data.get('worldLoot', {}), unknown):
         extra[block].append((name, item, chance, notes))
     columns = set()
-    for dim, block, source in ore_sources(data, unknown, extra, columns):
+    surfaces = []
+    for dim, block, source in ore_sources(data, unknown, extra, columns, surfaces):
         locations[dim, block, 'mine'][source] = ''
+    for dim, key, state in surfaces:
+        if state['Name'] != 'minecraft:sweet_berry_bush':
+            locations[dim, state['Name'], 'mine'][key] = ''
+    if data.get('worldLoot', {}).get('surfaces'):
+        dims, _, _ = biome_index(data)
+        for biome, blocks in data['worldLoot']['surfaces'].items():
+            for dim in sorted(dims.get(biome, ())):
+                for block in blocks:
+                    locations[dim, block, 'mine']['surface/' + biome] = ''
     for dim, block, source, template in structure_sources(data, unknown):
         locations[dim, block, 'salvage'].setdefault(source, template)
     tools = pickaxe_rules(data.get('tags/block', {}))
@@ -346,12 +421,28 @@ def build(data, cfg, terrain):
             recipe(f'@mine/{dim}/{key}/{variant}/{item}', 'mine', [slot(['@dim/' + dim])], item,
                    mining={'dimension': dim, 'block': root['Name'], 'sources': {key: variant},
                            'conditions': notes + [probe['file']]})
+    for dim, key, state in surfaces:
+        block = state['Name']
+        if block != 'minecraft:sweet_berry_bush':
+            continue
+        table = data.get('loot_table/blocks', {}).get(block, {})
+        for i, (item, conditions) in enumerate(sorted(set(block_drops(table, state=state)))):
+            if not conditions and item == 'minecraft:sweet_berries':
+                recipe(f'@mine/{dim}/{key}/bush/{i}', 'mine', [slot(['@dim/' + dim])], item,
+                       mining={'dimension': dim, 'block': block, 'sources': {key: ''},
+                               'conditions': ['生成时成熟度 ' + str(state.get('Properties', {}).get('age'))]})
     for (dim, block, kind), evidence in sorted(locations.items()):
         if block in ('minecraft:air', 'minecraft:structure_void', 'minecraft:jigsaw', 'minecraft:structure_block',
                      'minecraft:water', 'minecraft:lava', 'minecraft:bedrock', 'minecraft:barrier'):
             continue
         table = data.get('loot_table/blocks', {}).get(block, {})
         drops = sorted(set(block_drops(table, data.get('itemTags'))))
+        if block.endswith('_leaves'):
+            for item, chance in sorted(set(sapling_chance(table))):
+                recipe(f'@{kind}/{dim}/{block}/sapling/{item}', kind, [slot(['@dim/' + dim])], item,
+                       outputChances={item: chance},
+                       mining={'dimension': dim, 'block': block, 'sources': evidence,
+                               'conditions': [f'徒手破坏树叶 · 基础概率 {chance:.2%}']})
         for name, item, chance, notes in extra.get(block, []):
             inputs = [slot(['@dim/' + dim])]
             if block in tools:

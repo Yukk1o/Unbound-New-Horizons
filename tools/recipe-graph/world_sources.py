@@ -58,6 +58,10 @@ def prepare(l0, kubejs, config):
     from collect import load_json_text
     state = deepcopy(l0.get("worldLoot", {}))
     state["oreSettings"] = ore_settings(l0["mods"], config)
+    # BOPSurfaceRuleData uses black sand on volcanic plains even though
+    # the standalone black sand disk is not placed in any biome.
+    if l0["mods"].get("biomesoplenty", {}).get("jar", "").endswith("BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar"):
+        state["surfaces"] = {"biomesoplenty:volcanic_plains": ["biomesoplenty:black_sand"]}
     data = kubejs / "data"
     for path in sorted(data.glob("*/loot_modifiers/**/*.json")):
         ingest(state, "data/" + path.relative_to(data).as_posix(), load_json_text(path.read_text("utf-8-sig")))

@@ -38,34 +38,8 @@ jobs:
       - name: 配方链路回归测试
         run: python -m unittest discover -s tools/recipe-graph
 
-      - name: 配方静态分层采集
-        run: python tools/recipe-graph/collect.py --strict --out tools/recipe-graph/out --github-summary "$GITHUB_STEP_SUMMARY"
-
-      - name: 生物掉落物依赖表（仍有未忽略依赖时失败）
-        run: python tools/recipe-graph/mobdrops.py --strict --out tools/recipe-graph/out --github-summary "$GITHUB_STEP_SUMMARY"
-
-      - name: 铁傀儡掉铁与机器前置模拟
-        run: python tools/recipe-graph/simulate.py
-
-      - name: FTB Quests 任务与工艺旁路
-        if: always() && hashFiles('tools/recipe-graph/out/recipe_graph.json') != ''
-        run: python tools/recipe-graph/quest_check.py
-
-      - name: 导出离线交互图
-        if: always() && hashFiles('tools/recipe-graph/out/recipe_graph.json') != ''
-        shell: bash
-        run: |
-          args=()
-          if [[ -f tools/recipe-graph/out/quest_report.json ]]; then
-            args+=(--quests tools/recipe-graph/out/quest_report.json)
-          fi
-          if [[ -f tools/recipe-graph/out/simulation.json ]]; then
-            args+=(--simulation tools/recipe-graph/out/simulation.json)
-          fi
-          python tools/recipe-graph/visualize.py "${args[@]}"
-
-      - name: 检查静态配方和任务循环
-        run: python tools/recipe-graph/cycle_gate.py tools/recipe-graph/out --summary "$GITHUB_STEP_SUMMARY"
+      - name: 静态采集、模拟、任务分析和循环检查
+        run: python tools/recipe-graph/ci.py static
 
       - name: 上传采集产物
         if: always()
@@ -84,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PACK: Unbound_NewHorizons_TEST-0.2.2.zip
+      PACK: release.zip
       TOOL: tools/recipe-graph
     steps:
       - uses: actions/checkout@v4
@@ -105,12 +79,12 @@ jobs:
           SERVER_DIR="$RUNNER_TEMP/mc-server"
           echo "SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
           mkdir "$SERVER_DIR"
-          curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "https://github.com/knifeHD/Unbound-New-Horizons/releases/download/TEST-0.2.2/$PACK"
+          curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "$(python "$TOOL/ci_profile.py" release)"
           python "$TOOL/ci_server.py" "$SERVER_DIR" --prepare "$RUNNER_TEMP/$PACK"
-      - name: 安装 NeoForge 21.1.267
+      - name: 安装 NeoForge
         working-directory: ${{ runner.temp }}/mc-server
         run: |
-          url=https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar
+          url=$(python "$GITHUB_WORKSPACE/$TOOL/ci_profile.py" installer)
           curl -fLSs --retry 3 -o installer.jar "$url"
           if ! java -jar installer.jar --installServer > installer.log 2>&1; then
             tail -n 100 installer.log
@@ -129,14 +103,11 @@ jobs:
         run: python "$TOOL/server_log.py" "$SERVER_DIR" "$TOOL/out"
       - name: 用同一组模组执行静态采集并对账
         run: |
-          python "$TOOL/collect.py" --strict --mods "$SERVER_DIR/mods" --neoforge "$SERVER_DIR/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-universal.jar" --runtime "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python "$TOOL/ci.py" collect --server "$SERVER_DIR" --compare
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
           python "$TOOL/runtime_graph.py" "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
-          python "$TOOL/mobdrops.py" --input "$live/ubnh_recipes.json" --out "$live"
-          python "$TOOL/simulate.py" --graph "$live/recipe_graph.json" --out "$live"
-          python "$TOOL/quest_check.py" --out "$live"
-          python "$TOOL/visualize.py" --graph "$live/recipe_graph.json" --simulation "$live/simulation.json" --quests "$live/quest_report.json" --out "$live/index.html"
+          python "$TOOL/ci.py" render --out "$live"
       - name: 跟踪同分支的配方差异
         env:
           GH_TOKEN: ${{ github.token }}

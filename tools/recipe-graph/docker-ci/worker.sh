@@ -37,10 +37,7 @@ python "$tool/server_compat.py" "$server"
 stage "server and static collection"
 python "$tool/ci_server.py" "$server" > /result/console.log 2>&1 &
 pid=$!
-python "$tool/collect.py" --strict --mods "$server/mods" --github-summary "$GITHUB_STEP_SUMMARY" \
-  --neoforge /libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-universal.jar
-static_status=0
-python "$tool/mobdrops.py" --strict --github-summary "$GITHUB_STEP_SUMMARY" || static_status=$?
+python "$tool/ci.py" collect --server "$server"
 if ! wait "$pid"; then
   tail -60 /result/console.log
   python "$tool/server_log.py" "$server" "$out" || true
@@ -66,19 +63,16 @@ previous=()
 if [[ -f /previous.json ]]; then previous=(--previous /previous.json --run "$BASELINE"); fi
 python runtime_trend.py out/runtime_diff.json "${previous[@]}" --summary "$GITHUB_STEP_SUMMARY"
 python runtime_graph.py "$server/kubejs/exported/ubnh_recipes.json"
-render() {
-  local dir=$1
-  python simulate.py --graph "$dir/recipe_graph.json" --out "$dir"
-  python quest_check.py --out "$dir"
-  python visualize.py --graph "$dir/recipe_graph.json" --simulation "$dir/simulation.json" \
-    --quests "$dir/quest_report.json" --out "$dir/index.html"
-}
 stage "static and live graphs"
-render "$out" > /result/static/check.log 2>&1 &
+python ci.py render > /result/static/check.log 2>&1 &
 graph_pid=$!
-python mobdrops.py --input "$live/ubnh_recipes.json" --out "$live"
-render "$live"
-wait "$graph_pid" || { tail -40 /result/static/check.log; exit 1; }
+live_status=0
+python ci.py render --out "$live" || live_status=$?
+static_status=0
+wait "$graph_pid" || static_status=$?
+if (( static_status )); then tail -40 /result/static/check.log; fi
+if (( static_status && static_status != 2 )); then exit "$static_status"; fi
+if (( live_status && live_status != 2 )); then exit "$live_status"; fi
 stage "cycle gate"
 python cycle_gate.py "$out" "$live" --summary "$GITHUB_STEP_SUMMARY"
-exit "$static_status"
+exit "$(( static_status || live_status ? 2 : 0 ))"

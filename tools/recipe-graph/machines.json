@@ -5,6 +5,8 @@
     "unboundmm:plate_roller"
   ],
   "machinesByType": {
+    "cyber_ware_port:engineering": ["cyber_ware_port:cyberware_workbench"],
+    "cyber_ware_port:assembly": ["cyber_ware_port:cyberware_workbench"],
     "ae2:charger": [
       "ae2:charger"
     ],

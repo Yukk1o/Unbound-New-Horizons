@@ -789,6 +789,7 @@ def main():
     ap.add_argument("--mob-drops", default=None, help="mob_drops.json 路径")
     ap.add_argument("--config", default=str(DEFAULT_CONFIG), help="config.json 路径")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录")
+    ap.add_argument("--audit-config", type=Path, default=TOOL_DIR / "audit_config.json")
     ap.add_argument("--targets", help="覆盖 config.targets（逗号分隔）")
     ap.add_argument("--strict", action="store_true", help="存在未忽略的生物掉落物依赖时退出码 2")
     ap.add_argument("--fail-unreachable", action="store_true", help="存在宽松口径不可达目标时退出码 3")
@@ -874,6 +875,13 @@ def main():
             mob_items[item] = cur
     graph_recipes = [r for r in recipes if r.get("entity") is None]
 
+    special = {}
+    if config.get("specialSources"):
+        import special_sources
+        special = special_sources.attach(input_path.parent, doc, graph_recipes, recipes_raw, loot_sources)
+        if mob_items is not loot_sources:
+            for item, mobs in loot_sources.items():
+                mob_items[item] = sorted(set(mob_items.get(item, [])) | set(mobs))
     builds = attach(graph_recipes, recipes_raw) if config.get("multiblocks") else {"structures": {}}
     java_source = None
     if config.get("solidifierSnapshot"):
@@ -889,7 +897,7 @@ def main():
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
     mining = {}
     if "terrain" in config:
-        cfg = json.loads(Path(__file__).with_name("audit_config.json").read_text("utf8"))
+        cfg = json.loads(args.audit_config.read_text("utf8"))
         extra, mining = world.build(terrain_data, cfg["progression"]["dimensions"], config["terrain"])
         graph_recipes.extend(extra)
         explicit_sources.update(mining["starts"])
@@ -917,11 +925,13 @@ def main():
     # Flowing variants and unparsed chemicals are not independent natural sources.
     unknown_fluids = {x for x in ordinary - explicit_sources if x.startswith(("fluid:", "chem:"))}
     ordinary -= unknown_fluids
-    ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/", "@surface/"))}
+    ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/", "@surface/", "@blueprint/"))}
     mob_dimensions = {}
     if mining:
         from spawns import load_spawns
         evidence = load_spawns()["evidence"]
+        if special:
+            special_sources.inherit_dimensions(evidence, special["parents"])
         dimensions = cfg["progression"]["dimensions"]
         for mob in {m for mobs in mob_items.values() for m in mobs}:
             dims = set(evidence.get(mob, {}))
@@ -1044,6 +1054,7 @@ def main():
                             targets, config.get("startupProbes", []))
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})
+    health["specialSources"] = special
     health["washing"] = {r["id"]: r["eventFile"] for r in washing}
     health["fireCrafting"] = fire
     health["solidifier"] = java_source
@@ -1222,7 +1233,7 @@ def main():
     L.append(f"- 设备前无原料的配方中，待核对 {health['skippedZeroInput']} 条，"
              f"需完整结构 {decisions['counts'].get('structure', 0)} 条，"
              f"配置放行 {decisions['counts'].get('explicit', 0)} 条。详见 normalization_coverage.json 的 zeroInputDecisions。")
-    L.append(f"- 匠魂材料配方使用静态模板补充 {len(coverage['materialTemplates'])} 条，材料条件待核对。")
+    L.append(f"- 匠魂材料配方使用静态模板补充 {len(coverage['materialTemplates'])} 条，试配通过 {len(special.get('crafts', []))} 组，其他材料条件待核对。")
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:
         L.extend(["", f"### 空标签阻塞的输入槽（{len(missing_inputs)} 处）", "",

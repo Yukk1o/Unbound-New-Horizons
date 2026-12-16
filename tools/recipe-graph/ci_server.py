@@ -11,13 +11,11 @@ import subprocess
 import time
 import zipfile
 
+from ci_profile import load, library
 from collect import declared_mods
 from runtime_diff import index
 
 ROOT = Path(__file__).resolve().parents[2]
-PACK_HASH = 'd4211c2dbf467b5d4a085e69c248909197a5e5af6641617fa22ac1d5b5c40505'
-CLIENT_ONLY = set('sodium mousetweaks sound_physics_remastered inventoryprofilesnext libipn xaerominimap '
-                  'jecharacters immediatelyfast entityculling betteradvancedtooltips'.split())
 
 
 def ids(raw):
@@ -28,7 +26,9 @@ def ids(raw):
     return set()
 
 
-def install_mods(pack, patches, dest):
+def install_mods(pack, patches, dest, client_only=None):
+    if client_only is None:
+        client_only = load()["clientOnly"]
     replacements = {}
     dest.mkdir()
     for path in sorted(patches.glob('*.jar')):
@@ -49,7 +49,7 @@ def install_mods(pack, patches, dest):
                 raise ValueError('覆盖包未包含原 JAR 的全部模组 ' + name)
             print('使用魔改版本', path.name)
             continue
-        if mods.intersection(CLIENT_ONLY):
+        if mods.intersection(client_only):
             continue
         if mods.intersection(seen) or (dest / path.name).exists():
             raise ValueError('模组重复 ' + name)
@@ -82,22 +82,24 @@ def install_probe(base):
 
 
 def prepare(archive, base):
+    cfg = load()
     with archive.open('rb') as f:
-        if hashlib.file_digest(f, 'sha256').hexdigest() != PACK_HASH:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != cfg['release']['sha256']:
             raise ValueError('整合包 SHA-256 不匹配')
     with zipfile.ZipFile(archive) as pack:
         deps = json.loads(pack.read('modrinth.index.json'))['dependencies']
-        if deps['neoforge'] != '21.1.267' or deps['minecraft'] != '1.21.1':
+        if deps['neoforge'] != cfg['neoforge'] or deps['minecraft'] != cfg['minecraft']:
             raise ValueError('加载器版本不匹配')
-        install_mods(pack, ROOT / 'patched-mods', base / 'mods')
+        install_mods(pack, ROOT / 'patched-mods', base / 'mods', cfg['clientOnly'])
     shutil.copytree(ROOT / 'kubejs', base / 'kubejs', ignore=shutil.ignore_patterns('exported', 'logs'))
-    install_probe(base)
+    if cfg['interactionProbe'] == 'ubnh':
+        install_probe(base)
     for folder in ('config', 'defaultconfigs'):
         if (ROOT / folder).is_dir():
             shutil.copytree(ROOT / folder, base / folder)
     # Use the shipped world generation settings unless overridden by the repository.
     with zipfile.ZipFile(archive) as pack:
-        for name in ("config/immersiveengineering-server.toml", "config/Mekanism/world.toml"):
+        for name in cfg['serverConfigs']:
             target = base / name
             if not target.exists() and "overrides/" + name in pack.namelist():
                 target.parent.mkdir(exist_ok=True, parents=True)
@@ -117,7 +119,7 @@ def run(base, timeout=600):
         raise ValueError('必须使用无旧快照的新实例')
     (base / 'eula.txt').write_text('eula=true\n', 'utf8')
     command = ['java', '-Xms1G', '-Xmx5G', '-Dfile.encoding=UTF-8',
-               '@libraries/net/neoforged/neoforge/21.1.267/unix_args.txt', 'nogui']
+               f'@{library(load()).as_posix()}/unix_args.txt', 'nogui']
     proc = subprocess.Popen(command, cwd=base, stdin=subprocess.PIPE, text=True)
     try:
         deadline = time.monotonic() + timeout
