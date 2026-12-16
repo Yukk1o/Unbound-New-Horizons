@@ -42,7 +42,7 @@ def attach_machines(recipes, records, rules=None):
     for r in recipes:
         rid, typ = r["id"], r["type"]
         record = raw.get(r.get("source", rid))
-        if typ == "recipe_graph:build":
+        if typ == "recipe_graph:build" or r.get("machineState") == "hand":
             continue
         required = list(rules.get("machinesByType", {}).get(typ, []))
         if r.get("toolStations") and not required:

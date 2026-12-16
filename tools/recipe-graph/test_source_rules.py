@@ -1,6 +1,7 @@
 import unittest
 
 from machines import attach_machines
+from fire_crafting import attach_fire
 from mobdrops import build_routes, index_graph, normalize_all
 from runtime_graph import live_document
 from simulate import prepare
@@ -87,6 +88,28 @@ class SourceRulesTests(unittest.TestCase):
         for seed, enabled in [("mmcr:void_miner_controller", False), ("@built/unboundmm:void_miner", True)]:
             self.assertEqual("x:ore" in build_routes([step], consumers, {seed}, (), (), ()), enabled)
         row["json"]["requirements"].append({"type": "x:unknown"})
+        self.assertIn("blockedReason", graph(row)[0])
+
+    def test_fire_requires_dimension_surface_and_ignition(self):
+        row = record("enderio:fire_crafting", dimensions=["minecraft:overworld"],
+                     base_blocks=["minecraft:bedrock"], results=[
+                         {"result": {"id": "x:grain"}, "chance": .8, "min_count": 1, "max_count": 3}])
+        steps = normalize_all([row], {})[0]
+        sites = {"minecraft:overworld": ["minecraft:bedrock"], "minecraft:the_nether": ["minecraft:bedrock"]}
+        fire = attach_fire(steps, [row], sites)
+        self.assertEqual(fire["test:x"]["results"]["x:grain"], {"chance": .8, "min": 1, "max": 3})
+        self.assertEqual(steps[0]["outputChances"]["x:grain"], .8)
+        attach_machines(steps, [row])
+        classify(steps, [row], set())
+        self.assertEqual(steps[0]["machineState"], "hand")
+        _, consumers = index_graph(steps)
+        def can(*roots):
+            return "x:grain" in build_routes(steps, consumers, roots, (), (), ())
+        dim = "@dim/minecraft:overworld"
+        self.assertFalse(can(dim, "minecraft:bedrock"))
+        self.assertFalse(can("@dim/minecraft:the_nether", "minecraft:flint_and_steel"))
+        for trigger in ("minecraft:flint_and_steel", "minecraft:fire_charge", "enderio:fire_water_bucket"):
+            self.assertTrue(can(dim, trigger))
         self.assertIn("blockedReason", graph(row)[0])
 
     def test_electrolysis_one_slot(self):

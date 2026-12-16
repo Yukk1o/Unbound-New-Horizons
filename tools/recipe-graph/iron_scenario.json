@@ -21,6 +21,8 @@
     "minecraft:crafting_shaped",
     "minecraft:crafting_shapeless",
     "minecraft:smelting",
+    "recipe_graph:surface",
+    "enderio:fire_crafting",
     "recipe_graph:mine",
     "recipe_graph:salvage"
   ]

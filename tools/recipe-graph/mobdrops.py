@@ -21,6 +21,7 @@
 """
 import argparse
 from quantities import effective
+from fire_crafting import attach_fire
 from source_rules import classify, tool_slots, material_requirements, MATERIAL_CRAFT
 from structures import attach
 from machines import attach_machines, check_access
@@ -862,6 +863,7 @@ def main():
         from solidifier import supplement
         extra, java_source = supplement(input_path.parent)
         graph_recipes.extend(extra)
+    fire = attach_fire(graph_recipes, recipes_raw, config.get("fireSurfaces", {}))
     machines = attach_machines(graph_recipes, recipes_raw) if config.get("checkMachines") else {}
     from health import bucket_recipes, startup_report
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
@@ -875,6 +877,8 @@ def main():
         ap.error("合成步骤与已有配方 ID 冲突")
     allowed_zero = set(config.get("allowZeroInputTypes", []))
     decisions = classify(graph_recipes, recipes_raw, allowed_zero)
+    coverage["beforeWorldConditions"] = coverage["zeroInput"]
+    coverage["zeroInput"] = sorted(decisions["recipes"])
     coverage["zeroInputDecisions"] = decisions
     coverage["materialTemplates"] = sorted(r["id"] for r in graph_recipes if r.get("materialTemplate"))
     producers, consumers = index_graph(graph_recipes)
@@ -893,6 +897,7 @@ def main():
     # Flowing variants and unparsed chemicals are not independent natural sources.
     unknown_fluids = {x for x in ordinary - explicit_sources if x.startswith(("fluid:", "chem:"))}
     ordinary -= unknown_fluids
+    ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/", "@surface/"))}
     mob_dimensions = {}
     if mining:
         from spawns import load_spawns
@@ -910,8 +915,7 @@ def main():
         # 已删除配方的火箭不能从无配方的宽松根节点重新进入图。
         ordinary.difference_update(x for rule in dimensions.values() for x in rule.get("requires", []))
         ordinary.difference_update(mining["skippedBlocks"])
-        ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/"))
-                    and not x.endswith(("_pickaxe", "_ore"))}
+        ordinary = {x for x in ordinary if not x.endswith(("_pickaxe", "_ore"))}
     active = [r for r in graph_recipes if not r.get("blockedReason") and (r["inputs"] or r["type"] in allowed_zero)]
     routes = build_routes(active, consumers, explicit_sources, ordinary, accepted, drops - accepted,
                           drop_gates(mob_items, mob_dimensions))
@@ -1018,6 +1022,7 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    health["fireCrafting"] = fire
     health["solidifier"] = java_source
     health["unknownFluids"] = sorted(unknown_fluids)
     health["skippedZeroInput"] = decisions["counts"].get("blocked", 0)

@@ -87,6 +87,12 @@ try{const prev=localStorage.getItem('ubnh-name-language');if(['zh_cn','en_us','i
 const pretty=x=>x.split(':').pop().replaceAll('_',' ')
 function label(x){
  if(locale.value==='id')return x
+ if(x.startsWith('@surface/')){
+  const [,dim,...parts]=x.split('/')
+  return label(parts.join('/'))+'表面 · '+label('@dim/'+dim)
+ }
+ if(x==='recipe_graph:surface')return '寻找地表方块'
+ if(x==='enderio:fire_crafting')return '世界交互 · 火焰合成'
  if(x.startsWith('@ability/mine/'))return '采掘等级未确认 · '+label(x.slice(14))
  if(x.startsWith('@dim/')&&!aliases[x])return '入口未配置 · '+x.slice(5)
  if(locale.value==='zh_cn')return dict.zh_cn[x]||aliases[x]||dict.en_us[x]||pretty(x)
@@ -431,6 +437,14 @@ function draw(){
   }
   else if(type==='recipe_graph:build')showStructure(detail,selected.slice(7))
   else {el('p',detail,selected);el('p',detail,type)}
+  const fire=data.health?.fireCrafting?.[selected]
+  if(fire){
+   el('p',detail,'在对应方块上方点火，等待火焰满足燃烧时间条件并熄灭，或放置火水等待随机刻。无需采集底块。')
+   if(fire.after)el('p',detail,'燃烧后底块变成 '+label(fire.after))
+   for(const [item,v] of Object.entries(fire.results)){
+    el('p',detail,label(item)+' × '+v.min+(v.min===v.max?'':'–'+v.max)+' · '+Number((v.chance*100).toFixed(2))+'%')
+   }
+  }
   const blockedReason=data.health?.blockedRecipes?.[selected]
   if(blockedReason)el('p',detail,blockedReason+'。仅供查看，不参与可达性推导。','bad')
   function predicate(p){
@@ -450,7 +464,7 @@ function draw(){
   if(reason(selected)==='设备待核对')el('p',detail,'未配置该工艺的设备，当前仅按原料推导。','bad')
   for(const s of slotsOf(selected)){
    const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
-   const role=(s.machine?'机器前置':s.tool?(origin?'采掘条件':'成型工具'):a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
+   const role=(s.machine?'机器前置':s.tool?(fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
    inputs.push({id:a,role,alts:s.alts,machine:s.machine,blocked:!s.alts.some(has)})
    if(s.unit&&s.alts.length===1&&s.raw[0].startsWith('#fluid:'))el('p',detail,'流体标签 · #'+s.raw[0].slice(7)+' → '+label(a))
    if(s.machine&&s.raw[0]==='@port/fluid_input_hatch')btn(detail,'另需流体输入仓 × 1 · 替换机身格',()=>choose('流体输入仓',s.alts))

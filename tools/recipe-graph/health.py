@@ -8,7 +8,8 @@ def bucket_recipes(fluids):
         return {"raw": [x], "alts": [x], "count": 1, **extra}
 
     for name in sorted(set(fluids)):
-        fluid, bucket = "fluid:" + name, name + "_bucket"
+        fluid = "fluid:" + name
+        bucket = "enderio:fire_water_bucket" if name == "enderio:fluid_fire_water_still" else name + "_bucket"
         for action, inputs, outputs in (
             ("fill", [slot("minecraft:bucket"), slot(fluid, count=1000, unit="mB")], [bucket]),
             ("drain", [slot(bucket)], [fluid, "minecraft:bucket"]),
