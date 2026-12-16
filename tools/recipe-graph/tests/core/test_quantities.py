@@ -25,6 +25,7 @@ class QuantityTests(unittest.TestCase):
         diff = compare(snapshot(row), snapshot(live))
         self.assertEqual(len(diff["changed"]), 1)
         self.assertTrue(diff["quantityWarnings"][0]["verified"])
+        self.assertIn("已核对", diff["changed"][0]["reason"])
         self.assertEqual(effective(row), live["json"])
         self.assertEqual(row["json"]["ingredients"][0]["count"], 2)
         self.assertEqual(len(normalize_all([row], {})[0][0]["inputs"]), 2)
@@ -39,7 +40,9 @@ class QuantityTests(unittest.TestCase):
         self.assertIsNone(quantity_warnings({row["id"]: row})[0]["verified"])
         self.assertEqual(balances(row, {})[1]["x:b"], 1)
         live["json"]["result"]["count"] = 3
-        self.assertFalse(compare(snapshot(row), snapshot(live))["quantityWarnings"][0]["verified"])
+        mismatch = compare(snapshot(row), snapshot(live))
+        self.assertFalse(mismatch["quantityWarnings"][0]["verified"])
+        self.assertNotIn("已核对", mismatch["changed"][0]["reason"])
         self.assertEqual(balances(live, {})[1]["x:b"], 3)
 
     def test_crusher_chance_and_sized_predicate(self):

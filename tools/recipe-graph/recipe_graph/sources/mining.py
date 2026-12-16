@@ -125,6 +125,39 @@ def surface_state(feature):
         return provider.get('state')
 
 
+def vegetation_states(feature, configured, depth=0):
+    """Only descend through vegetation-bearing placements, never arbitrary child JSON."""
+    if depth > 6 or not isinstance(feature, dict) or feature.get('neoforge:conditions'):
+        return
+    kind, cfg = feature.get('type'), feature.get('config', {})
+    if kind == 'minecraft:simple_random_selector':
+        children = cfg.get('features', [])
+    elif kind == 'minecraft:vegetation_patch' and cfg.get('vegetation_chance', 0) > 0:
+        children = [cfg.get('vegetation_feature')]
+    elif kind in ('minecraft:flower', 'minecraft:random_patch') and cfg.get('tries', 128) > 0:
+        children = [cfg.get('feature')]
+    elif kind == 'minecraft:simple_block' and depth:
+        provider = cfg.get('to_place', {})
+        typ = provider.get('type')
+        if typ == 'minecraft:simple_state_provider':
+            yield provider.get('state')
+        elif typ == 'minecraft:weighted_state_provider':
+            for entry in provider.get('entries', []):
+                if entry.get('weight', 0) > 0:
+                    yield entry.get('data')
+        elif typ in ('minecraft:noise_provider', 'minecraft:dual_noise_provider'):
+            yield from provider.get('states', [])
+        return
+    else:
+        return
+    for child in children:
+        if not isinstance(child, dict) or any(p.get('count') == 0 for p in child.get('placement', [])):
+            continue
+        ref = child.get('feature')
+        nested = configured.get(ref) if isinstance(ref, str) else ref
+        yield from vegetation_states(nested, configured, depth + 1)
+
+
 def sapling_chance(table):
     # Vanilla shears or silk touch take the leaves. Bare hands reach the next branch.
     for pool in table.get('pools', []):
@@ -157,7 +190,7 @@ def sapling_chance(table):
                     yield second['name'], chances[0]
 
 
-def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None):
+def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, plants=None):
     placed = defaultdict(set)
     for biome, features in data.get('features', {}).items():
         for key in features:
@@ -200,6 +233,11 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None):
         feature = ref if isinstance(ref, dict) else data.get('worldgen/configured_feature', {}).get(ref, {})
         if any(p.get('count') == 0 for p in placement.get('placement', [])):
             continue
+        if plants is not None and biomes and not placement.get('neoforge:conditions'):
+            for state in vegetation_states(feature, data.get('worldgen/configured_feature', {})):
+                if isinstance(state, dict) and state.get('Name'):
+                    for dim in sorted({d for b in biomes for d in dims[b]}):
+                        plants.append((dim, key, state))
         if surfaces is not None and (state := surface_state(feature)) and state.get('Name'):
             for dim in sorted({d for b in biomes for d in dims[b]}):
                 surfaces.append((dim, key, state))
@@ -384,8 +422,8 @@ def build(data, cfg, terrain):
     for name, (block, item, chance, notes) in modifiers(data.get('worldLoot', {}), unknown):
         extra[block].append((name, item, chance, notes))
     columns = set()
-    surfaces = []
-    for dim, block, source in ore_sources(data, unknown, extra, columns, surfaces):
+    surfaces, plants = [], []
+    for dim, block, source in ore_sources(data, unknown, extra, columns, surfaces, plants):
         locations[dim, block, 'mine'][source] = ''
     for dim, key, state in surfaces:
         if state['Name'] != 'minecraft:sweet_berry_bush':
@@ -398,7 +436,20 @@ def build(data, cfg, terrain):
                     locations[dim, block, 'mine']['surface/' + biome] = ''
     for dim, block, source, template in structure_sources(data, unknown):
         locations[dim, block, 'salvage'].setdefault(source, template)
-    tools = pickaxe_rules(data.get('tags/block', {}))
+    tags = data.get('tags/block', {})
+    tools = pickaxe_rules(tags)
+    flowers = expand_block_tag(tags, 'minecraft:flowers') | {'minecraft:azalea'}
+    plant_sources = defaultdict(dict)
+    for dim, key, state in plants:
+        block = state['Name']
+        if block not in flowers or block in tools:
+            continue
+        table = data.get('loot_table/blocks', {}).get(block, {})
+        # Do not infer drops from the block ID. Tall plants require the lower half.
+        for item, conditions in block_drops(table, data.get('itemTags'), state):
+            if item == block and not conditions:
+                plant_sources[dim, block][key] = state.get('Properties', {}).get('half', '')
+
     recipes, starts, skipped = [], [], set()
 
     def slot(values, **kw):
@@ -413,6 +464,13 @@ def build(data, cfg, terrain):
             starts.append('@dim/' + dim)
         elif rule.get('requires'):
             recipe('@travel/' + dim, 'travel', [slot([x]) for x in rule['requires']], '@dim/' + dim)
+    for (dim, block), sources in sorted(plant_sources.items()):
+        if (dim, block, 'mine') in locations and (block, ()) in set(block_drops(
+                data.get('loot_table/blocks', {}).get(block, {}), data.get('itemTags'))):
+            continue
+        notes = ['群系植被生成 · 采集下半部' if 'lower' in sources.values() else '群系植被生成']
+        recipe(f'@mine/{dim}/plant/{block}', 'mine', [slot(['@dim/' + dim])], block,
+               mining={'dimension': dim, 'block': block, 'sources': sources, 'conditions': notes})
     events = data.get('interactions', {})
     for dim, key, variant in sorted(columns):
         probe = events['columns'][variant]

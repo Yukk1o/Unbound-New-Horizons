@@ -277,7 +277,7 @@ def main():
     if probe and PROBE:
         probe["result"] = PROBE.summarize(probe, tags["item"], result["book"]["quests"])
         result["serverProbe"] = probe
-    cycles = write_reports(out, graph, result, rules)
+    cycles = write_reports(out, graph, result, rules, records)
     print("CI 循环检查待处理", len(cycles["active"]), "组")
     checks = result["audit"]
     spawn = result.pop("spawnReport")

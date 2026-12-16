@@ -2,7 +2,7 @@ from recipe_graph.paths import PROFILE_DIR
 import json
 import unittest
 
-from recipe_graph.sources.mining import build, load
+from recipe_graph.sources.mining import build, load, vegetation_states
 from recipe_graph.graph.mobdrops import build_routes, index_graph
 from recipe_graph.checks.progression import scan_progression
 
@@ -17,6 +17,33 @@ class MiningTests(unittest.TestCase):
 
     def solve(self, *seeds):
         return build_routes(self.recipes, self.consumers, self.meta['starts'] + list(seeds), (), (), ())
+
+    def test_natural_flowers_and_moss_vegetation(self):
+        routes = self.solve()
+        for name, feature in (("lilac", "forest_flowers"), ("orange_tulip", "flower_flower_forest"),
+                              ("azalea", "lush_caves_vegetation"), ("sunflower", "patch_sunflower")):
+            rid = "@mine/minecraft:overworld/plant/minecraft:" + name
+            self.assertIn("minecraft:" + name, routes)
+            self.assertIn("minecraft:" + feature, self.meta["sources"][rid]["sources"])
+        rose = self.meta["sources"]["@mine/minecraft:overworld/plant/minecraft:wither_rose"]
+        self.assertIn("biomesoplenty:flower_ominous_woods", rose["sources"])
+        self.assertNotIn("minecraft:torchflower", routes)
+        self.assertNotIn("minecraft:azalea", build_routes(
+            self.recipes, self.consumers, [], (), (), ()))
+
+    def test_inactive_vegetation(self):
+        provider = {"type": "minecraft:weighted_state_provider",
+                    "entries": [{"data": {"Name": "test"}, "weight": 0}]}
+        child = {"type": "minecraft:simple_block", "config": {"to_place": provider}}
+        cfg = {"vegetation_feature": {"feature": "nested"}, "vegetation_chance": 1}
+        feature = {"type": "minecraft:vegetation_patch", "config": cfg}
+        def states():
+            return list(vegetation_states(feature, {"nested": child}))
+        self.assertEqual(states(), [])
+        provider["entries"][0]["weight"] = 1
+        self.assertEqual(states(), [{"Name": "test"}])
+        cfg["vegetation_chance"] = 0
+        self.assertEqual(states(), [])
 
     def test_pickaxe_and_silk(self):
         wood = self.solve('minecraft:wooden_pickaxe')

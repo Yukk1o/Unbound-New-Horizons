@@ -1,4 +1,5 @@
 import contextlib
+import json
 import io
 from pathlib import Path
 import tempfile
@@ -70,6 +71,28 @@ class CycleTests(unittest.TestCase):
         rows = inspect(graph(), q, [])["active"]
         self.assertEqual([r["kind"] for r in rows], ["quest_cycle", "cycle"])
         self.assertEqual(rows[0]["path"], ["X", "Y", "X"])
+
+    def test_source_annotations_and_baseline(self):
+        g, q = graph(("a", "A", ["A"])), quests()
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)
+            (folder / "runtime_diff.json").write_text(json.dumps({"changed": [{"id": "a", "reason": "test"}]}))
+            report = write_reports(folder, g, q, [], [{"id": "a", "file": "server_scripts/test.js"}])
+            row, = report["active"]
+            self.assertEqual(row["id"], inspect(g, q, [])["active"][0]["id"])
+            self.assertEqual(row["runtimeDifferences"], {"a": "test"})
+            self.assertEqual(row["steps"][0]["origin"], "server_scripts/test.js")
+            old = folder / "previous"
+            old.mkdir()
+            previous = [row, dict(row, id="removed"), dict(row, id="waived")]
+            (old / "cycle_report.json").write_text(json.dumps({"active": previous}))
+            report["ignored"].append(dict(row, id="waived", rule={}))
+            report["active"].append(dict(row, id="new"))
+            (folder / "cycle_report.json").write_text(json.dumps(report))
+            self.assertEqual(enforce([folder], None, old), 5)
+            trend = json.loads((folder / "cycle_trend.json").read_text("utf8"))
+            for key, rid in [("added", "new"), ("retained", row["id"]), ("removed", "removed"), ("waived", "waived")]:
+                self.assertEqual([x["id"] for x in trend[key]], [rid])
 
     def test_gate_keeps_reports_and_honors_exact_exception(self):
         g, q = graph(("a", "A", ["A"])), quests()

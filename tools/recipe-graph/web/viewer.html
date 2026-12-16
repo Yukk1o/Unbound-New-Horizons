@@ -208,7 +208,7 @@ if(data.health){
      }
     }
     el('p',sectionDiff,'按归一化内容对账。序列化差异仍需核实。')
-    const groups=[['仅静态',diff.staticOnly],['仅运行时',diff.runtimeOnly],['内容变化',diff.changed.map(x=>x.id+' · '+x.fields.join(' / '))],['无法比较',diff.unverified]]
+    const groups=[['仅静态',diff.staticOnly],['仅运行时',diff.runtimeOnly],['内容变化',diff.changed.map(x=>[x.id,x.reason,x.fields.join(' / '),x.origin].filter(Boolean).join(' · '))],['无法比较',diff.unverified]]
     for(const [kind,tags] of Object.entries(diff.tags))groups.push([kind+' 标签',Object.entries(tags).map(([k,v])=>k+'　+'+v.added.length+' / −'+v.removed.length)])
     for(const [title,rows] of groups){
      const d=el('details',sectionDiff)
@@ -281,18 +281,19 @@ if(data.health){
      const b=btn(check,label(step.output)+' 需要 '+step.choices.map(label).join(' 或 ')+' ↗',()=>{
       dialog.close();$('view').value='graph';go(step.output,step.recipe)
      },'entry')
-     el('code',b,step.recipe)
+     el('code',b,[step.recipe,step.origin].filter(Boolean).join(' · '))
     }
    }
    for(const row of gate){
     const d=el('details',panel)
     el('summary',d,label(row.item)+' · '+row.steps.length+' 步')
     el('code',d,row.id)
+    for(const [id,reason] of Object.entries(row.runtimeDifferences||{}))el('p',d,'涉及对账差异 · '+id+' · '+reason)
     for(const step of row.steps){
      const b=btn(d,label(step.output)+' 需要 '+label(step.input)+' ↗',()=>{
       dialog.close();$('view').value='graph';go(step.output,step.recipe)
      },'entry')
-     el('code',b,step.recipe)
+     el('code',b,[step.recipe,step.origin].filter(Boolean).join(' · '))
     }
    }
   }

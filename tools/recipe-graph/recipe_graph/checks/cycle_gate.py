@@ -203,24 +203,29 @@ def markdown(report, name, limit=None):
         lines.extend([f"### {title}（{len(group)}）", ""])
         for r in group[:limit]:
             lines.append(f"- `{r['id']}` · {r['verification']}")
+            heading = len(lines) - 1
+            for rid, reason in r.get("runtimeDifferences", {}).items():
+                lines.append(f"  - 涉及对账差异 `{rid}` · {reason}")
             if kind == "dependency":
-                lines[-1] += f" · {len(r['inputs'])} 种资源 · {len(r['recipes'])} 条配方"
+                lines[heading] += f" · {len(r['inputs'])} 种资源 · {len(r['recipes'])} 条配方"
                 for loop in r.get("requiredLoops", []):
                     lines.append(f"  - 首件核对 `{loop['anchor']}`，以下每条配方至少有一个槽位无法从组外满足。"
                                  "受影响目标 " + "、".join(loop["targets"]))
                     for slot in loop["steps"]:
                         lines.append(f"    - `{slot['output']}` → " + " 或 ".join(slot["choices"]) +
-                                     f" · `{slot['recipe']}`")
+                                     f" · `{slot['recipe']}`" +
+                                     (f" · `{slot['origin']}`" if slot.get("origin") else ""))
                 lines.append("  - 组内回路示例")
                 for step in r["steps"]:
                     tag = "机器" if step["machine"] else "原料"
-                    lines.append(f"  - `{step['output']}` → `{step['input']}` · {tag}槽 {step['slot']} · `{step['recipe']}`")
+                    origin = f" · `{step['origin']}`" if step.get("origin") else ""
+                    lines.append(f"  - `{step['output']}` → `{step['input']}` · {tag}槽 {step['slot']} · `{step['recipe']}`{origin}")
             elif kind == "quest_cycle":
-                lines[-1] += " · " + " → ".join(f"{r['titles'][x]} (`{x}`)" for x in r["path"])
+                lines[heading] += " · " + " → ".join(f"{r['titles'][x]} (`{x}`)" for x in r["path"])
             else:
-                lines[-1] += " · " + " → ".join(r["inputs"]) + f" · {r['factor']:.5g} 倍"
+                lines[heading] += " · " + " → ".join(r["inputs"]) + f" · {r['factor']:.5g} 倍"
                 if r["uncertain"]:
-                    lines[-1] += "（含概率或标签产出，需核实）"
+                    lines[heading] += "（含概率或标签产出，需核实）"
                 lines.extend(f"  - `{rid}` · 单位产出 {rate}" for rid, rate in zip(r["recipes"], r["rates"]))
         if limit and len(group) > limit:
             lines.append("- 其余条目见 cycle_report.md")
@@ -229,15 +234,41 @@ def markdown(report, name, limit=None):
     return "\n".join(lines) + "\n"
 
 
-def write_reports(folder, graph, quests, rules):
+def annotate(report, graph, records, aliases, data):
+    # Keep diagnostics out of the identity used for exceptions and trend comparison.
+    origins = {r["id"]: r.get("file") or r.get("jar") or r.get("layer") for r in records}
+    changes = {r["id"]: r.get("reason", "内容差异") for r in data.get("changed", [])}
+    for key, label in (("staticOnly", "仅静态"), ("runtimeOnly", "仅运行时"), ("unverified", "编码无法核对")):
+        changes.update(dict.fromkeys(data.get(key, []), label))
+    for row in report["active"] + report["ignored"]:
+        steps = list(row.get("steps", []))
+        for loop in row.get("requiredLoops", []):
+            steps.extend(loop["steps"])
+        for step in steps:
+            rid = step["recipe"]
+            source = graph["recipes"].get(rid, {}).get("source", rid)
+            if origins.get(source):
+                step["origin"] = origins[source]
+        hits = {}
+        for rid in row.get("recipes", []):
+            source = graph["recipes"].get(rid, {}).get("source", rid)
+            key = aliases.get(source, source)
+            if key in changes:
+                hits[rid] = changes[key]
+        if hits:
+            row["runtimeDifferences"] = hits
+
+
+def write_reports(folder, graph, quests, rules, records=()):
     diff = folder / "runtime_diff.json"
-    aliases = {}
+    aliases, data = {}, {}
     if diff.is_file():
         data = json.loads(diff.read_text("utf8"))
         if data.get("graphSource", {}).get("source") == "runtime":
             aliases = {p["runtime"]: p["static"] for kind in ("matchedAuto", "renumbered")
                        for p in data.get(kind, [])}
     report = inspect(graph, quests, rules, aliases)
+    annotate(report, graph, records, aliases, data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
     quests["cycleGate"] = [{k: v for k, v in row.items() if k not in ("inputs", "recipes")}
@@ -245,11 +276,47 @@ def write_reports(folder, graph, quests, rules):
     return report
 
 
-def enforce(folders, summary):
+def cycle_trend(report, baseline):
+    old = {r["id"]: r for r in baseline["active"]}
+    now = {r["id"]: r for r in report["active"]}
+    ignored = {r["id"] for r in report["ignored"]}
+
+    def entries(keys, source):
+        return [{k: source[key][k] for k in ("id", "kind", "item")} for key in sorted(keys)]
+
+    return {"added": entries(now.keys() - old.keys(), now),
+            "retained": entries(now.keys() & old.keys(), now),
+            "removed": entries(old.keys() - now.keys() - ignored, old),
+            "waived": entries(old.keys() & ignored, old)}
+
+
+def trend_summary(folder, report, previous, run):
+    path = previous / "cycle_report.json" if previous else None
+    output = {"baseline": None}
+    message = ""
+    if path and path.is_file():
+        output.update(cycle_trend(report, json.loads(path.read_text("utf8"))))
+        output["baseline"] = run or previous.name
+        message = f"### 循环变化 · {folder.name} · 对比 {output['baseline']}\n\n"
+        for key, title in (("added", "新增"), ("retained", "延续"), ("removed", "移出"), ("waived", "转为豁免")):
+            rows = output[key]
+            message += f"- {title} {len(rows)} 组"
+            if rows and key != "retained":
+                message += " · " + "、".join(f"`{row['item']}`" for row in rows[:5])
+            message += "\n"
+        message += "\n按阻断 ID 比较，证据变化可能同时产生移出和新增。\n\n"
+    (folder / "cycle_trend.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), "utf8")
+    return message
+
+
+def enforce(folders, summary, previous=None, run=None):
     failed = False
     for folder in folders:
         report = json.loads((folder / "cycle_report.json").read_text("utf8"))
-        message = markdown(report, folder.name, 4)
+        baseline = previous
+        if previous and len(folders) > 1:
+            baseline = previous / ("live" if folder.name == "live" else "static")
+        message = trend_summary(folder, report, baseline, run) + markdown(report, folder.name, 4)
         print(message)
         if summary:
             with summary.open("a", encoding="utf8") as f:
@@ -266,5 +333,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", nargs="+", type=Path)
     parser.add_argument("--summary", type=Path)
+    parser.add_argument("--previous", type=Path, help="上次报告目录，双图模式下需包含 static 和 live 子目录")
+    parser.add_argument("--run", help="用于摘要的基线标识")
     args = parser.parse_args()
-    raise SystemExit(enforce(args.folders, args.summary))
+    raise SystemExit(enforce(args.folders, args.summary, args.previous, args.run))

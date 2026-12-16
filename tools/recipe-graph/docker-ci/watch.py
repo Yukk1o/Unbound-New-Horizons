@@ -74,6 +74,16 @@ def run(commit):
                 if not path.exists():
                     raise FileNotFoundError(path)
                 command.extend(["-v", f"{path}:{target}:ro"])
+            # Strict gates can stay red for many commits. Compare against the latest complete pair.
+            for prior in sorted(RESULTS.iterdir(), reverse=True):
+                if prior == result or not re.fullmatch(r"\d{8}T\d{6}Z-[a-f0-9]{12}", prior.name) or prior.is_symlink():
+                    continue
+                files = [prior / mode / "cycle_report.json" for mode in ("static", "live")]
+                if all(f.is_file() and f.resolve().is_relative_to(prior.resolve()) for f in files):
+                    for f in files:
+                        command.extend(["-v", f"{f}:/cycles/{f.parent.name}/cycle_report.json:ro"])
+                    command.extend(["--env", "CYCLE_BASELINE=" + prior.name])
+                    break
             previous = ROOT / "last-good/runtime_diff.json"
             if previous.is_file():
                 command.extend(["-v", f"{previous.resolve()}:/previous.json:ro",

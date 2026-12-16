@@ -75,6 +75,10 @@ def main():
             status = {True: '一致', False: '不一致', None: '未核对'}[w['verified']]
             lines.append(f"| `{w['id']}` | `{w['resource']}` | `{w['field']}` | {w['declared']} | "
                          f"{w['effective']} | {w['chance']:.4g} | {status} |")
+    reasons = Counter(row.get('reason') for row in current['changed'] if row.get('reason'))
+    if reasons:
+        lines.extend(['', '#### 差异判读', ''])
+        lines.extend(f'- {reason} · {count} 条' for reason, count in reasons.most_common())
     groups = Counter((r['staticType'], tuple(r['fields'])) for r in current['changed'])
     if groups:
         lines.extend(['', '#### 内容差异按配方类型与字段分组', '',

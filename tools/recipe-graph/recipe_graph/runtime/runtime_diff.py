@@ -291,6 +291,26 @@ def quantity_warnings(static, runtime=None):
     return rows
 
 
+def difference_reason(row, verified):
+    """Keep the original discrepancy, even when its calculation is verified."""
+    if row['staticType'] != row['runtimeType']:
+        return '配方类型变化'
+    if row['id'] in verified:
+        return '数量按服务端值计算，已核对'
+    if row['emptyRuntimeBody']:
+        return '服务端编码为空，需另验配方行为'
+    if row['fields'] == ['energyRequired']:
+        return '能耗字段差异'
+    if row['fields'] == ['id']:
+        return '配方内部 ID 差异'
+    if row['fields'] == ['result']:
+        a = row['static'].get('result')
+        b = row['runtime'].get('result')
+        if isinstance(a, dict) and 'nbt' in a and {k: v for k, v in a.items() if k != 'nbt'} == b:
+            return '产物 NBT 未保留'
+    return '原料、产物或其他字段待核对'
+
+
 def compare(static, runtime):
     meta = runtime.get('meta', {})
     if meta.get('source') == 'static-collect' or not meta.get('exportedAt'):
@@ -331,6 +351,11 @@ def compare(static, runtime):
     result['renumbered'] = mirror_permutations(left, right, result['changed'])
     moved = {pair['static'] for pair in result['renumbered']}
     result['changed'] = [row for row in result['changed'] if row['id'] not in moved]
+    verified = {w['id'] for w in result['quantityWarnings'] if w['verified'] is True}
+    for row in result['changed']:
+        row['reason'] = difference_reason(row, verified)
+        source = left[row['id']]
+        row['origin'] = source.get('file') or source.get('jar') or source.get('layer')
     unmatched = right.keys() - left.keys()
     candidates = defaultdict(deque)
     for key in sorted(unmatched):

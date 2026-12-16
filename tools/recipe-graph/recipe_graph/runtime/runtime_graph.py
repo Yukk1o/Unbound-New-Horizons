@@ -47,7 +47,8 @@ def live_document(static, runtime):
 def prepare(folder, snapshot):
     def read(path):
         return json.loads(path.read_text('utf-8-sig'))
-    data = live_document(read(folder / EXPORT_FILE), read(snapshot))
+    static = read(folder / EXPORT_FILE)
+    data = live_document(static, read(snapshot))
     probe = snapshot.with_name('interaction_probe.json')
     from recipe_graph.adapters import PROBE
     if PROBE and probe.is_file():
@@ -58,6 +59,14 @@ def prepare(folder, snapshot):
     if diff.get('exportedAt') != data['meta']['exportedAt']:
         raise ValueError('快照与对账报告时间不一致')
     diff['graphSource'] = data['meta']
+    aliases = {p['runtime']: p['static'] for kind in ('matchedAuto', 'renumbered') for p in diff.get(kind, [])}
+    baseline = index(static)
+    for record in data['recipes']:
+        key = record['id']
+        source = baseline.get(aliases.get(key, key), {})
+        for field in ('file', 'jar'):
+            if source.get(field):
+                record[field] = source[field]
     shutil.copyfile(folder / 'mods.json', live / 'mods.json')
     for key, obj in [(Path(EXPORT_FILE).stem, data), ('tags_final', data['tags']), ('runtime_diff', diff)]:
         (live / (key + '.json')).write_text(json.dumps(obj, ensure_ascii=False), 'utf8')
