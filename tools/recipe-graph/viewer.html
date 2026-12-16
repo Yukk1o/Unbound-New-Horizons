@@ -88,6 +88,8 @@ const pretty=x=>x.split(':').pop().replaceAll('_',' ')
 function label(x){
  if(locale.value==='id')return x
  if(x.startsWith('@blueprint/'))return label(x.slice(11))+'蓝图'
+ if(x==='recipe_graph:cyber_wither')return '召唤并击败改造凋灵'
+ if(x==='recipe_graph:cyber_scan')return '义体扫描'
  if(x==='recipe_graph:condenser')return '物质聚合 · 奇点模式'
  if(x.startsWith('@surface/')){
   const [,dim,...parts]=x.split('/')
@@ -241,6 +243,11 @@ if(data.health){
    const panel=section('特殊来源 · '+src.origin)
    if(src.unavailable)el('p',panel,'缺少有效实测记录','bad')
    for(const [mob,n] of Object.entries(src.drops))el('p',panel,label(mob)+' · 事件采样发现 '+n+' 种掉落 · 继承 '+label(src.parents[mob])+' 的生成维度')
+   if(src.bossDrops?.length)el('p',panel,'改造凋灵 · 召唤后可能掉落 '+src.bossDrops.length+' 种物品')
+   for(const [id,tags] of Object.entries(src.emptyTags||{})){
+    const item=R[id]?.[2]?.[0]
+    if(item)jump(panel,item,label(item)+' · 空标签 '+tags.map(t=>'#'+t).join('、'))
+   }
    if(src.singularity)jump(panel,'ae2:singularity','奇点 · 聚合阈值 '+src.singularity)
    el('p',panel,'匠魂试配成功 '+src.crafts.length+' 组，未匹配 '+src.unmatched.length+' 组')
    for(const id of src.crafts)jump(panel,R[id][2][0],label(R[id][2][0]))
@@ -493,6 +500,10 @@ function draw(){
  }else{
   const [type,,outs]=R[selected]
   mid.push({id:type,role:reason(selected),process:true,sub:selected})
+  if(type==='recipe_graph:cyber_wither')el('p',detail,'非和平难度下，用 4 个召唤基座方块和 3 个改造凋灵骷髅头召唤。仅表示实测可能掉落，未评估战斗能力。')
+  if(type==='recipe_graph:cyber_scan')el('p',detail,'扫描仪需要对应义体和纸，默认有 50% 概率生成对应蓝图。')
+  if(type==='ae2:transform'&&R[selected][1].some(s=>s[0].includes('fluid:minecraft:water')))el('p',detail,'将材料投入水中转化。')
+  for(const tag of data.health?.specialSources?.emptyTags?.[selected]||[])el('p',detail,'缺少可用原料标签 #'+tag,'bad')
   if(type==='cyber_ware_port:engineering')el('p',detail,'在义体工作台拆解，按配方概率获得对应义体的蓝图。')
   if(type==='cyber_ware_port:assembly')el('p',detail,'装配需要与目标义体匹配的蓝图。')
   if(type==='recipe_graph:condenser')el('p',detail,'物质聚合器选择奇点模式，安装足够容量的存储组件。圆石为示例投入，未模拟批量供应。')

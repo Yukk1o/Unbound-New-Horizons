@@ -25,6 +25,44 @@ def condenser(cost, products):
                        {"raw": components, "alts": components, "machine": True}]}
 
 
+def water_transforms(recipes, records):
+    # TransformRecipe.CODEC defaults circumstance to FluidTags.WATER.
+    raw = {r["id"]: r["json"] for r in records if r["type"] == "ae2:transform"}
+    for row in recipes:
+        if row["type"] != "ae2:transform":
+            continue
+        data = raw.get(row.get("source", row["id"]))
+        if data is None or "circumstance" in data:
+            continue
+        water = ["fluid:minecraft:water"]
+        row["inputs"].append({"raw": water, "alts": water})
+        row["machineState"] = "hand"
+        row["outputCount"] = data["result"].get("count", 1)
+
+
+def cyber_sources(recipes, items, tags):
+    """A summoned boss is never a free mob source. Each row is one possible drop."""
+    skull = "cyber_ware_port:cyber_wither_skeleton_skull"
+    bases = sorted(set(tags.get("block", {}).get("minecraft:wither_summon_base_blocks", [])))
+    targets = {r["outputs"][0] for r in recipes if r["type"] == "cyber_ware_port:assembly" and len(r["outputs"]) == 1}
+    if bases:
+        for item in sorted(set(items)):
+            recipes.append({"id": "@cyber_wither/" + item, "type": "recipe_graph:cyber_wither",
+                            "machineState": "hand", "ok": True, "outputs": [item],
+                            "inputs": [{"raw": [skull], "alts": [skull], "count": 3},
+                                       {"raw": ["#block:minecraft:wither_summon_base_blocks"],
+                                        "alts": bases, "count": 4}]})
+    # ScannerBlockEntity.hasRecipe needs paper and an existing implant.
+    scanner = ["cyber_ware_port:scanner"]
+    for item in sorted(targets.intersection(tags.get("item", {}).get("cyber_ware_port:cyberware", []))):
+        output = "@blueprint/" + item
+        recipes.append({"id": "@scan/" + item, "type": "recipe_graph:cyber_scan", "ok": True,
+                        "outputs": [output], "outputChances": {output: .5},
+                        "inputs": [{"raw": [item], "alts": [item]},
+                                   {"raw": ["minecraft:paper"], "alts": ["minecraft:paper"]},
+                                   {"raw": scanner, "alts": scanner, "machine": True}]})
+
+
 def blueprints(recipes, records):
     # CyberwareWorkbenchBlockEntity.getActiveAssemblyRecipe compares the target
     # carried by the blueprint. An unrelated blueprint never unlocks assembly.
@@ -43,7 +81,7 @@ def blueprints(recipes, records):
                 row.setdefault("outputChances", {})[token] = chance
 
 
-def attach(folder, doc, recipes, records, mobs):
+def attach(folder, doc, recipes, records, mobs, tags=None):
     ref = json.loads(DATA.read_text("utf8"))
     mods = json.loads((folder / "mods.json").read_text("utf8")) if (folder / "mods.json").exists() else {}
     runtime = doc.get("meta", {}).get("source") == "runtime"
@@ -56,10 +94,15 @@ def attach(folder, doc, recipes, records, mobs):
 
     if matches("cyber_ware_port"):
         blueprints(recipes, records)
+    if matches("ae2"):
+        water_transforms(recipes, records)
     if not evidence or evidence.get("errors"):
         info["unavailable"] = True
         return info
     if matches("cyber_ware_port"):
+        boss = evidence.get("drops", {}).get("cyber_ware_port:cyber_wither", [])
+        cyber_sources(recipes, boss, tags or doc.get("tags", {}))
+        info["bossDrops"] = sorted(set(boss))
         for mob, items in evidence.get("drops", {}).items():
             if mob not in ref["parents"] or not items:
                 continue
@@ -77,6 +120,13 @@ def attach(folder, doc, recipes, records, mobs):
     if matches("modernfoundry"):
         templates = {r["id"]: r["json"] for r in records if r["id"] in ref["templates"]}
         rows = {r["id"]: r for r in recipes if r["id"] in templates}
+        item_tags = doc.get("tags", {}).get("item", {})
+        info["emptyTags"] = {}
+        for key, template in templates.items():
+            missing = sorted({v["tag"] for v in template.get("key", {}).values()
+                              if isinstance(v, dict) and "tag" in v and not item_tags.get(v["tag"])})
+            if missing:
+                info["emptyTags"][key] = missing
         for sample in evidence.get("grids", []):
             key = sample.get("recipe")
             if not key:
@@ -92,9 +142,8 @@ def attach(folder, doc, recipes, records, mobs):
             grid = sample["grid"]
             if len(grid) != len(symbols):
                 continue
-            tags = doc["tags"]["item"]
             if any(isinstance(part := raw["key"].get(symbol), dict) and
-                   "tag" in part and item not in tags.get(part["tag"], [])
+                   "tag" in part and item not in item_tags.get(part["tag"], [])
                    for symbol, item in zip(symbols, grid)):
                 continue
             counts = Counter(item for item in grid if item != "minecraft:air")

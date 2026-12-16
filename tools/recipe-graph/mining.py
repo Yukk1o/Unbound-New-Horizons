@@ -286,6 +286,10 @@ def structure_sources(data, unknown):
         if meteorite and key == 'ae2:meteorite' and obj.get('type') == 'ae2:ae2mtrt':
             for dim in sorted(worlds):
                 yield dim, 'ae2:sky_stone_block', key, 'MeteoritePlacer'
+                # placeMeteoriteSkyStone runs independently of the press chest.
+                if not meteorite.get('flawlessOnly'):
+                    yield dim, 'ae2:quartz_block', key, 'MeteoritePlacer.getQuartzBudList'
+                yield dim, 'ae2:quartz_cluster', key, 'BuddingCertusQuartzBlock.randomTick'
                 if meteorite['presses']:
                     yield dim, 'ae2:mysterious_cube', key, 'MeteoritePlacer.placeChest · ' + meteorite['config']
             continue
@@ -461,10 +465,13 @@ def build(data, cfg, terrain):
                 unknown[block] = '缺少矿石采掘等级，未放行'
                 inputs.append(slot(['@ability/mine/' + block], tool=True))
             inputs.extend(slot([x], tool=True) for x in conditions)
+            notes = []
+            if block == 'ae2:quartz_cluster' and 'ae2:meteorite' in evidence:
+                notes.append('保留赛特斯石英母岩，留出相邻空间，等待随机刻使晶簇长成')
+            if block in ('ae2:mysterious_cube', 'ae2:quartz_cluster') and '@ability/silk_touch' not in conditions:
+                notes.append('不使用精准采集')
             recipe(f'@{kind}/{dim}/{block}/{i}', kind, inputs, item,
-                   mining={'dimension': dim, 'block': block, 'sources': evidence,
-                           'conditions': ['不使用精准采集'] if block == 'ae2:mysterious_cube'
-                           and '@ability/silk_touch' not in conditions else []})
+                   mining={'dimension': dim, 'block': block, 'sources': evidence, 'conditions': notes})
     for r in recipes:
         block = r.get('mining', {}).get('block')
         if block in events.get('tools', {}):

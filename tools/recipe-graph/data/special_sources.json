@@ -168,6 +168,41 @@
       "cyber_ware_port:skin_upgrades_immuno",
       "cyber_ware_port:skin_upgrades_solar_skin",
       "cyber_ware_port:skin_upgrades_subdermal_spikes"
+    ],
+    "cyber_ware_port:cyber_wither": [
+      "cyber_ware_port:bone_upgrades_bonebattery",
+      "cyber_ware_port:bone_upgrades_boneflex",
+      "cyber_ware_port:bone_upgrades_bonelacing",
+      "cyber_ware_port:brain_upgrades_consciousness_transmitter",
+      "cyber_ware_port:brain_upgrades_cortical_stack",
+      "cyber_ware_port:brain_upgrades_ender_jammer",
+      "cyber_ware_port:brain_upgrades_matrix",
+      "cyber_ware_port:brain_upgrades_neural_contextualizer",
+      "cyber_ware_port:brain_upgrades_radio",
+      "cyber_ware_port:cybereye_upgrades_hudjack",
+      "cyber_ware_port:cybereye_upgrades_night_vision",
+      "cyber_ware_port:cybereye_upgrades_targeting",
+      "cyber_ware_port:cybereye_upgrades_underwater_vision",
+      "cyber_ware_port:cybereye_upgrades_zoom",
+      "cyber_ware_port:cybereyes",
+      "cyber_ware_port:cyberheart",
+      "cyber_ware_port:dense_battery",
+      "cyber_ware_port:heart_upgrades_coupler",
+      "cyber_ware_port:heart_upgrades_defibrillator",
+      "cyber_ware_port:heart_upgrades_medkit",
+      "cyber_ware_port:heart_upgrades_platelets",
+      "cyber_ware_port:lower_organs_upgrades_adrenaline",
+      "cyber_ware_port:lower_organs_upgrades_battery",
+      "cyber_ware_port:lower_organs_upgrades_liver_filter",
+      "cyber_ware_port:lower_organs_upgrades_metabolic",
+      "cyber_ware_port:lungs_upgrades_hyperoxygenation",
+      "cyber_ware_port:lungs_upgrades_oxygen",
+      "cyber_ware_port:muscle_upgrades_muscle_replacements",
+      "cyber_ware_port:muscle_upgrades_wired_reflexes",
+      "cyber_ware_port:skin_upgrades_fake_skin",
+      "cyber_ware_port:skin_upgrades_immuno",
+      "cyber_ware_port:skin_upgrades_solar_skin",
+      "cyber_ware_port:skin_upgrades_subdermal_spikes"
     ]
   },
   "grids": [
@@ -260,6 +295,8 @@
   "templates": {
     "modernfoundry:tools/armor/travelers/goggles": "8371d1730bf55a69b186030927ba78b4276545dc438de6d70f000fb13429f804",
     "modernfoundry:tools/armor/travelers/pants": "5562da7ce8e64c5b3a49908c45dcf808bfc2ccbde064bda20cd0da62ecf55e8f",
-    "modernfoundry:tools/armor/travelers/shield": "a72372d576b03d39da96a3688da4aee218bde226699497a2de2c09248d31f5f7"
+    "modernfoundry:tools/armor/travelers/shield": "a72372d576b03d39da96a3688da4aee218bde226699497a2de2c09248d31f5f7",
+    "modernfoundry:tools/armor/travelers/boots": "d93d258d62b1ee349972ce286a6bc7167d9ab7189d85170c7ddca8bab5d7d1c4",
+    "modernfoundry:tools/armor/travelers/chestplate": "ec551f11c9db6fae9c3d17cfb8aefb750f22ee1c0e88cbf908cbba375e17abd5"
   }
 }

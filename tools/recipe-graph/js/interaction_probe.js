@@ -103,7 +103,7 @@ function rgSources(server, report) {
   try {
     var Drop = Java.loadClass('net.neoforged.neoforge.event.entity.living.LivingDropsEvent')
     var Handler = Java.loadClass('com.maxwell.cyber_ware_port.common.entity.EntitiesItemDropEvents')
-    var mobs = ['cyber_zombie','cyber_skeleton','cyber_creeper','cyber_wither_skeleton']
+    var mobs = ['cyber_zombie','cyber_skeleton','cyber_creeper','cyber_wither_skeleton','cyber_wither']
     for (var m=0;m<mobs.length;m++) {
       var name = 'cyber_ware_port:'+mobs[m]
       var mob = level.createEntity(name)
@@ -111,13 +111,13 @@ function rgSources(server, report) {
       var event = new Drop(mob,level.damageSources().generic(),drops,true)
       var seen = src.drops[name] = []
       mob.getRandom().setSeed(12345)
-      for (var n=0;n<4096;n++) {
+      for (var n=0;n<(mobs[m]==='cyber_wither'?512:4096);n++) {
         Handler.onLivingDrops(event)
-        if (!drops.isEmpty()) {
-          var id = String(drops.get(0).getItem().id)
+        for (var j=0;j<drops.size();j++) {
+          var id = String(drops.get(j).getItem().id)
           if (seen.indexOf(id)<0) seen.push(id)
-          drops.clear()
         }
+        drops.clear()
       }
       seen.sort()
     }

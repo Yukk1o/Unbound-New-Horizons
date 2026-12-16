@@ -878,7 +878,7 @@ def main():
     special = {}
     if config.get("specialSources"):
         import special_sources
-        special = special_sources.attach(input_path.parent, doc, graph_recipes, recipes_raw, loot_sources)
+        special = special_sources.attach(input_path.parent, doc, graph_recipes, recipes_raw, loot_sources, tags)
         if mob_items is not loot_sources:
             for item, mobs in loot_sources.items():
                 mob_items[item] = sorted(set(mob_items.get(item, [])) | set(mobs))
@@ -1233,6 +1233,8 @@ def main():
     L.append(f"- 设备前无原料的配方中，待核对 {health['skippedZeroInput']} 条，"
              f"需完整结构 {decisions['counts'].get('structure', 0)} 条，"
              f"配置放行 {decisions['counts'].get('explicit', 0)} 条。详见 normalization_coverage.json 的 zeroInputDecisions。")
+    for key, missing in special.get("emptyTags", {}).items():
+        L.append(f"- 匠魂材料配方 `{key}` 缺少可用标签 " + "、".join(f"`#{t}`" for t in missing))
     L.append(f"- 匠魂材料配方使用静态模板补充 {len(coverage['materialTemplates'])} 条，试配通过 {len(special.get('crafts', []))} 组，其他材料条件待核对。")
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:

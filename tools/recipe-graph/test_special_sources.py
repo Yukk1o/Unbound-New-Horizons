@@ -24,6 +24,51 @@ class SpecialTests(unittest.TestCase):
         self.assertFalse(list(block_drops(table, state={"Name": "minecraft:sweet_berry_bush",
                                                        "Properties": {"age": "1"}})))
 
+    def test_meteorite_growth_does_not_require_press_chest(self):
+        data = terrain()
+        data["worldLoot"] = {"meteorite": {"presses": False, "flawlessOnly": True}}
+        def rows():
+            return [row for row in build(data, {}, {})[0] if "ae2:meteorite" in row.get("mining", {}).get("sources", {})]
+        sources = rows()
+        cluster = next(r for r in sources if r["outputs"] == ["ae2:certus_quartz_crystal"])
+        self.assertTrue(cluster["id"].startswith("@salvage/"))
+        self.assertIn("minecraft:wooden_pickaxe", cluster["inputs"][1]["alts"])
+        self.assertNotIn(["ae2:quartz_block"], [r["outputs"] for r in sources])
+        data["worldLoot"]["meteorite"]["flawlessOnly"] = False
+        self.assertIn(["ae2:quartz_block"], [r["outputs"] for r in rows()])
+        data["worldgen/structure_set"].pop("ae2:meteorite")
+        self.assertFalse(rows())
+
+    def test_water_only_for_default_transform(self):
+        from special_sources import water_transforms
+        rows = [dict(id=k, type="ae2:transform", inputs=[]) for k in ("a", "b")]
+        records = [dict(rows[0], json={"result": {"count": 2}}),
+                   dict(rows[1], json={"circumstance": {"type": "explosion"}})]
+        water_transforms(rows, records)
+        self.assertEqual(rows[0]["inputs"][0]["alts"], ["fluid:minecraft:water"])
+        self.assertEqual(rows[0]["outputCount"], 2)
+        self.assertFalse(rows[1]["inputs"])
+
+    def test_boss_and_scanner_are_gated(self):
+        from special_sources import cyber_sources
+        from mobdrops import index_graph, build_routes
+        target = "cyber_ware_port:heart_upgrades_medkit"
+        tags = {"block": {"minecraft:wither_summon_base_blocks": ["minecraft:soul_sand"]},
+                "item": {"cyber_ware_port:cyberware": [target]}}
+        rows = [{"type": "cyber_ware_port:assembly", "outputs": [target]}]
+        cyber_sources(rows, [target], tags)
+        recipes = rows[1:]
+        self.assertEqual([s["count"] for s in recipes[0]["inputs"]], [3, 4])
+        _, consumers = index_graph(recipes)
+        roots = ["minecraft:soul_sand", "minecraft:paper", "cyber_ware_port:scanner"]
+        def solve():
+            return build_routes(recipes, consumers, roots, (), (), ())
+        self.assertNotIn(target, solve())
+        roots.append("cyber_ware_port:cyber_wither_skeleton_skull")
+        self.assertIn("@blueprint/" + target, solve())
+        roots.remove("minecraft:paper")
+        self.assertNotIn("@blueprint/" + target, solve())
+
     def test_condenser_capacity_and_cost(self):
         products = {"ae2:condenser", "ae2:cell_component_16k"}
         self.assertIsNone(condenser(256000, products))

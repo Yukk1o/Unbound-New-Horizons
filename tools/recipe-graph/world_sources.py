@@ -71,7 +71,9 @@ def prepare(l0, kubejs, config):
     if jar.endswith("appliedenergistics2-19.2.20.jar"):
         path = config / "ae2-common.toml"
         settings = tomllib.loads(path.read_text("utf-8-sig")) if path.exists() else {}
-        state["meteorite"] = {"presses": settings.get("worldGen", {}).get("spawnPressesInMeteorites", True) is True,
+        gen = settings.get("worldGen", {})
+        state["meteorite"] = {"presses": gen.get("spawnPressesInMeteorites", True) is True,
+                              "flawlessOnly": gen.get("spawnFlawlessOnly", False) is True,
                               "config": "ae2-common.toml" if path.exists() else "19.2.20 默认配置"}
     return state
 
