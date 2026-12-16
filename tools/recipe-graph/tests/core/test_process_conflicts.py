@@ -71,6 +71,39 @@ class ProcessTests(unittest.TestCase):
         self.assertEqual(observation(hit, [case])["status"], "MATCHED")
         self.assertEqual(observation(hit, [dict(case, domain="mbd2:other")])["status"], "UNVERIFIED")
 
+    def test_cache_is_not_a_switch_or_a_first_source(self):
+        row = {"recipes": ["a", "b"], "domain": "mbd2:test", "inputs": ["iron"], "overlap": "exact",
+               "process": {"amounts": [[1, 1]], "roles": [["input", "input"]], "conditions": [{}, {}],
+                           "results": [[["x", 1]], [["y", 2]]]}}
+        run = dict(id="a", ticks=10, duration=10, status="IDLE", outputs=[["x", 1]])
+        alternate = dict(run, id="b", requested="b", outputs=[["y", 2]])
+        case = dict(sample(row), matches=["a", "b"], first="a", method="mbd2.lookup",
+                    execution=run, trials=[alternate])
+        evidence = observation(row, [case])["execution"]
+        self.assertEqual(evidence["cache"], ["b"])
+        self.assertFalse(evidence["seeded"])
+        self.assertEqual(evidence["cold"]["id"], "a")
+        alternate["seeded"] = dict(alternate, repeat=alternate.copy())
+        switched = observation(row, [case])
+        self.assertEqual(switched["status"], "MATCHED")
+        self.assertEqual(switched["execution"]["repeat"], ["b"])
+        for change in (dict(ticks=9), dict(status="WORKING"), dict(outputs=[["y", 3]]), dict(id="c")):
+            alternate["seeded"] = dict(alternate, **change)
+            self.assertFalse(observation(row, [case])["execution"]["seeded"])
+        case["execution"] = dict(run, outputs=[["x", 2]])
+        self.assertNotIn("cold", observation(row, [case])["execution"])
+
+    def test_mmcr_requires_both_commits(self):
+        a, b = mmcr("a"), mmcr("b")
+        for r in (a, b):
+            del r["json"]["requirements"][1]
+        hit, = analyze(a, b)[0]
+        run = dict(id="a", inputs=True, done=False, outputs=[["a", 1]])
+        case = dict(sample(hit), matches=["a", "b"], first="a", method="mmcr.search", execution=run)
+        self.assertNotIn("cold", observation(hit, [case])["execution"])
+        run["done"] = True
+        self.assertEqual(observation(hit, [case])["execution"]["cold"], run)
+
     def test_probe_scope(self):
         a, b = mmcr("a"), mmcr("b")
         self.assertIsNone(sample(analyze(a, mmcr("c", amount=200))[0][0]))

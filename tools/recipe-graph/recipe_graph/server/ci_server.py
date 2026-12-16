@@ -1,5 +1,5 @@
 """Prepare an isolated CI instance, then wait for the live recipe export."""
-from recipe_graph.paths import EXPORT_FILE, REPO_ROOT
+from recipe_graph.paths import EXPORT_FILE, REPO_ROOT, MACHINES
 from recipe_graph.adapters import PROBE
 import argparse
 import hashlib
@@ -148,5 +148,16 @@ if __name__ == '__main__':
                 doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
                 cases = samples(doc["recipes"], doc["tags"]["item"],
                                 registries=doc["tags"], enabled=doc.get("extensions", ()))
+                if MACHINES.is_file():
+                    config = json.loads(MACHINES.read_text("utf-8-sig"))
+                    machines = config.get("machinesByType", {})
+                    for case in cases:
+                        if case["domain"].startswith("mbd2:"):
+                            blocks = machines.get(case["domain"][5:], [])
+                            if isinstance(blocks, list) and len(blocks) == 1 and isinstance(blocks[0], str):
+                                case["block"] = blocks[0]
+                                ports = config.get("probePorts", {}).get(blocks[0])
+                                if ports:
+                                    case["ports"] = ports
                 script.write_text(text.replace("/*RG_CASES*/[]", json.dumps(cases)), "utf8")
         run(args.base)

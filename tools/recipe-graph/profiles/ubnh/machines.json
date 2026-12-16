@@ -1,4 +1,11 @@
 {
+  "probePorts": {
+    "new_horizoncore:chemical_reactor": [
+      "new_horizoncore:lv_energy_port_in",
+      "new_horizoncore:lv_fluid_port_in",
+      "new_horizoncore:lv_fluid_port_out"
+    ]
+  },
   "craftingTypes": {
     "shaped": [
       "enderio:shaped_entity_storage",

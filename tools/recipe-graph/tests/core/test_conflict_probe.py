@@ -29,6 +29,26 @@ class ConflictProbeTests(unittest.TestCase):
                        [dict(self.case, selected="c")], [dict(self.case, output=["dust", 2])]):
             self.assertEqual(observation(self.row, checks)["status"], "UNVERIFIED")
 
+    def test_cold_start_is_independent_and_retains_other_sample_winners(self):
+        from unittest.mock import patch
+
+        rows, checks = [], []
+        for source, winner in (("ore", "a"), ("plate", "b")):
+            row = dict(self.row, domain="mmcr:pool", inputs=[source],
+                       process={"roles": [["input", "input"]], "amounts": [[1, 1]],
+                                "conditions": [{}, {}], "results": [[["dust", 1]], [["part", 2]]]})
+            run = dict(id=winner, inputs=True, done=True, outputs=[row["outputs"][row["recipes"].index(winner)]])
+            rows.append(row)
+            checks.append(dict(sample(row), first=winner, matches=["a", "b"], method="mmcr.search", execution=run))
+        graph = {"snapshot": {"source": "runtime"}, "solver": {"roots": []},
+                 "health": {"interactions": {"server": {"conflicts": checks}}}}
+        with patch("recipe_graph.checks.conflict_probe.replay", return_value={}) as replay:
+            trial = analyze(graph, {"active": rows[:1], "ignored": []}, {})
+            self.assertNotIn("excluded", trial)
+            self.assertEqual(replay.call_args.args[2], {"b"})
+            analyze(graph, {"active": rows, "ignored": []}, {})
+            self.assertEqual(replay.call_args.args[2], set())
+
     def test_impact_does_not_mutate_graph_or_confuse_partial_matches(self):
         rows = {"a": ("ore", "dust"), "b": ("ore", "part"), "machine": ("part", "press"),
                 "travel": ("press", "@dim/moon"), "use": ("press", "plate")}

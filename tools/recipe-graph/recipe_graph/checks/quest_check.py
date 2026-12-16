@@ -238,6 +238,13 @@ def audit_report(audit):
                           f"依赖循环组新增 {len(trial['newGroups'])}，移出 {len(trial['removedGroups'])}。", ""])
             for x, why in trial["causes"].items():
                 lines.append(f"- `{x}` · 原路线涉及 " + "、".join(why))
+        if cold := trial.get("coldStart"):
+            lines += ["", "## 机器空仓试算", "", cold["scope"], ""]
+            if cold.get("error"):
+                lines.append(cold["error"])
+            if "lost" in cold:
+                lines.append(f"失去来源 {len(cold['lost'])} 项，涉及 {len(cold['quests'])} 个任务条件。")
+                lines.extend(f"- `{x}`" for x in cold["lost"])
     for kind, title in [("conflict", "配方冲突"), ("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
                         ("bypass", "可能提前制作"), ("scenario", "专项场景")]:
         group = [r for r in rows if r["kind"] == kind]
@@ -249,6 +256,17 @@ def audit_report(audit):
                 lines.append(f"- {r['domain']} · {label} · 示例输入（空格为 —）")
                 if obs := r.get("probe"):
                     lines.append(f"- {obs['status']} · " + (obs.get("reason") or "默认选中 " + obs["selected"]))
+                    if test := obs.get("execution"):
+                        if run := test.get("cold"):
+                            mode = "单次收支模拟" if test["mode"] == "plan" else f"空仓加工 {run['ticks']} tick"
+                            lines.append(f"- {mode} · `{run['id']}` · {run['outputs']}")
+                            if test.get("ports"):
+                                lines.append("- 使用临时接口，未验证完整结构")
+                        for key, note in (("cache", "模拟缓存"), ("seeded", "预放目标产物"), ("repeat", "清空后继续加工")):
+                            if test[key]:
+                                lines.append(f"- {note} · " + "、".join(test[key]))
+                        if test.get("error"):
+                            lines.append(f"- 加工待核实 · {test['error']}")
                 if process := r.get("process"):
                     for item, role, amounts in zip(r["inputs"], process["roles"], process["amounts"]):
                         lines.append(f"  - `{item}` · A {role[0]} ×{amounts[0]} / B {role[1]} ×{amounts[1]}")

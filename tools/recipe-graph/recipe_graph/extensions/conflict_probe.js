@@ -17,7 +17,7 @@ function rgConflicts(server, report) {
         obs.amounts = sample.amounts
         obs.energy = sample.energy
         if (sample.domain.indexOf('mmcr:') === 0) rgMMSearch(sample, obs)
-        else rgMBDSearch(manager, sample, obs)
+        else rgMBDSearch(manager, sample, obs, level)
       } else if (sample.domain === 'minecraft:crafting') {
         var Input = Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
         var Type = Java.loadClass('net.minecraft.world.item.crafting.RecipeType')

@@ -19,11 +19,14 @@ function rgMMSearch(s, obs) {
     Module.notRequired(),0,null,null,new List(),new List(),new List(),'','',0,false,false,0,0,1)
   var Context = Java.loadClass('cn.howxu.mmcr.api.recipe.CraftingContext')
   var Value = Java.loadClass('cn.howxu.mmcr.api.recipe.RecipeSearchTask$PlanningValue')
-  function plan(recipe) {
+  function plan(recipe, run, seed) {
     var slots = new Slots()
     slots.setSize(s.materials.length)
     var outputs = new Slots()
     outputs.setSize(16)
+    if (seed) {
+      for (var n=0;n<outputs.getSlots();n++) outputs.setStackInSlot(n,Item.of(seed))
+    }
     for (var i=0;i<s.materials.length;i++) {
       if (s.materials[i].indexOf('fluid:')===0) throw Error('unsupported fluid hatch')
       slots.setStackInSlot(i,Item.of(s.materials[i],s.amounts[i]))
@@ -32,7 +35,20 @@ function rgMMSearch(s, obs) {
     caps.add(new Bus(slots,IO.INPUT))
     caps.add(new Bus(outputs,IO.OUTPUT))
     if (s.energy) caps.add(new Hatch(new Battery(10000000,10000000,10000000,10000000),IO.INPUT))
-    return new Context(new Ports(caps)).planStartResult(recipe,1).successful()
+    var ctx = new Context(new Ports(caps))
+    var planned = ctx.planStartResult(recipe,1)
+    if (!run) return planned.successful()
+    var result = {inputs:planned.plan().commitInputs(),outputs:[]}
+    if (!result.inputs) return result
+    var finish = ctx.planOutputs(recipe,recipe.machineOutputs(),1)
+    result.done = finish.successful() && finish.plan().commitOutputs()
+    for (var k=0;k<outputs.getSlots();k++) {
+      var stack = outputs.getStackInSlot(k)
+      var count=Number(stack.getCount())-(seed?1:0)
+      if (seed && (String(stack.id)!==seed || count<0)) throw Error('seed changed')
+      if (count>0) result.outputs.push([String(stack.id),count])
+    }
+    return result
   }
   obs.method = 'mmcr.search'
   var possible = new List()
@@ -48,9 +64,39 @@ function rgMMSearch(s, obs) {
   var first = Task.forPlanningValues(snapshot,pool,0,0,possible,plans).compute()
   if (first.success()) obs.first = String(first.recipe().id())
   else obs.failure = String(first.failure())
+  if (!first.success() || possible.size()>32) return
+  try {
+    obs.execution = plan(first.recipe(),true)
+    obs.execution.id = obs.first
+    obs.trials = []
+    for (var a=0;a<possible.size();a++) {
+      var chosen=possible.get(a)
+      if (String(chosen.id())===obs.first) continue
+      var trial=plan(chosen,true)
+      trial.id=String(chosen.id())
+      if (trial.outputs.length===1 && Item.of(trial.outputs[0][0]).getMaxStackSize()>1) {
+        var seed=trial.outputs[0][0]
+        var filtered=new List()
+        var values=new List()
+        for (var b=0;b<possible.size();b++) {
+          var candidate=possible.get(b)
+          if (plan(candidate,false,seed)) {
+            filtered.add(candidate)
+            values.add(Value.success(candidate.id()))
+          }
+        }
+        var picked=Task.forPlanningValues(snapshot,pool,0,0,filtered,values).compute()
+        if (picked.success()) {
+          trial.seeded=plan(picked.recipe(),true,seed)
+          trial.seeded.id=String(picked.recipe().id())
+        }
+      }
+      obs.trials.push(trial)
+    }
+  } catch(e) {obs.executionError=String(e)}
 }
 
-function rgMBDSearch(manager, s, obs) {
+function rgMBDSearch(manager, s, obs, level) {
   var RL = Java.loadClass('net.minecraft.resources.ResourceLocation')
   var registry = Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
   var type = registry.RECIPE_TYPE.get(RL.parse(s.domain.substring(5)))
@@ -109,4 +155,102 @@ function rgMBDSearch(manager, s, obs) {
     if (ok) obs.matches.push(String(holder.id()))
   }
   if (obs.matches.length) obs.first = obs.matches[0]
+  if (!s.block || !obs.matches.length || obs.matches.length>32) return
+  obs.block=s.block
+  if (s.ports) obs.ports=s.ports
+  // Detached block entities, never installed in the world. The level supplies
+  // the profiler and recipe manager. A new instance isolates each experiment.
+  function run(cached, seed) {
+    var block = registry.BLOCK.get(RL.parse(s.block))
+    var Pos = Java.loadClass('net.minecraft.core.BlockPos')
+    var be = block.newBlockEntity(new Pos(0,level.getMaxBuildHeight()+16,0),block.defaultBlockState())
+    be.setLevel(level)
+    var machine = be.getMetaMachine()
+    var logic = machine.getRecipeLogic()
+    var ports = {}
+    var table = logic.getRecipeCapabilitiesProxy()
+    if (s.ports && table.isEmpty()) {
+      for (var q=0;q<s.ports.length;q++) {
+        var part=registry.BLOCK.get(RL.parse(s.ports[q]))
+        var port=part.newBlockEntity(new Pos(q+1,level.getMaxBuildHeight()+16,0),part.defaultBlockState())
+        port.setLevel(level)
+        table.putAll(port.getMetaMachine().getRecipeCapabilitiesProxy())
+      }
+    }
+    var cells = table.cellSet().iterator()
+    while(cells.hasNext()) {
+      var cell = cells.next()
+      ports[String(cell.getRowKey())+'_'+String(cell.getColumnKey().name)] = cell.getValue().get(0).trait
+    }
+    if (String(machine.getRecipeType())!==s.domain.substring(5)) throw Error('machine type mismatch')
+    var out=ports.OUT_item && ports.OUT_item.storage
+    if (seed && out) {
+      for (var o=0;o<out.getSlots();o++) out.setStackInSlot(o,Item.of(seed))
+    }
+    var tank=ports.OUT_fluid && ports.OUT_fluid.storages[0]
+    if (seed && tank && !out) tank.setFluid(Fluid.of(seed.substring(6),1))
+    // A seeded run has no injected cache. Remove all seed items before
+    // measuring net output, then re-feed the same machine with empty outputs.
+    function cycle(cached, seed) {
+      var slot=0
+      if (!ports.IN_forge_energy) throw Error('missing power port')
+      var power=ports.IN_forge_energy.storage
+      power.receiveEnergy(100000000,false)
+      for(var h=0;h<stacks.length;h++) {
+        if (s.materials[h].indexOf('fluid:')===0) ports.IN_fluid.storages[0].setFluid(stacks[h].copy())
+        else ports.IN_item.storage.setStackInSlot(slot++,stacks[h].copy())
+      }
+      var result={outputs:[]}
+      if (cached) logic.setLastRecipe(manager.byKey(RL.parse(cached)).get().value().copy())
+      logic.findAndHandleRecipe()
+      result.id=String(logic.getLastOriginRecipe() || (logic.getLastRecipe() && logic.getLastRecipe().id))
+      result.duration=logic.getDuration()
+      var t=0
+      while(t<1200 && logic.isWorking()) {
+        t++
+        power.receiveEnergy(100000000,false)
+        logic.serverTick()
+      }
+      result.ticks=t
+      result.status=String(logic.getStatus())
+      if (!out && tank) {
+        var fluid=tank.getFluid()
+        var name='fluid:'+String(registry.FLUID.getKey(fluid.getFluid()))
+        var volume=fluid.getAmount()-(seed?1:0)
+        if(seed && (name!==seed || volume<0)) throw Error('seed changed')
+        if(volume>0) result.outputs.push([name,volume])
+        tank.setFluid(Java.loadClass('net.neoforged.neoforge.fluids.FluidStack').EMPTY)
+        return result
+      }
+      if (!out) throw Error("missing item output")
+      result.slots=out.getSlots()
+      for (var u=0;u<out.getSlots();u++) {
+        var made=out.getStackInSlot(u)
+        var count=Number(made.getCount())-(seed?1:0)
+        if (seed && (String(made.id)!==seed || count<0)) throw Error('seed changed')
+        if (count>0) result.outputs.push([String(made.id),count])
+        out.setStackInSlot(u,Item.of('minecraft:air'))
+      }
+      return result
+    }
+    logic.valid()
+    try {
+      var first=cycle(cached,seed)
+      if (seed && first.outputs.length) first.repeat=cycle(null,null)
+      return first
+    } finally {logic.inValid()}
+  }
+  try {
+    obs.execution=run(null)
+    obs.trials=[]
+    for(var c=0;c<obs.matches.length;c++) {
+      var id=obs.matches[c]
+      if(id===obs.execution.id) continue
+      // Synthetic cache only tests engine capability, never player access.
+      var alt=run(id)
+      alt.requested=id
+      if (alt.outputs.length===1 && alt.id===id) alt.seeded=run(null,alt.outputs[0][0])
+      obs.trials.push(alt)
+    }
+  } catch(e) {obs.executionError=String(e)}
 }

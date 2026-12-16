@@ -6,6 +6,54 @@ from recipe_graph.checks.cycle_gate import dependencies
 from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
+def execution(row, case):
+    """Keep control experiments separate from a cold start and from gate decisions."""
+    mmcr = case["method"] == "mmcr.search"
+    result = {"mode": "plan" if mmcr else "ticks", "cache": [], "seeded": [], "repeat": []}
+    if case.get("executionError"):
+        result["error"] = case["executionError"]
+    if case.get("block"):
+        result["block"] = case["block"]
+    if case.get("ports"):
+        result["ports"] = case["ports"]
+
+    def completed(run):
+        if not run or run.get("id") not in case["matches"] or not run.get("outputs"):
+            return False
+        if mmcr:
+            return run.get("inputs") is True and run.get("done") is True
+        return (run.get("status") == "IDLE" and run.get("duration", 0) > 0
+                and run.get("ticks") == run["duration"])
+
+    def verified(run, rid):
+        if rid not in row["recipes"] or not completed(run) or run["id"] != rid:
+            return False
+        expected = row["process"]["results"][row["recipes"].index(rid)]
+        return sorted(map(tuple, run["outputs"])) == sorted(map(tuple, expected))
+
+    cold = case.get("execution")
+    if not completed(cold):
+        result.setdefault("error", "未能核对空输出仓的加工结果")
+        return result
+    rid = cold["id"]
+    if rid in row["recipes"] and not verified(cold, rid):
+        result["error"] = "空输出仓的实际产物或数量与配方不符"
+        return result
+    result["cold"] = cold
+    for trial in case.get("trials", []):
+        target = trial.get("id") if mmcr else trial.get("requested")
+        if target == rid or not verified(trial, target):
+            continue
+        if not mmcr:
+            result["cache"].append(target)
+        seeded = trial.get("seeded")
+        if verified(seeded, target):
+            result["seeded"].append(target)
+            if not mmcr and verified(seeded.get("repeat"), target):
+                result["repeat"].append(target)
+    return result
+
+
 def observation(row, checks, *, automated=False):
     expected = sample(row)
     if expected is None:
@@ -26,9 +74,13 @@ def observation(row, checks, *, automated=False):
         if (case.get("method") != method or not set(row["recipes"]).issubset(matches)
                 or not first or first not in matches):
             return dict(unknown, reason="服务端未同时匹配两条配方或未返回首选候选", matches=matches)
-        return {"status": "MATCHED", "method": method, "matches": matches, "first": first,
-                "reason": ("独立控制器、临时总线和空输出仓下的搜索结果" if method == "mmcr.search"
-                           else "按运行时索引和原料条件匹配的首条候选") + "，未验证整机执行"}
+        evidence = {"status": "MATCHED", "method": method, "matches": matches, "first": first,
+                    "reason": "独立控制器的搜索首选" if method == "mmcr.search" else "运行时索引首选"}
+        if "execution" in case or case.get("executionError"):
+            evidence["execution"] = execution(row, case)
+        else:
+            evidence["reason"] += "，无加工记录"
+        return evidence
     selected = case.get("selected")
     if not set(row["recipes"]).issubset(case.get("matches", [])) or selected not in row["recipes"]:
         return dict(unknown, reason="未同时匹配两条配方或默认选中了其他配方", selected=selected)
@@ -68,6 +120,17 @@ def analyze(graph, audit, quests):
                                      "excluded": sorted(excluded)}
     if not graph.get("solver") or not live:
         return summary
+    # Separate counterfactual. Seeding cannot establish a first source.
+    cold_ids, competitors = set(), set()
+    for row in rows:
+        run = row["probe"].get("execution", {}).get("cold")
+        if run:
+            cold_ids.add(run["id"])
+            competitors.update(row["recipes"])
+    if competitors:
+        trial = replay(graph, quests, competitors - cold_ids)
+        trial["scope"] = "仅保留空仓样本选中的机器配方，未模拟其他投料、样板或切换操作。"
+        summary["coldStart"] = trial
     cache = {}
     for channel in summary["channels"].values():
         key = tuple(channel["excluded"])
