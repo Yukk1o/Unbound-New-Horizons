@@ -116,3 +116,21 @@ class NormalizationTests(unittest.TestCase):
         errors = analyze(['[main/ERROR] [RecipeManager/]: ' + text + ' x:id: invalid'
                           for text in ['Error parsing recipe', 'Parsing error loading recipe']])
         self.assertEqual(errors['配方解析失败']['x:id']['count'], 2)
+
+    def test_installer_separates_renaming_and_runtime_libraries(self):
+        from installer_check import inspect
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            libs = base / 'libraries'
+            libs.mkdir()
+            for name in ('used', 'unused'):
+                with zipfile.ZipFile(libs / (name + '.jar'), 'w') as z:
+                    z.writestr(name + '.class', b'')
+            lines = ['Processor: net.neoforged:AutoRenamingTool', "Can't Find Class: used",
+                     "Can't Find Class: unused", "Can't Find Class: unknown",
+                     "Processor: patch", "Can't Find Class: elsewhere"]
+            result = inspect(base, lines, '-DlegacyClassPath=libraries/used.jar:libraries/test.jar')
+            self.assertEqual(result['reported'], 3)
+            self.assertIn('used', result['onLaunchPath'])
+            self.assertIn('unused', result['otherLibraries'])
+            self.assertEqual(result['absent'], ['unknown'])

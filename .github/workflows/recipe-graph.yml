@@ -106,7 +106,12 @@ jobs:
         run: |
           url=https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar
           curl -fLSs --retry 3 -o installer.jar "$url"
-          java -jar installer.jar --installServer
+          if ! java -jar installer.jar --installServer > installer.log 2>&1; then
+            tail -n 100 installer.log
+            exit 1
+          fi
+          tail -n 6 installer.log
+          python "$GITHUB_WORKSPACE/$TOOL/installer_check.py" "$SERVER_DIR"
       - name: 启动临时服务端、导出并关服
         env:
           MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
@@ -135,6 +140,8 @@ jobs:
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
             ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json
+            ${{ runner.temp }}/mc-server/installer.log
+            ${{ runner.temp }}/mc-server/installer_check.json
             ${{ runner.temp }}/mc-server/logs/latest.log
             ${{ runner.temp }}/mc-server/logs/kubejs/server.log
           if-no-files-found: warn
