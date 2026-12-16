@@ -28,6 +28,58 @@ def jar(mid):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_mineral_pool_checks_filtered_weights_and_runtime_probability(self):
+        kind = 'immersiveengineering:mineral_mix'
+        ore = {'id': 'a:ore'}
+        drop = {'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': 'a:empty'}}
+        raw = dict(id='a:test', type=kind, json={'ores': [
+            {'output': ore, 'chance': .8}, {'output': ore, 'chance': .2},
+            {'output': ore, 'chance': .2}, {'output': ore, 'chance': .2, 'conditions': [drop]}],
+            'spoils': [{'output': ore, 'chance': .6}]})
+        live = dict(id='a:test', type=kind, json={'ores': [
+            {'output': ore, 'chance': p} for p in (.6666667, .16666667, .16666667)], 'spoils': [ore]})
+        self.assertEqual(compare(snapshot(raw), snapshot(live))['unchanged'], 1)
+        self.assertEqual(raw['json']['ores'][0]['chance'], .8)
+        live['json']['ores'][0]['chance'] = .6666666
+        self.assertEqual(compare(snapshot(raw), snapshot(live))['changed'][0]['fields'], ['ores'])
+        live['json']['ores'][0]['chance'] = .6666667
+        drop['value']['tag'] = 'a:x'
+        self.assertTrue(compare(snapshot(raw), snapshot(live))['changed'])
+
+    def test_codec_defaults_preserve_nondefault_values(self):
+        from runtime_diff import payload
+        def body(kind, **fields):
+            return payload(dict(id='x:test', type=kind, json=fields))
+        kind = 'unbound:separating'
+        self.assertEqual(body(kind, oil=125, time=200), body(kind))
+        self.assertNotEqual(body(kind, oil=126), body(kind))
+        kind = 'forestry:bee_mutation'
+        def water(**extra):
+            block = dict(Name='minecraft:water', **extra)
+            return body(kind, conditions=[dict(type='forestry:requires_resource', blocks=[block])])
+        self.assertEqual(water(), water(Properties={'level': '0'}))
+        self.assertNotEqual(water(), water(Properties={'level': '1'}))
+        kind = 'supplementaries:confetti_dye'
+        self.assertNotEqual(body(kind, max_dyes=5), body(kind, max_colors=4))
+
+    def test_missing_toast_is_blocked_but_fallback_is_not_verified(self):
+        from collect import mark_missing_outputs
+        from mobdrops import normalize_all
+        item = 'x:toast'
+        raw = dict(id='a:test', type='cookingforblockheads:toaster',
+                   json={'result': {'item': item}, 'ingredient': {'item': 'minecraft:bread'}})
+        mark_missing_outputs({'a:test': raw}, set())
+        self.assertNotIn('missingOutput', raw)
+        mark_missing_outputs({'a:test': raw}, {item})
+        self.assertIn(item, normalize_all([raw], {})[0][0]['blockedReason'])
+        live = snapshot(dict(id='a:test', type=raw['type'], fallback={'ingredients': []}))
+        live['registeredItems'] = ['minecraft:bread']
+        diff = compare(snapshot(raw), live)
+        self.assertEqual(diff['missingOutputs'], {'a:test': item})
+        self.assertEqual(diff['unverified'], ['a:test'])
+        live['registeredItems'].append(item)
+        self.assertEqual(compare(snapshot(raw), live)['registryConflicts'], {'a:test': item})
+
     def test_codec_specific_predicates_and_defaults(self):
         from runtime_diff import payload
         def norm(kind, **fields):

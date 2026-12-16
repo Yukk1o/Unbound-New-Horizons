@@ -508,6 +508,8 @@ def normalize_all(records, tags, tool_parts=None, stats_by_material=None):
         kind = record.get("type", "unknown")
         for r in normalize_recipe(rid, kind, raw):
             r["source"] = rid
+            if record.get("missingOutput") in r["outputs"]:
+                r["blockedReason"] = "产物未在服务端注册 " + record["missingOutput"]
             if kind in PART_TYPES and isinstance(raw, dict):
                 part_slots(r, raw, options, parse_slot)
             if kind == "modernfoundry:material_fluid":

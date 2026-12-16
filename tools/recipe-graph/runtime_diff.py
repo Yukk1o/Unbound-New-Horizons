@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 from datetime import datetime
 import json
 import re
+import struct
 from pathlib import Path
 
 from quantities import effective
@@ -59,7 +60,85 @@ def tool_predicate(value):
     return value
 
 
+# Defaults omitted by the respective MapCodecs when encoding.
+DEFAULTS = {
+    'unbound:separating': {'oil': 125, 'time': 200},
+    'unbound:electrolysis': {'rate': 2, 'energy': 32},
+    'unbound:zero_g_forging': {'time': 240},
+    'supplementaries:weathered_map': {'set_antique': False},
+    'supplementaries:add_charges': {'charges_per_item': 1},
+    'supplementaries:soap_clearing': {'dyed_items_amount': 1},
+    'supplementaries:confetti_dye': {'max_colors': 4},
+}
+
+
+def block_state(block):
+    if not isinstance(block, dict) or set(block) != {'Name'}:
+        return block
+    name = block['Name']
+    if name in ('minecraft:lava', 'minecraft:water'):
+        return dict(block, Properties={'level': '0'})
+    if name in {f'minecraft:{tree}_leaves' for tree in
+                ('oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry')}:
+        return dict(block, Properties={'waterlogged': 'false', 'persistent': 'false', 'distance': '7'})
+    return block
+
+
+def f32(value):
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def mineral_pool(entries, tags=None):
+    """Static IE weights are floats summed as doubles. Runtime already contains probabilities."""
+    pool = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return entries
+        if 'output' not in entry:
+            entry = {'output': entry, 'chance': 1}
+        weight = entry.get('chance', 1)
+        if type(weight) not in (float, int) or not 0 < weight <= 1:
+            return entries
+        if tags is not None and entry.get('conditions'):
+            conditions = entry['conditions']
+            if not isinstance(conditions, list) or len(conditions) != 1 or not isinstance(conditions[0], dict):
+                return entries
+            value = conditions[0].get('value')
+            tag = value.get('tag') if isinstance(value, dict) else None
+            if not isinstance(tag, str) or conditions[0] != {
+                    'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': tag}}:
+                return entries
+            if not tags.get(tag):
+                continue
+        pool.append(dict(entry, chance=f32(weight)))
+    if tags is not None and pool:
+        total = sum(v['chance'] for v in pool)
+        if not total:
+            return entries
+        for v in pool:
+            v['chance'] = f32(v['chance'] / total)
+    return pool
+
+
 def codec_defaults(kind, body):
+    for field, value in DEFAULTS.get(kind, {}).items():
+        body.setdefault(field, value)
+    if kind == 'supplementaries:confetti_dye' and body.get('max_dyes') == body['max_colors'] == 4:
+        del body['max_dyes']
+    if kind == 'forestry:bee_mutation' and isinstance(body.get('conditions'), list):
+        body['conditions'] = [
+            dict(c, blocks=[block_state(b) for b in c['blocks']])
+            if isinstance(c, dict) and c.get('type') == 'forestry:requires_resource'
+            and isinstance(c.get('blocks'), list) else c for c in body['conditions']]
+    if kind == 'cyber_ware_port:assembly' and isinstance(body.get('inputs'), list):
+        body['inputs'] = [{'count': 1, **v} if isinstance(v, dict) and 'ingredient' in v else v
+                          for v in body['inputs']]
+    if kind == 'immersiveengineering:cloche' and 'results' in body:
+        body['results'] = ie_stack(body['results'])
+    if kind == 'spaceploitation:planet_power' and 'inputs' in body:
+        body['inputs'] = ie_stack(body['inputs'])
+    if kind == 'spaceploitation:compressing' and 'ingredient' in body:
+        body['ingredient'] = ie_stack(body['ingredient'])
     if kind in ('modernfoundry:severing', 'modernfoundry:entity_melting'):
         entity = body.get('entity')
         if isinstance(entity, dict) and isinstance(entity.get('types'), list) and all(
@@ -232,8 +311,22 @@ def compare(static, runtime):
     result = dict(status='compared', exportedAt=meta['exportedAt'], staticCount=len(left), runtimeCount=len(right),
                   unchanged=0, normalized=[], changed=[], matchedAuto=[], unverified=[], tags={}, skippedTags=[])
     result["quantityWarnings"] = quantity_warnings(left, right if meta.get("format", 1) >= 2 else None)
+    registered = runtime.get('registeredItems')
+    items = set(registered) if isinstance(registered, list) and all(isinstance(i, str) for i in registered) else set()
+    result['missingOutputs'] = {}
+    result['registryConflicts'] = {}
     for key in sorted(left.keys() & right.keys()):
+        item = left[key].get('missingOutput')
+        if item and 'minecraft:bread' in items:
+            field = 'registryConflicts' if item in items else 'missingOutputs'
+            result[field][key] = item
         a, b = payload(left[key]), payload(right[key])
+        if a and b and a[0] == b[0] == 'immersiveengineering:mineral_mix':
+            tags = static.get('tags', {}).get('item')
+            for field in ('ores', 'spoils'):
+                if tags and isinstance(a[1].get(field), list) and isinstance(b[1].get(field), list):
+                    a[1][field] = mineral_pool(a[1][field], tags)
+                    b[1][field] = mineral_pool(b[1][field])
         if a is None or b is None or meta.get('format', 1) < 2:
             result['unverified'].append(key)
         elif a == b:
@@ -301,6 +394,10 @@ def report(static, kubejs, output, path=None):
                            f"自动 ID 对齐 {len(data['matchedAuto'])}，镜像编号互换 {len(data['renumbered'])}，内容差异 {len(data['changed'])}，"
                            f"仅静态 {len(data['staticOnly'])}，仅运行时 {len(data['runtimeOnly'])}，"
                            f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
+        if data['missingOutputs']:
+            data['message'] += f" 服务端注册表确认 {len(data['missingOutputs'])} 条静态配方产物未注册，已阻止用于可达性推导。"
+        if data['registryConflicts']:
+            data['message'] += f" {len(data['registryConflicts'])} 条产物已注册，请更新静态缺失清单。"
         if data['stale']:
             data['message'] += ' 部分本地文件比快照新，请在重载后复核。'
         if data['skippedTags']:

@@ -321,6 +321,10 @@ tools/recipe-graph/
 
 `collect.py` 自动读取此文件。没有快照时照常静态分析，也可通过 `--runtime 文件路径` 指定快照并要求对账成功。结果在 `out/runtime_diff.json` 及网页「主线检查」里。按 ID 对照序列化内容，忽略顶层加载条件。自动 ID 只按相同类型和内容一对一对齐。默认值、编码方式和未匹配自动 ID 都可能产生差异。fallback、旧格式和缺失标签表单独标注。报告不会自动替换静态图。
 
+沉浸工程矿脉按静态物品标签过滤带有非空条件的矿物，分别计算矿物和废石的概率。权重按单精度读取、双精度求和，结果按单精度逐项核对。此换算只用于对账，采矿仍需要矿区和设备。Unbound、锦致装饰等配方只补充已核实的默认值，非默认的耗油、时间和数量差异仍保留。
+
+烤面包机跨模组配方可能已加载，但产物没有注册。静态图按匹配清单的缺失物品证据阻止这类路径，保留原始配方。对账报告的 `missingOutputs` 列出本次注册表确认缺失的产物，`registryConflicts` 提示静态清单需要复查。空回退记录仍计入无法核实。
+
 运行时 CI 读取同分支上一次成功推送的 `recipe-graph-runtime` 产物，按分类和 ID 对比两次 `runtime_diff.json`。工作流摘要展示数量和新增示例，`runtime_trend.json` 保留完整的新增与移出清单。没有可用基线时只报告当前数量。移出某一分类也可能是配方被删除或转入其他分类。同一 ID 持续存在的差异请查看两份原始报告，无法比较的标签注册表不计入增减。
 
 本地对比可运行 `python runtime_trend.py out/runtime_diff.json --previous 上次的runtime_diff.json --summary out/trend.md`。静态采集根据已安装的模组 ID 估计 `neoforge:item_exists` 的物品命名空间是否可用。跨命名空间注册和具体版本约束仍需核对服务端快照。条件排除记录见 `inactive_recipes.json`。

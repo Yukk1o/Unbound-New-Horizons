@@ -98,6 +98,17 @@ def registry_facts(mods):
     return set(ref["items"]), {"item": generated}
 
 
+def mark_missing_outputs(records, absent):
+    # Toaster holders can survive registration even with a missing integration item.
+    for record in records.values():
+        if record.get("type") != "cookingforblockheads:toaster":
+            continue
+        result = record["json"].get("result")
+        item = result.get("item") if isinstance(result, dict) else None
+        if isinstance(item, str) and item in absent:
+            record["missingOutput"] = item
+
+
 def missing_mods(recipe, installed, absent=()):
     conditions = recipe.get("neoforge:conditions", [])
     if not isinstance(conditions, list):
@@ -1113,6 +1124,7 @@ def main():
         config = kubejs_dir.parent / "config"
         if args.mods and (Path(args.mods).parent / "config").is_dir():
             config = Path(args.mods).parent / "config"
+        mark_missing_outputs(eff_recipes, absent)
         export_doc = {
             "interactions": hr.get("interactions", {}),
             "washing": hr.get("washing", []),

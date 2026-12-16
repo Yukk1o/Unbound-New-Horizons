@@ -5,6 +5,8 @@
     "7e2cd5cb7a9a8238b5821aee2e71eeb4b52c72fd51c8368c9dcf558fa80ca5a6": "server_mods"
   },
   "items": [
+    "croptopia:toast",
+    "pamhc2foodcore:toastitem",
     "biomesoplenty:mangrove_root",
     "biomesoplenty:mud_brick",
     "c:arrows",
