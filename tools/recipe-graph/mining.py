@@ -220,7 +220,7 @@ def block_drops(table):
             yield from walk(entry, [condition(c) for c in pool.get('conditions', [])])
 
 
-def pickaxe_rules(tags):
+def expand_block_tag(tags, name):
     def expand(key, seen=()):
         if key in seen:
             return set()
@@ -231,6 +231,12 @@ def pickaxe_rules(tags):
             else:
                 values.add(value)
         return values
+    return expand(name)
+
+
+def pickaxe_rules(tags):
+    def expand(key):
+        return expand_block_tag(tags, key)
     pick = expand('minecraft:mineable/pickaxe')
     levels = ['wooden', 'golden', 'stone', 'iron', 'diamond', 'netherite']
     invalid = {k: expand('minecraft:incorrect_for_' + ('gold' if k == 'golden' else k) + '_tool') for k in levels}

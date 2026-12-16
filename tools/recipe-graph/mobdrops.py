@@ -81,7 +81,7 @@ def hint_from_key(k):
 
 
 def make_tag(tag, hint):
-    kind = hint if hint in ("fluid", "chem") else "item"
+    kind = hint if hint in ("fluid", "chem", "block") else "item"
     return f"#{kind}:{str(tag).lstrip('#')}"
 
 
@@ -127,6 +127,8 @@ def parse_slot(el, hint=None, is_out=False):
     if "stack" in d:
         return parse_slot(d["stack"], hint, is_out)
     t = d.get("type")
+    if t == "modernfoundry:block_tag" and isinstance(d.get("tag"), str):
+        return [make_tag(d["tag"], "block")]
     if isinstance(t, str):
         tl = t.lower()
         if "energy" in tl:
@@ -405,8 +407,9 @@ def normalize_recipe(rid, type_, raw):
 def load_tags(doc):
     """兼容 {item:{}, fluid:{}} 与运行时导出的扁平 {tag: [ids]}（视为 item 标签）。"""
     raw = doc.get("tags") or {}
-    if isinstance(raw, dict) and (any(isinstance(raw.get(k), dict) for k in ("item", "fluid", "chemical"))):
+    if isinstance(raw, dict) and (any(isinstance(raw.get(k), dict) for k in ("item", "fluid", "chemical", "block"))):
         return {
+            "block": raw.get("block") or {},
             "item": raw.get("item") or {},
             "fluid": raw.get("fluid") or {},
             "chemical": raw.get("chemical") or {},
@@ -488,6 +491,10 @@ def normalize_all(records, tags):
         "issuesByType": dict(Counter(x["type"] for x in issues).most_common()),
         "issues": issues,
         "unresolvedTags": dict(unresolved.most_common()),
+        "unresolvedInputs": [
+            {"id": r["id"], "type": r["type"], "slot": i, "alternatives": slot["raw"]}
+            for r in variants for i, slot in enumerate(r["inputs"], 1) if slot.get("unresolved")
+        ],
         "zeroInput": [r["id"] for r in recipes if not r["inputs"] and "entity" not in r],
     }
     return recipes, stats, unresolved, coverage
@@ -753,6 +760,13 @@ def main():
     explicit_sources = parse_source_specs((config.get("sources") or {}).get("items"), tags) | parse_source_specs((config.get("sources") or {}).get("tags"), tags)
 
     # ---- 归一化 + 标签展开 ----
+    if "terrain" in config:
+        import mining as world
+        terrain_data = world.load()
+        blocks = terrain_data.get("tags/block", {})
+        for name in blocks:
+            if name not in tags.setdefault("block", {}):
+                tags["block"][name] = sorted(world.expand_block_tag(blocks, name))
     recipes, tag_stats, unresolved_tags, coverage = normalize_all(recipes_raw, tags)
     if len({r["id"] for r in recipes}) != len(recipes):
         ap.error("归一化配方 ID 重复，请先合并同 ID 配方")
@@ -796,9 +810,8 @@ def main():
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
     mining = {}
     if "terrain" in config:
-        import mining as world
         cfg = json.loads(Path(__file__).with_name("audit_config.json").read_text("utf8"))
-        extra, mining = world.build(world.load(), cfg["progression"]["dimensions"], config["terrain"])
+        extra, mining = world.build(terrain_data, cfg["progression"]["dimensions"], config["terrain"])
         graph_recipes.extend(extra)
         explicit_sources.update(mining["starts"])
     if len({r["id"] for r in graph_recipes}) != len(graph_recipes):
@@ -1095,6 +1108,14 @@ def main():
     L.append(f"- 解析出 {len(recipes)} 条有产出的配方；其中零输入配方 {len(zero_input)} 条（未放行的配方不参与推导，按类型 Top：" + "、".join(f"`{k}`×{v}" for k, v in zero_input_types.most_common(6)) + "）")
     if unresolved_tags:
         L.append("- 未解析标签（Top 12，其余见 `mob_drops_report.json`）：" + "、".join(f"`{k}`×{v}" for k, v in unresolved_tags.most_common(12)))
+    missing_inputs = coverage["unresolvedInputs"]
+    if missing_inputs:
+        L.extend(["", f"### 空标签阻塞的输入槽（{len(missing_inputs)} 处）", "",
+                  "下列输入槽没有可用候选，求解时不会被当作免费原料。", "",
+                  "| 配方 ID | 槽位 | 候选标签 |", "| --- | ---: | --- |"])
+        for row in missing_inputs:
+            labels = "、".join(f"`{v}`" for v in row["alternatives"])
+            L.append(f"| `{row['id']}` | {row['slot']} | {labels} |")
     L.append("")
     L.append("> 每个可达目标展示一条可行路线，优先使用显式来源、普通外部来源、全部已忽略的掉落物，最后才使用待确认掉落物。不可达目标仅展示候选路径的阻塞原因。")
     L.append("> 忽略规则写在 `config.json` 的 `ignoreMobDrops`：`{\"mob\": \"minecraft:zombie\", \"item\": \"minecraft:rotten_flesh\", \"reason\": \"...\"}`，支持 `*` 与 `ns:*` 通配；`--strict` 下只要还有未忽略项就退出码 2。")
@@ -1120,6 +1141,11 @@ def main():
         if len(pending_targets) > 12:
             lines.append(f"- …其余 {len(pending_targets) - 12} 个目标见 `mob_drops_report.md`")
         lines.append(f"- 标签：item {len(tags.get('item') or {})} / fluid {len(tags.get('fluid') or {})}，输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处、未解析 {tag_stats.get('input_slots_unresolved_tag', 0)} 处")
+        if missing_inputs:
+            groups = Counter(row["id"].partition(":")[0] for row in missing_inputs)
+            lines.append("- 空标签阻塞的输入槽按配方命名空间统计 " +
+                         "、".join(f"`{k}` × {n}" for k, n in groups.most_common()) +
+                         "。详见 `mob_drops_report.md` 和 `normalization_coverage.json`。")
         with open(args.github_summary, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
     if args.strict and pending_items_all:

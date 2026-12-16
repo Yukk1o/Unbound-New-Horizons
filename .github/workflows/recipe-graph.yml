@@ -139,6 +139,7 @@ jobs:
             tools/recipe-graph/out/runtime_diff.json
             tools/recipe-graph/out/live/index.html
             tools/recipe-graph/out/live/audit_report.json
+            tools/recipe-graph/out/live/normalization_coverage.json
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
             ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json

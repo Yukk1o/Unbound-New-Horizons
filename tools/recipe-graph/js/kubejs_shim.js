@@ -735,6 +735,31 @@
     return state.order
   }
 
+  // 标签事件可能补齐矿辞。必须在首个配方回调前过滤，否则脚本会复制未加载的配方。
+  var inactive = null
+  function applyTagConditions() {
+    if (inactive) return
+    inactive = {}
+    for (var id of Object.keys(state.original)) {
+      var conditions = state.original[id].json?.['neoforge:conditions']
+      if (!Array.isArray(conditions)) continue
+      for (var c of conditions) {
+        if (c?.type === 'neoforge:not' && c.value?.type === 'neoforge:tag_empty') c = c.value
+        else if (c?.type !== 'hilt:tag_filled' && c?.type !== 'hilt:tag_combination_filled') continue
+        // 组合标签只判定 match 本身为空的情况，未知注册表和复杂表达式保留。
+        var name = c.type === 'hilt:tag_combination_filled' ? c.match : c.tag
+        var registry = c.registry ?? 'minecraft:item'
+        if (typeof name !== 'string' || !name || !['minecraft:item', 'minecraft:fluid'].includes(registry)) continue
+        var kind = registry.slice(10)
+        if (!state.tags[kind][name]?.length) {
+          inactive[id] = ['empty ' + kind + ' tag: ' + name]
+          delete state.original[id]
+          break
+        }
+      }
+    }
+  }
+
   // ---------- 宿主接口 ----------
   globalThis.__harness = {
     setFile: function (f) { state.currentFile = f },
@@ -748,7 +773,7 @@
       if (!h) return
       state.currentFile = h.file
       try {
-        if (h.kind === 'recipes') h.fn(makeRecipeEvent())
+        if (h.kind === 'recipes') { applyTagConditions(); h.fn(makeRecipeEvent()) }
         else if (h.kind === 'tags') h.fn(makeTagsEvent(h.registry, h.file))
       } catch (e) {
         state.errors.push({ file: h.file, phase: h.kind + ' handler', error: String(e && e.stack || e) })
@@ -756,6 +781,7 @@
       flushPending()
     },
     collect: function () {
+      applyTagConditions()
       flushPending()
       var recipes = {}
       for (var id in state.original) {
@@ -774,7 +800,8 @@
       }
       return {
         stats: {
-          originalCount: Object.keys(state.original).length,
+          originalCount: Object.keys(state.original).length + Object.keys(inactive).length,
+          inactiveCount: Object.keys(inactive).length,
           removedCount: Object.keys(state.removed).length,
           effectiveCount: Object.keys(recipes).length,
           addedCalls: state.stats.addedCalls,
@@ -791,6 +818,7 @@
           errors: state.errors.length
         },
         recipes: recipes,
+        inactive: inactive,
         removed: state.removed,
         modified: state.modified,
         tagOps: state.tagOps,

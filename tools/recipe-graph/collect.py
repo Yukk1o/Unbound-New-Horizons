@@ -785,7 +785,9 @@ def main():
     # ---- 标签（底表：原版 vanilla_tags → jar → kubejs/data；同标签多来源取并集，replace 清空重来）----
     vanilla_layer = json.loads(VANILLA_TAGS_FILE.read_text(encoding="utf-8")) if VANILLA_TAGS_FILE.exists() else {}
     neo_layer = json.loads((TOOL_DIR / "data/neoforge_tags.json").read_text(encoding="utf8"))
-    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], l1["tags"]])
+    # Unbound 在运行时生成，服务端导出已核对。放在数据包之前以保留 replace 语义。
+    generated = {"item": {"c:dusts/titanium": {"values": ["unbound:titanium_dust"]}}} if "unbound" in installed else {}
+    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, generated, l0["tags"], l1["tags"]])
     resolved_tags, tag_unresolved = expand_tags(raw_tags)
 
     # ---- 生物掉落物（实体战利品表 + 内置原版表）----
@@ -844,8 +846,11 @@ def main():
         st = summary.get("stats", {})
         log(f"[collect] 沙箱：server 脚本 {summary.get('serverLoaded', '?')}/{summary.get('serverScripts', '?')} 加载成功，回调 {summary.get('handlers', '?')} 个（中止 {summary.get('handlerAborted', 0)}）")
         log(f"[collect] 沙箱：新增 {st.get('addedCalls', 0)}（自动 id {st.get('autoIdCount', 0)}，同 id 覆盖 {st.get('addedOverrides', 0)}），删除 {st.get('removedCount', 0)}，replaceInput 修改 {st.get('modifiedCount', 0)}，标签操作 {st.get('tagOps', 0)}，错误 {st.get('errors', 0)}")
+        hr = json.loads((out_dir / "harness_result.json").read_text(encoding="utf-8"))
+        inactive.update(hr["inactive"])
+        (out_dir / "inactive_recipes.json").write_text(json.dumps(inactive, ensure_ascii=False, indent=2), encoding="utf8")
+        log(f"[collect] 标签事件后排除 {len(hr['inactive'])} 条标签条件不满足的配方")
         if st.get("errors"):
-            hr = json.loads((out_dir / "harness_result.json").read_text(encoding="utf-8"))
             for e in hr.get("errors", [])[:8]:
                 log(f"    ! {e.get('file')} [{e.get('phase')}] {str(e.get('error', ''))[:200]}")
         # 兼容运行时导出格式（与 /ubnh_export_recipes 的 ubnh_recipes.json 同形，analyze.mjs --input 可直接读）

@@ -130,6 +130,7 @@ fs.writeFileSync(path.join(outDir, 'tags_final.json'), JSON.stringify(result.tag
 fs.writeFileSync(path.join(outDir, 'harness_result.json'), JSON.stringify({
   meta,
   stats: result.stats,
+  inactive: result.inactive,
   handlers: result.handlers,
   loadedScripts: result.loadedScripts,
   ignoredEvents: result.ignoredEvents,

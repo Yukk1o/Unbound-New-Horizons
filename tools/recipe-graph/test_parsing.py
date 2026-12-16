@@ -1,9 +1,53 @@
 import unittest
+import json
+import subprocess
+import tempfile
+from pathlib import Path
 from fractions import Fraction
 
 from mobdrops import normalize_recipe, normalize_all
 from spawns import ingest, resolve, loot_hints
 from yield_check import balances, Unsupported
+
+
+class TagTests(unittest.TestCase):
+    def test_condition_order(self):
+        conditions = {
+            "script": {"type": "hilt:tag_filled", "tag": "c:added"},
+            "empty": {"type": "hilt:tag_filled", "tag": "c:missing"},
+            "fluid": {"type": "hilt:tag_filled", "tag": "c:added", "registry": "minecraft:fluid"},
+            "nested": {"type": "neoforge:not", "value": {"type": "neoforge:tag_empty", "tag": "c:missing"}},
+            "combo": {"type": "hilt:tag_combination_filled", "match": "c:missing"},
+            "unknown": {"type": "other:condition", "tag": "c:missing"},
+        }
+        recipes = {"x:" + k: {"type": "x:test", "json": {"neoforge:conditions": [c]}}
+                   for k, c in conditions.items()}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "server_scripts").mkdir()
+            (root / "server_scripts/test.js").write_text("""
+                ServerEvents.recipes(e => {
+                    if (e.containsRecipe({id: 'x:empty'})) throw Error('inactive recipe')
+                })
+                ServerEvents.tags('item', e => e.add('c:added', 'x:a'))
+            """, encoding="utf8")
+            for key, obj in [("original_recipes", {"recipes": recipes}), ("tags_static", {}), ("mods", {})]:
+                (root / (key + ".json")).write_text(json.dumps(obj), encoding="utf8")
+            subprocess.run(["node", Path(__file__).parent / "js/harness.mjs", "--out", tmp, "--kubejs", tmp],
+                           check=True, capture_output=True)
+            result = json.loads((root / "effective_recipes.json").read_text("utf8"))
+            self.assertEqual(result["stats"]["errors"], 0)
+            self.assertEqual(set(result["recipes"]), {"x:script", "x:unknown"})
+
+    def test_block_registry_and_missing_slot(self):
+        record = {"id": "x:mud", "type": "modernfoundry:casting_basin", "json": {
+            "cast": {"type": "modernfoundry:block_tag", "tag": "x:dirt"}, "result": "minecraft:mud"}}
+        tags = {"item": {"x:dirt": ["x:wrong"]}}
+        recipes, _, _, report = normalize_all([record], tags)
+        self.assertEqual(report["unresolvedInputs"][0]["alternatives"], ["#block:x:dirt"])
+        self.assertEqual(recipes[0]["inputs"][0]["alts"], [])
+        tags["block"] = {"x:dirt": ["minecraft:dirt"]}
+        self.assertEqual(normalize_all([record], tags)[0][0]["inputs"][0]["alts"], ["minecraft:dirt"])
 
 
 class GenerationTests(unittest.TestCase):
