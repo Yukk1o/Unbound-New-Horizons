@@ -1,0 +1,12 @@
+<dialog id="questMap" aria-label="任务依赖图">
+<header><strong>任务依赖图</strong><div id="qSearch"><input type="search" id="qQuery" placeholder="搜索任务、章节、物品或 ID" aria-label="定位任务" autocomplete="off"><div id="qMatches"></div></div>
+<button id="qAlerts">旁路检查</button><button id="qExit">返回配方图</button></header>
+<div id="qChapters"></div>
+<div id="qBody"><div id="qPane">
+<div id="qCanvas"><div id="qWorld"></div>
+<canvas id="qMini" width="324" height="232" title="点击小地图定位"></canvas>
+<div id="qTools"><button id="qBack" aria-label="上一个任务">←</button><button id="qMinus" aria-label="缩小">−</button><span id="qScale"></span><button id="qPlus" aria-label="放大">＋</button><button id="qCenter">居中</button><button id="qFit">全章</button><button id="qFocus">只看关联</button></div>
+</div>
+<footer><span style="color:#32699d">● 前置</span><span>◉ 当前</span><span style="color:#007963">● 后续</span><span style="color:#ae5c05">● 旁路线索</span><span class="fill"></span><span id="qInfo"></span></footer>
+</div><div id="qSide"></div></div>
+</dialog>

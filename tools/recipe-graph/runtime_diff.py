@@ -1,0 +1,107 @@
+"""Compare the static collector output with an optional live RecipeManager snapshot."""
+from collections import defaultdict, deque
+from datetime import datetime
+import json
+from pathlib import Path
+
+KINDS = ('item', 'fluid', 'chemical')
+
+
+def index(doc):
+    rows = doc['recipes']
+    result = {r['id']: r for r in rows}
+    if not rows or len(result) != len(rows) or not all(isinstance(k, str) and k for k in result):
+        raise ValueError('配方列表为空或 ID 重复、无效')
+    for field in ('recipeCount', 'holderCount'):
+        if doc.get('meta', {}).get(field, len(rows)) != len(rows):
+            raise ValueError('快照数量与实际记录不符')
+    return result
+
+
+def payload(row):
+    raw = row.get('json')
+    if not isinstance(raw, dict) or row.get('error') or 'fallback' in row:
+        return None
+    # Serializers encode the body only. Load conditions have already run.
+    body = {k: v for k, v in raw.items() if k not in ('type', 'neoforge:conditions')}
+    return [raw.get('type', row['type']), body]
+
+
+def signature(row):
+    return json.dumps(payload(row), sort_keys=True, separators=(',', ':'))
+
+
+def compare(static, runtime):
+    meta = runtime.get('meta', {})
+    if meta.get('source') == 'static-collect' or not meta.get('exportedAt'):
+        raise ValueError('需要服务器导出的快照')
+    left, right = index(static), index(runtime)
+    result = dict(status='compared', exportedAt=meta['exportedAt'], staticCount=len(left), runtimeCount=len(right),
+                  unchanged=0, changed=[], matchedAuto=[], unverified=[], tags={}, skippedTags=[])
+    for key in sorted(left.keys() & right.keys()):
+        a, b = payload(left[key]), payload(right[key])
+        if a is None or b is None or meta.get('format', 1) < 2:
+            result['unverified'].append(key)
+        elif a == b:
+            result['unchanged'] += 1
+        else:
+            fields = [k for k in sorted(a[1].keys() | b[1].keys())
+                      if k not in a[1] or k not in b[1] or a[1][k] != b[1][k]]
+            result['changed'].append(dict(id=key, fields=fields, staticType=a[0], runtimeType=b[0]))
+    unmatched = right.keys() - left.keys()
+    candidates = defaultdict(deque)
+    for key in sorted(unmatched):
+        if payload(right[key]) is not None and meta.get('format', 1) >= 2:
+            candidates[signature(right[key])].append(key)
+        elif payload(right[key]) is None:
+            result['unverified'].append(key)
+    result['staticOnly'] = []
+    for key in sorted(left.keys() - right.keys()):
+        row = left[key]
+        if row.get('auto_id') and payload(row) is not None and candidates[signature(row)]:
+            live = candidates[signature(row)].popleft()
+            unmatched.remove(live)
+            result['matchedAuto'].append(dict(static=key, runtime=live))
+        else:
+            result['staticOnly'].append(key)
+    result['runtimeOnly'] = sorted(unmatched)
+    for kind in KINDS:
+        a, b = static['tags'].get(kind), runtime.get('tags', {}).get(kind)
+        if not isinstance(a, dict) or not isinstance(b, dict) or (a and not b):
+            result['skippedTags'].append(kind)
+            continue
+        changes = {}
+        for tag in sorted(a.keys() | b.keys()):
+            if not isinstance(a.get(tag, []), list) or not isinstance(b.get(tag, []), list):
+                raise ValueError('无效标签 ' + tag)
+            old, new = set(a.get(tag, [])), set(b.get(tag, []))
+            if old != new or tag not in a or tag not in b:
+                changes[tag] = dict(added=sorted(new - old), removed=sorted(old - new),
+                                    status='runtimeOnly' if tag not in a else 'staticOnly' if tag not in b else 'changed')
+        result['tags'][kind] = changes
+    return result
+
+
+def report(static, kubejs, output, path=None):
+    source = path or kubejs / 'exported/ubnh_recipes.json'
+    try:
+        runtime = json.loads(source.read_text('utf-8-sig'))
+        data = compare(static, runtime)
+        stamp = datetime.fromisoformat(data['exportedAt']).timestamp()
+        data['stale'] = any(p.stat().st_mtime > stamp for folder in ('server_scripts', 'startup_scripts', 'data')
+                            for p in (kubejs / folder).rglob('*') if p.is_file())
+    except FileNotFoundError:
+        data = dict(status='missing', message='未找到运行时快照，本次仅静态分析')
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+        data = dict(status='invalid', message='运行时快照不可用，已保留静态分析。' + str(exc))
+    if data['status'] == 'compared':
+        data['message'] = (f"导出于 {data['exportedAt']}。同 ID 同内容 {data['unchanged']}，"
+                           f"自动 ID 对齐 {len(data['matchedAuto'])}，内容差异 {len(data['changed'])}，"
+                           f"仅静态 {len(data['staticOnly'])}，仅运行时 {len(data['runtimeOnly'])}，"
+                           f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
+        if data['stale']:
+            data['message'] += ' 部分本地文件比快照新，请在重载后复核。'
+        if data['skippedTags']:
+            data['message'] += ' 未比较的标签表 ' + '、'.join(data['skippedTags'])
+    (output / 'runtime_diff.json').write_text(json.dumps(data, ensure_ascii=False, indent=1), 'utf8')
+    return data['message']

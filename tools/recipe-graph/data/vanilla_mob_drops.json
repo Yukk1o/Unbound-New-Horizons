@@ -1,0 +1,249 @@
+{
+ "source": "原版生物战利品表：提取自本机 1.21.4 客户端 jar 的 data/minecraft/loot_table/entities（剔除 1.21.4 新增的 creaking 与羊的毛色子表），另补 wither 的代码掉落（下界之星）；1.21.1 原版生物掉落与此一致",
+ "entities": {
+  "minecraft:blaze": [
+   "minecraft:blaze_rod"
+  ],
+  "minecraft:bogged": [
+   "minecraft:arrow",
+   "minecraft:bone",
+   "minecraft:tipped_arrow"
+  ],
+  "minecraft:breeze": [
+   "minecraft:breeze_rod"
+  ],
+  "minecraft:cat": [
+   "minecraft:string"
+  ],
+  "minecraft:cave_spider": [
+   "minecraft:spider_eye",
+   "minecraft:string"
+  ],
+  "minecraft:chicken": [
+   "minecraft:chicken",
+   "minecraft:feather"
+  ],
+  "minecraft:cod": [
+   "minecraft:bone_meal",
+   "minecraft:cod"
+  ],
+  "minecraft:cow": [
+   "minecraft:beef",
+   "minecraft:leather"
+  ],
+  "minecraft:creeper": [
+   "minecraft:gunpowder"
+  ],
+  "minecraft:dolphin": [
+   "minecraft:cod"
+  ],
+  "minecraft:donkey": [
+   "minecraft:leather"
+  ],
+  "minecraft:drowned": [
+   "minecraft:copper_ingot",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:elder_guardian": [
+   "minecraft:cod",
+   "minecraft:prismarine_crystals",
+   "minecraft:prismarine_shard",
+   "minecraft:tide_armor_trim_smithing_template",
+   "minecraft:wet_sponge"
+  ],
+  "minecraft:enderman": [
+   "minecraft:ender_pearl"
+  ],
+  "minecraft:evoker": [
+   "minecraft:emerald",
+   "minecraft:totem_of_undying"
+  ],
+  "minecraft:ghast": [
+   "minecraft:ghast_tear",
+   "minecraft:gunpowder"
+  ],
+  "minecraft:glow_squid": [
+   "minecraft:glow_ink_sac"
+  ],
+  "minecraft:guardian": [
+   "minecraft:cod",
+   "minecraft:prismarine_crystals",
+   "minecraft:prismarine_shard"
+  ],
+  "minecraft:hoglin": [
+   "minecraft:leather",
+   "minecraft:porkchop"
+  ],
+  "minecraft:horse": [
+   "minecraft:leather"
+  ],
+  "minecraft:husk": [
+   "minecraft:carrot",
+   "minecraft:iron_ingot",
+   "minecraft:potato",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:iron_golem": [
+   "minecraft:iron_ingot",
+   "minecraft:poppy"
+  ],
+  "minecraft:llama": [
+   "minecraft:leather"
+  ],
+  "minecraft:magma_cube": [
+   "minecraft:magma_cream",
+   "minecraft:ochre_froglight",
+   "minecraft:pearlescent_froglight",
+   "minecraft:verdant_froglight"
+  ],
+  "minecraft:mooshroom": [
+   "minecraft:beef",
+   "minecraft:leather"
+  ],
+  "minecraft:mule": [
+   "minecraft:leather"
+  ],
+  "minecraft:panda": [
+   "minecraft:bamboo"
+  ],
+  "minecraft:parrot": [
+   "minecraft:feather"
+  ],
+  "minecraft:phantom": [
+   "minecraft:phantom_membrane"
+  ],
+  "minecraft:pig": [
+   "minecraft:porkchop"
+  ],
+  "minecraft:pillager": [
+   "minecraft:ominous_bottle"
+  ],
+  "minecraft:polar_bear": [
+   "minecraft:cod",
+   "minecraft:salmon"
+  ],
+  "minecraft:pufferfish": [
+   "minecraft:bone_meal",
+   "minecraft:pufferfish"
+  ],
+  "minecraft:rabbit": [
+   "minecraft:rabbit",
+   "minecraft:rabbit_foot",
+   "minecraft:rabbit_hide"
+  ],
+  "minecraft:ravager": [
+   "minecraft:saddle"
+  ],
+  "minecraft:salmon": [
+   "minecraft:bone_meal",
+   "minecraft:salmon"
+  ],
+  "minecraft:sheep": [
+   "minecraft:black_wool",
+   "minecraft:blue_wool",
+   "minecraft:brown_wool",
+   "minecraft:cyan_wool",
+   "minecraft:gray_wool",
+   "minecraft:green_wool",
+   "minecraft:light_blue_wool",
+   "minecraft:light_gray_wool",
+   "minecraft:lime_wool",
+   "minecraft:magenta_wool",
+   "minecraft:mutton",
+   "minecraft:orange_wool",
+   "minecraft:pink_wool",
+   "minecraft:purple_wool",
+   "minecraft:red_wool",
+   "minecraft:white_wool",
+   "minecraft:yellow_wool"
+  ],
+  "minecraft:shulker": [
+   "minecraft:shulker_shell"
+  ],
+  "minecraft:skeleton": [
+   "minecraft:arrow",
+   "minecraft:bone"
+  ],
+  "minecraft:skeleton_horse": [
+   "minecraft:bone"
+  ],
+  "minecraft:slime": [
+   "minecraft:slime_ball"
+  ],
+  "minecraft:snow_golem": [
+   "minecraft:snowball"
+  ],
+  "minecraft:spider": [
+   "minecraft:spider_eye",
+   "minecraft:string"
+  ],
+  "minecraft:squid": [
+   "minecraft:ink_sac"
+  ],
+  "minecraft:stray": [
+   "minecraft:arrow",
+   "minecraft:bone",
+   "minecraft:tipped_arrow"
+  ],
+  "minecraft:strider": [
+   "minecraft:string"
+  ],
+  "minecraft:trader_llama": [
+   "minecraft:leather"
+  ],
+  "minecraft:tropical_fish": [
+   "minecraft:bone_meal",
+   "minecraft:tropical_fish"
+  ],
+  "minecraft:turtle": [
+   "minecraft:bowl",
+   "minecraft:seagrass"
+  ],
+  "minecraft:vindicator": [
+   "minecraft:emerald"
+  ],
+  "minecraft:warden": [
+   "minecraft:sculk_catalyst"
+  ],
+  "minecraft:witch": [
+   "minecraft:glass_bottle",
+   "minecraft:glowstone_dust",
+   "minecraft:gunpowder",
+   "minecraft:redstone",
+   "minecraft:spider_eye",
+   "minecraft:stick",
+   "minecraft:sugar"
+  ],
+  "minecraft:wither": [
+   "minecraft:nether_star"
+  ],
+  "minecraft:wither_skeleton": [
+   "minecraft:bone",
+   "minecraft:coal",
+   "minecraft:wither_skeleton_skull"
+  ],
+  "minecraft:zoglin": [
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:zombie": [
+   "minecraft:carrot",
+   "minecraft:iron_ingot",
+   "minecraft:potato",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:zombie_horse": [
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:zombie_villager": [
+   "minecraft:carrot",
+   "minecraft:iron_ingot",
+   "minecraft:potato",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:zombified_piglin": [
+   "minecraft:gold_ingot",
+   "minecraft:gold_nugget",
+   "minecraft:rotten_flesh"
+  ]
+ }
+}

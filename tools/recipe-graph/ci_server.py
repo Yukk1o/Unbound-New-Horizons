@@ -1,0 +1,125 @@
+"""Prepare an isolated CI instance, then wait for the live recipe export."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+import zipfile
+
+from collect import declared_mods
+from runtime_diff import index
+
+ROOT = Path(__file__).resolve().parents[2]
+PACK_HASH = 'd4211c2dbf467b5d4a085e69c248909197a5e5af6641617fa22ac1d5b5c40505'
+CLIENT_ONLY = set('sodium mousetweaks sound_physics_remastered inventoryprofilesnext libipn xaerominimap '
+                  'jecharacters immediatelyfast entityculling betteradvancedtooltips'.split())
+
+
+def ids(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as jar:
+        for name in ('META-INF/neoforge.mods.toml', 'META-INF/mods.toml'):
+            if name in jar.namelist():
+                return set(declared_mods(jar.read(name).decode('utf8')))
+    return set()
+
+
+def install_mods(pack, patches, dest):
+    replacements = {}
+    dest.mkdir()
+    for path in sorted(patches.glob('*.jar')):
+        mods = ids(path.read_bytes())
+        if not mods or mods.intersection(replacements):
+            raise ValueError('覆盖包 ID 缺失或重复 ' + path.name)
+        replacements.update(dict.fromkeys(mods, path.name))
+        shutil.copyfile(path, dest / path.name)
+    seen = set(replacements)
+    for name in sorted(pack.namelist()):
+        path = Path(name)
+        if path.parent.as_posix() != 'overrides/mods' or path.suffix != '.jar':
+            continue
+        raw = pack.read(name)
+        mods = ids(raw)
+        if mods.intersection(replacements):
+            if not mods.issubset(replacements):
+                raise ValueError('覆盖包未包含原 JAR 的全部模组 ' + name)
+            print('使用魔改版本', path.name)
+            continue
+        if mods.intersection(CLIENT_ONLY):
+            continue
+        if mods.intersection(seen) or (dest / path.name).exists():
+            raise ValueError('模组重复 ' + name)
+        seen.update(mods)
+        (dest / path.name).write_bytes(raw)
+    print(len(list(dest.glob('*.jar'))), 'server jars')
+
+
+def prepare(archive, base):
+    with archive.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != PACK_HASH:
+            raise ValueError('整合包 SHA-256 不匹配')
+    with zipfile.ZipFile(archive) as pack:
+        deps = json.loads(pack.read('modrinth.index.json'))['dependencies']
+        if deps['neoforge'] != '21.1.267' or deps['minecraft'] != '1.21.1':
+            raise ValueError('加载器版本不匹配')
+        install_mods(pack, ROOT / 'patched-mods', base / 'mods')
+    shutil.copytree(ROOT / 'kubejs', base / 'kubejs', ignore=shutil.ignore_patterns('exported', 'logs'))
+    for folder in ('config', 'defaultconfigs'):
+        if (ROOT / folder).is_dir():
+            shutil.copytree(ROOT / folder, base / folder)
+    (base / 'server.properties').write_text(
+        'server-ip=127.0.0.1\nserver-port=25565\nwhite-list=true\nonline-mode=true\n'
+        'view-distance=3\nsimulation-distance=3\nmax-players=1\n', 'utf8')
+
+
+def run(base, timeout=600):
+    if os.environ.get('MINECRAFT_EULA') != 'true':
+        raise SystemExit('未配置 MINECRAFT_EULA=true，跳过服务端启动')
+    target = base / 'kubejs/exported/ubnh_recipes.json'
+    if target.exists():
+        raise ValueError('必须使用无旧快照的新实例')
+    (base / 'eula.txt').write_text('eula=true\n', 'utf8')
+    command = ['java', '-Xms1G', '-Xmx5G', '-Dfile.encoding=UTF-8',
+               '@libraries/net/neoforged/neoforge/21.1.267/unix_args.txt', 'nogui']
+    proc = subprocess.Popen(command, cwd=base, stdin=subprocess.PIPE, text=True)
+    try:
+        deadline = time.monotonic() + timeout
+        while proc.poll() is None and time.monotonic() < deadline:
+            if target.is_file():
+                try:
+                    doc = json.loads(target.read_text('utf-8-sig'))
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    time.sleep(1)
+                    continue
+                rows = index(doc)
+                if doc['meta'].get('source') != 'runtime' or not doc['meta'].get('encodedCount'):
+                    raise ValueError('运行时导出无有效编码记录')
+                print('Runtime recipes:', len(rows))
+                break
+            time.sleep(2)
+        else:
+            raise RuntimeError(f'服务端未生成快照，退出码 {proc.poll()}')
+    finally:
+        if proc.poll() is None:
+            try:
+                proc.communicate('stop\n', timeout=90)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                raise
+    if proc.returncode:
+        raise RuntimeError(f'服务端异常退出 {proc.returncode}')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('base', type=Path)
+    parser.add_argument('--prepare', type=Path)
+    args = parser.parse_args()
+    if args.prepare:
+        prepare(args.prepare, args.base)
+    else:
+        run(args.base)

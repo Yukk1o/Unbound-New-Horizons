@@ -1,0 +1,290 @@
+"""Extract placement, structure and block drop evidence for world acquisition."""
+import argparse
+from collections import defaultdict
+import gzip
+import json
+from pathlib import Path
+import re
+import zipfile
+
+from spawns import biome_index, ingest
+from structures import read_nbt
+
+HERE = Path(__file__).resolve().parent
+CACHE = HERE / 'data/mining.json.gz'
+PATTERN = re.compile(r'data/([^/]+)/(worldgen/(?:biome|configured_feature|placed_feature|structure_set|structure|template_pool)|tags/(?:block|worldgen/biome)|dimension|neoforge/biome_modifier|loot_table/blocks|structure)/(.+)\.(json|nbt)$')
+
+
+def template_info(raw):
+    root = read_nbt(raw)
+    used = {b['state'] for b in root['blocks']}
+    blocks = set()
+    for palette in root.get('palettes', [root.get('palette', [])]):
+        blocks.update(palette[i]['Name'] for i in used if i < len(palette))
+    pools = {b['nbt']['pool'] for b in root['blocks'] if b.get('nbt', {}).get('pool')}
+    return dict(blocks=sorted(blocks), pools=sorted(pools))
+
+
+def add(data, name, raw):
+    from collect import load_json_text
+    ns, group, path, ext = PATTERN.fullmatch(name).groups()
+    key = ns + ':' + path
+    if ext == 'nbt':
+        if group == 'structure' and not path.startswith('multiblocks/'):
+            data.setdefault(group, {})[key] = template_info(raw)
+        return
+    obj = load_json_text(raw.decode('utf-8-sig'))
+    if group in ('worldgen/biome', 'tags/worldgen/biome', 'dimension', 'neoforge/biome_modifier'):
+        ingest(data, name, obj)
+        if group == 'worldgen/biome':
+            data.setdefault('features', {})[key] = [x for stage in obj.get('features', []) for x in stage if isinstance(x, str)]
+        return
+    if group == 'tags/block':
+        old = [] if obj.get('replace') else data.get(group, {}).get(key, [])
+        obj = [x for x in old + [v if isinstance(v,str) else v['id'] for v in obj.get('values', [])]
+               if x not in obj.get('remove', [])]
+    data.setdefault(group, {})[key] = obj
+
+
+def snapshot(client, mods):
+    from collect import iter_mod_jars
+    data = {}
+    def scan(jar):
+        for name in sorted(jar.namelist()):
+            if PATTERN.fullmatch(name):
+                try:
+                    add(data, name, jar.read(name))
+                except json.JSONDecodeError:
+                    data.setdefault("invalid", []).append(name)
+    with zipfile.ZipFile(client) as jar:
+        if json.loads(jar.read('version.json'))['id'] != '1.21.1':
+            raise ValueError('需要 Minecraft 1.21.1')
+        scan(jar)
+    for entry in iter_mod_jars(mods):
+        with entry.opener() as jar:
+            scan(jar)
+    CACHE.write_bytes(gzip.compress(json.dumps(data, sort_keys=True, separators=(',', ':')).encode(), mtime=0))
+
+
+def load():
+    data = json.loads(gzip.decompress(CACHE.read_bytes()))
+    folder = HERE.parents[1] / 'kubejs/data'
+    for p in sorted(folder.rglob('*')):
+        name = 'data/' + p.relative_to(folder).as_posix()
+        if PATTERN.fullmatch(name):
+            add(data, name, p.read_bytes())
+    return data
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--client', required=True)
+    parser.add_argument('--mods', required=True)
+    args = parser.parse_args()
+    snapshot(args.client, args.mods)
+
+def ore_sources(data, unknown):
+    placed = defaultdict(set)
+    for biome, features in data.get('features', {}).items():
+        for key in features:
+            placed[key].add(biome)
+    dims, expand, _ = biome_index(data)
+    for action in ('add_features', 'remove_features'):
+        for rid, rule in data.get('neoforge/biome_modifier', {}).items():
+            if rule.get('type') != 'neoforge:' + action:
+                continue
+            try:
+                if rule.get('neoforge:conditions'):
+                    raise ValueError('加载条件未确认')
+                try:
+                    biomes = expand(rule['biomes'])
+                except ValueError as e:
+                    # A missing optional tag cannot invalidate known members of a union.
+                    tag = rule['biomes']
+                    if not isinstance(tag, str) or not tag.startswith('#'):
+                        raise
+                    unknown[rid] = '群系标签部分未解析 ' + str(e)
+                    biomes = set()
+                    for part in data.get('tags/worldgen/biome', {}).get(tag[1:], []):
+                        try:
+                            biomes.update(expand(part))
+                        except ValueError:
+                            continue
+                refs = rule['features']
+                for key in refs if isinstance(refs, list) else [refs]:
+                    if not isinstance(key, str) or key.startswith('#'):
+                        raise ValueError('未解析特征组')
+                    if action == 'add_features':
+                        placed[key].update(biomes)
+                    else:
+                        placed[key].difference_update(biomes)
+            except (KeyError, ValueError) as e:
+                unknown[rid] = str(e)
+    for key, biomes in sorted(placed.items()):
+        placement = data.get('worldgen/placed_feature', {}).get(key, {})
+        ref = placement.get('feature')
+        feature = ref if isinstance(ref, dict) else data.get('worldgen/configured_feature', {}).get(ref, {})
+        if feature.get('type') not in ('minecraft:ore', 'minecraft:scattered_ore'):
+            continue
+        if any(p.get('count') == 0 for p in placement.get('placement', [])):
+            continue
+        for dim in sorted({d for b in biomes for d in dims[b]}):
+            for target in feature['config']['targets']:
+                yield dim, target['state']['Name'], key
+
+
+def structure_sources(data, unknown):
+    dims, expand, _ = biome_index(data)
+    active = {s['structure'] for group in data.get('worldgen/structure_set', {}).values()
+              for s in group.get('structures', []) if s.get('weight', 1) > 0}
+    templates = data.get('structure', {})
+    pools = data.get('worldgen/template_pool', {})
+    for key in sorted(active):
+        obj = data.get('worldgen/structure', {}).get(key, {})
+        try:
+            worlds = {d for b in expand(obj['biomes']) for d in dims[b]}
+        except (KeyError, ValueError) as e:
+            unknown[key] = str(e)
+            continue
+        todo = [obj['start_pool']] if isinstance(obj.get('start_pool'), str) else []
+        seen, used = set(), set()
+        while todo:
+            pool = todo.pop()
+            if pool in seen or pool == 'minecraft:empty':
+                continue
+            seen.add(pool)
+            if pool not in pools:
+                unknown[pool] = '缺少模板池'
+                continue
+            p = pools[pool]
+            if p.get('fallback'):
+                todo.append(p['fallback'])
+            entries = [v['element'] for v in p['elements'] if v['weight'] > 0]
+            while entries:
+                entry = entries.pop()
+                entries.extend(entry.get('elements', []))
+                name = entry.get('location')
+                if isinstance(name, str) and name in templates and name not in used:
+                    used.add(name)
+                    todo.extend(templates[name]['pools'])
+        # Vanilla code selects these template folders directly.
+        folder = {'minecraft:ruined_portal':'ruined_portal', 'minecraft:shipwreck':'shipwreck',
+                  'minecraft:end_city':'end_city', 'minecraft:igloo':'igloo',
+                  'minecraft:ocean_ruin':'underwater_ruin', 'minecraft:woodland_mansion':'woodland_mansion'}.get(obj.get('type'))
+        if folder:
+            used.update(x for x in templates if x.startswith('minecraft:' + folder + '/'))
+        if not used:
+            unknown[key] = '未解析生成模板'
+        for dim in sorted(worlds):
+            for name in sorted(used):
+                for block in templates[name]['blocks']:
+                    yield dim, block, key, name
+
+def block_drops(table):
+    """Only unconditional drops, standard Silk Touch and shears branches."""
+    def condition(c):
+        kind = c.get('condition')
+        if kind == 'minecraft:survives_explosion':
+            return ''
+        if kind == 'minecraft:inverted' and condition(c.get('term', {})) == '@ability/silk_touch':
+            return ''
+        if kind == 'minecraft:match_tool':
+            predicate = c.get('predicate', {})
+            ench = predicate.get('predicates', {}).get('minecraft:enchantments', [])
+            if len(ench) == 1 and ench[0].get('enchantments') == 'minecraft:silk_touch':
+                return '@ability/silk_touch'
+            if predicate.get('items') == 'minecraft:shears':
+                return 'minecraft:shears'
+        return None
+
+    def walk(entry, inherited):
+        required = inherited + [condition(c) for c in entry.get('conditions', [])]
+        if None in required:
+            return
+        if entry.get('type') == 'minecraft:alternatives':
+            for e in entry['children']:
+                yield from walk(e, required)
+                if not e.get('conditions') or any(condition(c) is None for c in e['conditions']):
+                    break
+        elif entry.get('type') == 'minecraft:item' and entry.get('name'):
+            if any(f.get('function') not in ('minecraft:apply_bonus', 'minecraft:explosion_decay',
+                                              'minecraft:set_count', 'minecraft:limit_count', 'minecraft:copy_components')
+                   for f in entry.get('functions', [])):
+                return
+            yield entry['name'], tuple(sorted(set(filter(None, required))))
+
+    for pool in table.get('pools', []):
+        if not pool.get('rolls', 1):
+            continue
+        for entry in pool.get('entries', []):
+            yield from walk(entry, [condition(c) for c in pool.get('conditions', [])])
+
+
+def pickaxe_rules(tags):
+    def expand(key, seen=()):
+        if key in seen:
+            return set()
+        values = set()
+        for value in tags.get(key, []):
+            if value.startswith('#'):
+                values.update(expand(value[1:], seen + (key,)))
+            else:
+                values.add(value)
+        return values
+    pick = expand('minecraft:mineable/pickaxe')
+    levels = ['wooden', 'golden', 'stone', 'iron', 'diamond', 'netherite']
+    invalid = {k: expand('minecraft:incorrect_for_' + ('gold' if k == 'golden' else k) + '_tool') for k in levels}
+    for level, name in [(2, 'stone'), (3, 'iron'), (4, 'diamond')]:
+        need = expand('minecraft:needs_' + name + '_tool')
+        pick.update(need)
+        for k in levels[:level]:
+            invalid[k].update(need)
+    return {b: ['minecraft:' + k + '_pickaxe' for k in levels if b not in invalid[k]] for b in pick}
+
+
+def build(data, cfg, terrain):
+    unknown = {p: 'JSON 解析失败' for p in data.get('invalid', [])}
+    locations = defaultdict(dict)
+    for dim, names in terrain.items():
+        for name in names:
+            locations[dim, name, 'mine']['terrain'] = ''
+    for dim, block, source in ore_sources(data, unknown):
+        locations[dim, block, 'mine'][source] = ''
+    for dim, block, source, template in structure_sources(data, unknown):
+        locations[dim, block, 'salvage'].setdefault(source, template)
+    tools = pickaxe_rules(data.get('tags/block', {}))
+    recipes, starts, skipped = [], [], set()
+
+    def slot(values, **kw):
+        return {'raw': values, 'alts': values, **kw}
+
+    def recipe(rid, kind, inputs, output, **kw):
+        recipes.append({'id': rid, 'type': 'recipe_graph:' + kind, 'inputs': inputs,
+                        'outputs': [output], 'machineState': 'hand', 'ok': True, **kw})
+
+    for dim, rule in cfg.items():
+        if rule.get('start'):
+            starts.append('@dim/' + dim)
+        elif rule.get('requires'):
+            recipe('@travel/' + dim, 'travel', [slot([x]) for x in rule['requires']], '@dim/' + dim)
+    for (dim, block, kind), evidence in sorted(locations.items()):
+        if block in ('minecraft:air', 'minecraft:structure_void', 'minecraft:jigsaw', 'minecraft:structure_block',
+                     'minecraft:water', 'minecraft:lava', 'minecraft:bedrock', 'minecraft:barrier'):
+            continue
+        table = data.get('loot_table/blocks', {}).get(block, {})
+        drops = sorted(set(block_drops(table)))
+        if not drops:
+            skipped.add(block)
+        for i, (item, conditions) in enumerate(drops):
+            inputs = [slot(['@dim/' + dim])]
+            if block in tools:
+                inputs.append(slot(tools[block], tool=True))
+            elif block.endswith('_ore'):
+                unknown[block] = '缺少矿石采掘等级，未放行'
+                inputs.append(slot(['@ability/mine/' + block], tool=True))
+            inputs.extend(slot([x], tool=True) for x in conditions)
+            recipe(f'@{kind}/{dim}/{block}/{i}', kind, inputs, item,
+                   mining={'dimension': dim, 'block': block, 'sources': evidence})
+    return recipes, {'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
+                     'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
+                     'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

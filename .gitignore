@@ -30,6 +30,8 @@ desktop.ini
 .vscode/
 
 # 临时产物
+tools/recipe-graph/out/
+tools/recipe-graph/recipe-graph.zip
 *.tmp
 *.bak
 *.bak_*

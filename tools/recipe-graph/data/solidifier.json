@@ -1,0 +1,105 @@
+{
+  "jar": "unbound-neoforge-1.21.1-0.17.0.jar",
+  "rows": [
+    {
+      "kind": "chemical",
+      "material": "unbound:tetrafluoroethylene",
+      "mold": "kubejs:rod_mold",
+      "output": "kubejs:tetrafluoroethylene_rod",
+      "count": 1,
+      "amount": 100,
+      "duration": 100,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:molten_nylon",
+      "mold": "",
+      "output": "kubejs:nylon_6",
+      "count": 1,
+      "amount": 200,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:molten_optical_glass",
+      "mold": "",
+      "output": "unbound:optical_glass",
+      "count": 1,
+      "amount": 250,
+      "duration": 160,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:molten_bakelite",
+      "mold": "immersiveengineering:mold_plate",
+      "output": "kubejs:bakelite_sheet",
+      "count": 1,
+      "amount": 250,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:molten_polyethylene",
+      "mold": "immersiveengineering:mold_plate",
+      "output": "kubejs:polyethylene_sheet",
+      "count": 1,
+      "amount": 500,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:liquid_rubber",
+      "mold": "immersiveengineering:mold_plate",
+      "output": "kubejs:rubber_sheet",
+      "count": 1,
+      "amount": 250,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:molten_bakelite",
+      "mold": "kubejs:cutter_grip_mold",
+      "output": "new_horizoncore:grip_bakelite",
+      "count": 1,
+      "amount": 250,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "kubejs:liquid_rubber",
+      "mold": "kubejs:cutter_grip_mold",
+      "output": "new_horizoncore:grip_rubber",
+      "count": 1,
+      "amount": 250,
+      "duration": 120,
+      "power": 120
+    },
+    {
+      "kind": "chemical",
+      "material": "unbound:tetrafluoroethylene",
+      "mold": "kubejs:cutter_grip_mold",
+      "output": "new_horizoncore:grip_ptfe",
+      "count": 1,
+      "amount": 100,
+      "duration": 100,
+      "power": 120
+    },
+    {
+      "kind": "fluid",
+      "material": "modernfoundry:molten_ender",
+      "mold": "",
+      "output": "minecraft:ender_pearl",
+      "count": 3,
+      "amount": 1000,
+      "duration": 120,
+      "power": 120
+    }
+  ]
+}

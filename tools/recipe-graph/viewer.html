@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配方图谱 · UBNH</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1a3536;background:#f6f8f7;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;--ink:#143b38;--green:#007963;--line:#dbe4e1}
+button,select,input{color:inherit;font:inherit;border:1px solid var(--line);border-radius:8px;background:white;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{background:#edf7f3;border-color:#8fbfb3}button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:3px solid #59bda6;outline-offset:1px}header,.row,nav,footer,.bar{display:flex;gap:10px;align-items:center}
+header{background:#103833;color:white;padding:14px 22px;flex-wrap:wrap;gap:18px}header strong{font-size:18px;letter-spacing:1px}header small{color:#a2cfc4;font:12px Consolas,monospace;letter-spacing:2px}
+.logo{width:34px;height:34px;color:#a1edbd}#searchbox{position:relative;flex:1;min-width:200px;max-width:570px;margin:auto}
+input{width:100%;background:#fff;color:#193531;padding-left:36px;cursor:text;font-size:16px}
+#searchbox:before{content:"";position:absolute;left:12px;top:12px;width:10px;height:10px;border:2px solid #668681;border-radius:50%}
+#searchbox:after{content:"";position:absolute;left:22px;top:25px;width:7px;height:2px;background:#668681;transform:rotate(45deg)}
+#hits{position:absolute;top:45px;background:white;box-shadow:0 10px 32px #122d3029;color:#193531;z-index:9;max-height:52vh;overflow:auto;width:100%;border-radius:8px}
+#hits button,.entry{width:100%;display:block;text-align:left;padding:11px 13px;border-radius:0;border:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#hits:empty{display:none}#view{color:#153f39;max-width:100%}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,390px);height:calc(100dvh - 68px)}
+article{display:flex;min-width:0;flex-direction:column}aside{overflow:auto;background:white;border-left:1px solid var(--line);min-width:0}
+.bar{padding:15px 20px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:20px;overflow-wrap:anywhere}h2{font-size:16px}code,.mono{display:block;font:12px/1.5 Consolas,monospace;color:#607676;overflow-wrap:anywhere}
+.fill{flex:1;min-width:0}#state{font-size:13px;font-weight:600;border-radius:6px;padding:6px 10px}
+.ok{color:#00775f;background:#def5eb}.bad{color:#ad482f;background:#ffede7}
+#canvas{flex:1;position:relative;overflow:hidden;background-color:#f5f8f6;background-image:radial-gradient(#cfdcd7 .9px,transparent 1px);background-size:18px 18px;touch-action:none;cursor:grab;min-height:320px}
+#world{position:absolute;transform-origin:0 0}#edges{position:absolute;overflow:visible;pointer-events:none}
+.node{position:absolute;width:224px;height:88px;text-align:left;padding:10px 14px;border:1.5px solid #b4ccc4;border-radius:12px;box-shadow:0 4px 10px #19352d0a;display:flex;flex-direction:column;justify-content:center;background:white;gap:3px;overflow:hidden}
+.node b,.node code{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;flex-shrink:0}
+.node b{font-size:16px}.node small{font-weight:600;color:#42796d;font-size:12px}
+.node.chosen{border:2px solid #059377;background:#e6faf1}.node.machine{border-color:#acb9dc;background:#f2f5ff}.machine small{color:#4566a5}
+.node.missing{border-color:#dc9885;border-style:dashed}.missing small{color:#ba4c2c}
+.node.process{background:#103f39;color:white;border:0;box-shadow:0 6px 18px #143e3629}
+.process code,.process small{color:#ace2ce}.process b{font-size:17px}
+#zoom{position:absolute;bottom:16px;left:16px;background:white;border:1px solid var(--line);border-radius:9px;gap:0;overflow:hidden}
+#zoom button{border:none;border-radius:0;font-size:19px;min-width:42px}#zoom span{font:12px Consolas;min-width:42px;text-align:center}
+#trail{padding:6px 14px;background:white;overflow-x:auto;white-space:nowrap;border-bottom:1px solid var(--line)}
+#trail:empty{display:none}#trail button{background:#edf6f3;border:0;color:#226253;font-size:13px}
+footer{padding:12px 18px;background:white;border-top:1px solid var(--line);flex-wrap:wrap;color:#55706c;font-size:12px}
+section{padding:18px;border-bottom:1px solid var(--line)}section p{color:#59726c;font-size:13px;margin-top:7px;overflow-wrap:anywhere}
+nav{gap:0;padding:0 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:white;z-index:1}
+nav button{flex:1;border:none;border-bottom:3px solid transparent;border-radius:0;font-weight:600;padding:0 3px;min-height:48px}
+nav .active{border-color:var(--green);color:var(--green)}
+.entry{padding:13px 18px}.entry.active{background:#e6f6ee;box-shadow:inset 4px 0 #00856b}
+.entry code{margin-top:4px}.entry small{float:right;padding:1px 6px;border-radius:4px;margin-left:6px}
+dialog{max-width:min(92vw,520px);max-height:80vh;border:0;border-radius:14px;padding:18px;width:100%;color:inherit}dialog::backdrop{background:#0e2e2c66}dialog .row{margin-bottom:12px}
+#detail{overflow-wrap:anywhere}#detail button{margin-top:6px;height:auto;padding:8px;width:100%;text-align:left;overflow-wrap:anywhere}
+@media(max-width:850px){#locale{font-size:12px;padding:0 3px;max-width:80px}.bar .fill{flex-basis:45%}.bar #state{margin-left:auto}header .logo{display:none}#quests{padding:0 7px}header strong{white-space:nowrap}header #view{flex:1;min-width:85px}main{display:block;height:auto}header{gap:9px;padding:10px 12px}header strong{font-size:16px}header small{display:none}#searchbox{order:3;flex-basis:100%;max-width:none}#view{margin-left:auto;max-width:50%;font-size:13px;padding:0 4px}
+#canvas{height:48dvh;flex:none}aside{border:0}.bar{padding:10px;gap:6px}h1{font-size:17px}button,select,input{min-height:44px}footer{padding:8px 12px}section{padding:12px}#state{font-size:12px}}
+__QUEST_CSS__
+.plan{padding-bottom:14px}
+.plan .row{margin-top:12px;text-align:center}
+#detail .plan .row button{width:38px;text-align:center;margin:0}
+.floor{display:grid;gap:3px;max-width:240px;margin:12px auto;background:#f3f7f5;padding:5px;border-radius:8px}
+#detail .floor>*{aspect-ratio:1;min-height:0;min-width:0;margin:0;text-align:center;padding:0;border-radius:4px;font-size:12px}
+#detail .part{display:flex;align-items:center;gap:8px;margin:3px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.part b{width:22px;text-align:center;border-radius:4px}
+@media(max-width:850px){#buildings{padding:0 6px}}
+#options details{border-top:1px solid var(--line);padding:10px 0}
+#options summary{cursor:pointer;font-weight:650;color:#12544b}
+#options p{font-size:13px;margin:6px 0;color:#506665}
+#options code{overflow-wrap:anywhere}
+</style>
+<header><div class="row"><svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12 18 5 31 12 18 19Z M5 12V25L18 32 31 25V12 M18 19V32 M11 9 24 16V22"/></svg><strong>配方图谱</strong><small>UBNH</small></div>
+<div id="searchbox"><input id="search" type="search" placeholder="搜索名称、ID 或流体标签" aria-label="搜索资源或配方" autocomplete="off"><div id="hits"></div></div>
+<button hidden id="health" style="color:#103833">主线检查</button><button hidden id="buildings" style="color:#103833">多方块</button><button hidden id="quests" style="color:#103833">任务图</button><select id="view" aria-label="分析口径"></select></header>
+<main><article><div class="bar"><button id="back" aria-label="返回上一步">←</button><div class="fill"><h1 id="title"></h1><code id="resource"></code></div><select id="locale" aria-label="物品名称语言" title="物品名称语言"><option value="zh_cn">中文名</option><option value="en_us">English</option><option value="id">原始 ID</option></select><span id="state"></span></div>
+<div id="trail"></div><div id="canvas"><div id="world"></div><div class="row" id="zoom"><button id="minus" aria-label="缩小">−</button><span id="percent"></span><button id="plus" aria-label="放大">+</button><button id="fit" aria-label="适应画布" title="适应画布">⛶</button></div></div>
+<footer><span>● 原料</span><span style="color:#496ba8">● 机器</span><span style="color:#ba4c2c">┄ 不可达</span><span class="fill"></span>点击资源追溯 · 拖动画布 · 滚轮缩放</footer></article>
+<aside><section id="summary"></section><nav id="tabs"></nav><div id="list"></div><section id="detail"></section></aside></main>
+__QUEST_HTML__
+<dialog id="dialog"><div class="row"><h2 class="fill" id="heading"></h2><button id="close">关闭</button></div><div id="options"></div></dialog>
+<script id="data" type="application/json">__GRAPH_DATA__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('data').textContent), R=data.recipes, cfg=data.config
+$('data').remove()
+const aliases={'immersiveengineering:creosote':'杂酚油','immersiveengineering:coke_oven':'焦炉','immersiveengineering:shaped_fluid':'有序流体合成','immersiveengineering:shapeless_fluid':'无序流体合成','cyber_ware_port:engineering':'逆向拆解','immersiveengineering:ingot_steel':'IE 钢锭','modernfoundry:steel_shard':'钢碎片','modernfoundry:steel_nugget':'匠魂钢粒','modernfoundry:steel_ingot':'匠魂钢锭','modernfoundry:molten_steel':'熔融钢','modernfoundry:melting':'匠魂熔化','modernfoundry:casting_table':'浇铸台','immersiveengineering:blastbrick':'高炉砖','new_horizoncore:steel_wrench':'钢扳手','minecraft:iron_ingot':'铁锭','minecraft:raw_iron':'粗铁','minecraft:furnace':'熔炉','minecraft:blast_furnace':'高炉','minecraft:iron_golem':'铁傀儡','minecraft:iron_ore':'铁矿石','minecraft:zombie':'僵尸','minecraft:husk':'尸壳','minecraft:zombie_villager':'僵尸村民','minecraft:iron_nugget':'铁粒','minecraft:smelting':'熔炉烧炼','minecraft:blasting':'高炉烧炼','minecraft:crafting_shaped':'有序合成','minecraft:crafting_shapeless':'无序合成','mmcr:void_miner_controller':'虚空矿机控制器','kubejs:void_miner_casing':'虚空矿机机壳','unbound:lunar_rocket':'月球火箭','unbound:ship_core':'飞船核心','unbound:optical_glass':'光学玻璃','unbound:hull_plate':'船体板','ltxi:t3_circuit':'三级电路','kubejs:advanced_electric_motor':'高级电动马达'}
+const dict=data.names
+aliases['unbound:fluid_solidifying']='基础流体固化机 · 内置配方'
+Object.assign(aliases,{'recipe_graph:mine':'自然采掘','recipe_graph:salvage':'遗迹拆取','recipe_graph:travel':'前往维度','@ability/silk_touch':'精准采集（需确认）'})
+for(const [id,name] of Object.entries(data.mining.dimensions||{}))aliases['@dim/'+id]=name
+aliases['recipe_graph:fill']='装桶'
+aliases['recipe_graph:drain']='倒出并返还空桶'
+aliases['recipe_graph:build']='多方块建造'
+for(const [key,s] of Object.entries(data.structures||{}))aliases['@built/'+key]='多方块 · '+s.name
+const locale=$('locale')
+try{const prev=localStorage.getItem('ubnh-name-language');if(['zh_cn','en_us','id'].includes(prev))locale.value=prev}catch{}
+const pretty=x=>x.split(':').pop().replaceAll('_',' ')
+function label(x){
+ if(locale.value==='id')return x
+ if(x.startsWith('@ability/mine/'))return '采掘等级未确认 · '+label(x.slice(14))
+ if(x.startsWith('@dim/')&&!aliases[x])return '入口未配置 · '+x.slice(5)
+ if(locale.value==='zh_cn')return dict.zh_cn[x]||aliases[x]||dict.en_us[x]||pretty(x)
+ return dict.en_us[x]||pretty(x)
+}
+const processName=x=>locale.value==='zh_cn'&&aliases[x]?aliases[x]:label(x)
+const mobLabel=x=>locale.value==='id'?x:dict[locale.value]['@'+x]||label(x)
+const named=x=>label(x)===x?x:label(x)+' · '+x
+const terms=x=>[x,dict.zh_cn[x],dict.en_us[x],aliases[x],pretty(x)].filter(Boolean).map(v=>v.toLowerCase())
+locale.onchange=()=>{
+ try{localStorage.setItem('ubnh-name-language',locale.value)}catch{}
+ clearSearch();render()
+}
+const P=new Map(),C=new Map(),all=new Set(Object.keys(data.drops)),skipped=new Set(data.skipped)
+function add(map,key,id){all.add(key);if(!map.has(key))map.set(key,new Set());map.get(key).add(id)}
+for(const [id,[type,slots,outs]] of Object.entries(R)){
+ for(const o of outs)add(P,o,id)
+ for(const [alts] of slots)for(const a of alts)add(C,a,id)
+ for(const s of data.gates?.[id]||[])for(const a of s.alts)all.add(a)
+}
+for(const v of Object.values(data.views))for(const id of Object.keys(v))all.add(id)
+const resources=[...all],ids=Object.keys(R)
+const keywords=new Map(resources.map(x=>[x,terms(x)]))
+for(const [tag,members] of Object.entries(data.fluidTags||{})){
+ const key=tag.slice(7)
+ for(const member of members)keywords.get(member)?.push(tag,'#'+key,key)
+}
+const modes={graph:'常规图 · 宽松',earlybefore:'开局 · 禁用前',earlyafter:'开局 · 禁用后',earlyclean:'开局 · 无生物',fullbefore:'全阶段 · 禁用前',fullafter:'全阶段 · 禁用后',fullclean:'全阶段 · 无生物'}
+const qr=data.questReport, book=qr?.book.quests||{},checks={}
+const questTitle=id=>book[id]?.title||book[id]?.tasks.map(t=>label(t.item||t.type)).join(' / ')||id
+__QUEST_JS__
+if(qr){
+ qr.scenarios.forEach((c,i)=>{
+  const k='quest'+i
+  c.allowed=new Set(c.allowed);checks[k]=c;modes[k]=c.rule.name;data.views[k]=c.available
+ })
+ $('quests').hidden=false;$('quests').onclick=()=>questDialog()
+}
+for(const key in data.views)$('view').add(new Option(modes[key],key))
+$('view').value=cfg?'earlyafter':'graph'
+let focusId=cfg?.targets?.[0]||(all.has('minecraft:iron_ingot')?'minecraft:iron_ingot':resources[0]||'无资源'),tab=0,selected=null,stack=[],routes,mode,early
+function el(tag,parent,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;parent.append(n);return n}
+function btn(parent,txt,fn,cls){const n=el('button',parent,txt,cls);n.onclick=fn;return n}
+function go(x,r=null){
+ if(!x)return
+ stack.push([focusId,tab,selected]);focusId=x
+ tab=!r&&!P.has(x)&&data.drops[x]?.length?2:0
+ selected=r;render();window.scrollTo(0,0)
+}
+$('back').onclick=()=>{[focusId,tab,selected]=stack.pop();render()}
+$('view').onchange=()=>{selected=null;render()}
+const has=x=>Object.hasOwn(routes,x)
+if(data.health){
+ $('health').hidden=false
+ $('health').onclick=()=>{
+  const h=data.health, box=$('options'), dialog=$('dialog')
+  $('heading').textContent='主线检查 · 宽松图'
+  box.replaceChildren()
+  const jump=(parent,id,title,cycle=false)=>{
+   const b=btn(parent,title,()=>{
+    dialog.close()
+    $('view').value='graph'
+    go(id)
+    if(cycle){const d=$('summary').querySelector('details');if(d)d.open=true}
+   },'entry')
+   el('code',b,id)
+  }
+  const section=(title,open=false)=>{
+   const d=el('details',box)
+   d.open=open
+   el('summary',d,title)
+   return d
+  }
+  if(data.runtime){
+   const diff=data.runtime
+   const sectionDiff=section('运行时对账',true)
+   el('p',sectionDiff,diff.message)
+   if(diff.status==='compared'){
+    el('p',sectionDiff,'按序列化内容比较。字段差异可能来自默认值，图仍按静态数据计算。')
+    const groups=[['仅静态',diff.staticOnly],['仅运行时',diff.runtimeOnly],['内容变化',diff.changed.map(x=>x.id+' · '+x.fields.join(' / '))],['无法比较',diff.unverified]]
+    for(const [kind,tags] of Object.entries(diff.tags))groups.push([kind+' 标签',Object.entries(tags).map(([k,v])=>k+'　+'+v.added.length+' / −'+v.removed.length)])
+    for(const [title,rows] of groups){
+     const d=el('details',sectionDiff)
+     el('summary',d,title+' · '+rows.length)
+     for(const row of rows.slice(0,30))el('code',el('p',d),row)
+     if(rows.length>30)el('p',d,'完整清单见 runtime_diff.json')
+    }
+   }
+  }
+  const goals=Object.entries(h.targets)
+  const group=section('目标不可达 · '+goals.filter(([,ok])=>!ok).length+' / '+goals.length,true)
+  for(const [id,ok] of goals)jump(group,id,(ok?'✓ ':'○ ')+label(id))
+  const closed=section('缺少首件来源的闭环 · '+h.closedCycles.length,true)
+  if(h.closedCycles.length)el('p',closed,'环内所有已知配方都需要至少一种环内资源。请核对奖励、掉落和未解析的配方。')
+  for(const id of h.closedCycles)jump(closed,id,label(id)+' · '+data.machineCycles[id].length+' 步',true)
+  if(data.mining.sources){
+   for(const [prefix,title] of [['@mine/','自然采掘'],['@salvage/','遗迹拆取']]){
+    const ids=Object.keys(data.mining.sources).filter(id=>id.startsWith(prefix))
+    const list=section(title+' · '+ids.length)
+    list.ontoggle=()=>{
+     if(!list.open||list.children.length>1)return
+     for(const id of ids){
+      const m=data.mining.sources[id],out=R[id][2][0]
+      const b=btn(list,label(out)+' · '+label('@dim/'+m.dimension),()=>{dialog.close();$('view').value='graph';go(out,id)},'entry')
+      el('code',b,m.block)
+     }
+    }
+   }
+  }
+  const trials=section('单独补入一种资源 · '+h.trials.length,true)
+  el('p',trials,'按新增可达节点数排序，排除补入项本身。仅模拟可用性，不计库存和消耗。')
+  for(const t of h.trials){
+   jump(trials,t.item,label(t.item)+'　+'+t.gain+(t.rebuild.length?' · 可再制':' · 仍缺合成条件'))
+   if(t.targets.length)el('p',trials,'解锁 '+t.targets.map(label).join('、'))
+  }
+  if(qr){
+   const missing=section('任务物品缺少来源 · '+qr.unmapped.length)
+   for(const row of qr.unmapped)jump(missing,row.item,label(row.item)+' · '+questTitle(row.quest))
+  }
+  const unknown=section('来源未确认的流体与化学品 · '+h.unknownFluids.length)
+  for(const id of h.unknownFluids)jump(unknown,id,label(id))
+  el('p',box,'已排除 '+h.skippedZeroInput+' 条无输入配方。')
+  if(h.solidifier)el('p',box,'基础固化机 · '+h.solidifier)
+  dialog.showModal()
+  dialog.scrollTop=0
+ }
+}
+__STRUCTURE_JS__
+function slotsOf(id){
+ const slots=R[id][1].map(([alts,raw,count,unit,machine,tool])=>({alts,raw,count,unit,machine,tool}))
+ return mode==='graph'?slots:slots.concat((checks[mode]?.gates||data.gates)?.[id]||[])
+}
+function reason(id){
+ if(checks[mode]&&!checks[mode].allowed.has(id))return '场景外'
+ if(!checks[mode]&&mode!=='graph'&&skipped.has(id))return '未建模'
+ if(mode!=='graph'&&!checks[mode]&&cfg?.noSalvage&&id.startsWith('@salvage/'))return '已禁用'
+ if(early&&!cfg.earlyTypes.includes(R[id][0]))return '后期'
+ const slots=slotsOf(id)
+ if(slots.some(s=>s.machine&&!s.alts.some(has)))return '缺机器'
+ if(data.unknownMachines.includes(R[id][0])&&!slots.some(s=>s.machine))return '设备待核对'
+ return slots.every(s=>s.alts.some(has))?'可用':'缺前置'
+}
+function mobState(m){
+ if(checks[mode])return '场景外'
+ if(mode==='graph')return '已登记'
+ if(mode.endsWith('clean')||mode.endsWith('after')&&data.disabled.some(x=>x.mob===m&&x.item===focusId))return '已禁用'
+ if(early&&!cfg.earlyMobs.some(p=>new RegExp('^'+p.split('*').map(x=>x.replaceAll('.','\\.')).join('.*')+'$').test(m)))return '后期'
+ return '可用'
+}
+function render(){
+ mode=$('view').value;routes=data.views[mode];early=mode.startsWith('early')
+ const trail=$('trail');trail.replaceChildren()
+ stack.forEach(([id],i)=>{
+  btn(trail,label(id),()=>{[focusId,tab,selected]=stack[i];stack.length=i;render()}).title=id
+  el('span',trail,'  ›  ')
+ })
+ if(stack.length){el('b',trail,label(focusId));trail.scrollLeft=trail.scrollWidth}
+ $('back').disabled=!stack.length;$('title').textContent=label(focusId);$('resource').textContent=focusId
+ $('state').textContent=has(focusId)?'● 可达':'○ 不可达';$('state').className=has(focusId)?'ok':'bad'
+ const groups=[[...(P.get(focusId)||[])],[...(C.get(focusId)||[])],data.drops[focusId]||[]]
+
+ const tabs=$('tabs');tabs.replaceChildren()
+ groups.forEach((g,i)=>btn(tabs,['来源','用途','生物'][i]+' '+g.length,()=>{tab=i;selected=null;render()},tab===i?'active':''))
+ const summary=$('summary');summary.replaceChildren()
+ const check=checks[mode]
+ const linked=Object.keys(book).filter(k=>book[k].tasks.some(t=>t.members?.includes(focusId)))
+ for(const k of linked.slice(0,2))btn(summary,'任务 · '+questTitle(k),()=>questDialog(k))
+ if(check){
+  el('h2',summary,check.rule.name)
+  el('p',summary,'禁止前置：'+check.blocked.map(label).join('、'))
+  el('p',summary,'假定具备：'+check.rule.sources.map(label).join('、'))
+  for(const h of check.hits)if(h.item===focusId){
+   el('p',summary,h.exact?'任务物品候选，未验证完整任务':'替代品，不能直接认定为任务物品')
+   if(Object.keys(h.tagSteps).length)el('p',summary,'含标签产出，需验证实际物品 ID','bad')
+  }
+  btn(summary,'查看旁路与任务',()=>{questDialog(check.rule.quest);showAlerts(check.rule.quest)})
+ }else{
+ el('h2',summary,mode==='graph'?'常规配方图':'掉落禁用对照')
+ if(mode==='graph')el('p',summary,'宽松来源 · 检查机器和多方块前置')
+ else{
+  const stage=early?'early':'full'
+  el('p',summary,['before','after','clean'].map((k,i)=>['禁用前','禁用后','无生物'][i]+(Object.hasOwn(data.views[stage+k],focusId)?' ✓':' ×')).join('　'))
+  el('p',summary,'开局假设：'+(cfg.earlySources.map(label).join('、')||'无'))
+  el('p',summary,data.disabled.slice(0,2).map(x=>mobLabel(x.mob)+' → '+label(x.item)).join('、')+' · 移除 '+data.disabled.length+' 项')
+  const lost=data.lost[stage]
+  if(lost.length)btn(summary,'查看失去可达性的 '+lost.length+' 项',()=>choose('失去可达性的资源',lost))
+ }
+ }
+ if(mode==='graph'&&Object.keys(data.machineCycles).length){
+  btn(summary,'疑似设备循环 · '+Object.keys(data.machineCycles).length,()=>{
+   const options=$('options');options.replaceChildren()
+   $('heading').textContent='疑似设备循环'
+   el('p',options,'每台未推导出的设备保留一条循环示例。点击设备查看各步配方。')
+   const entries=Object.entries(data.machineCycles).sort((a,b)=>a[1].length-b[1].length)
+   for(const [machine,steps] of entries){
+    const b=btn(options,label(machine)+' · '+steps.length+' 步',()=>{
+     $('dialog').close();go(machine)
+     const details=summary.querySelector('details')
+     if(details)details.open=true
+    },'entry')
+    el('code',b,machine)
+   }
+   $('dialog').showModal()
+  })
+ }
+ if(mode==='graph'&&data.machineCycles[focusId]){
+  const steps=data.machineCycles[focusId]
+  const cycle=el('details',summary)
+  el('summary',cycle,'疑似设备循环 · '+steps.length+' 步','bad')
+  el('p',cycle,data.health?.closedCycles.includes(focusId)?'环内每种资源的所有已知配方都依赖环内资源。请核对首件来源。':'以下路线需要先有这台设备。其他路线仍需核对。')
+  for(const step of steps){
+   const b=btn(cycle,label(step.input)+' → '+label(step.output)+' ↗',()=>go(step.output,step.recipe),'entry')
+   b.title=step.recipe
+  }
+ }
+ if(has(focusId)&&routes[focusId]===null){
+  const given=check?check.rule.sources.includes(focusId):cfg&&mode!=='graph'&&[...cfg.earlySources,...(!early?cfg.lateSources||[]:[])].includes(focusId)
+  el('p',summary,given?'该资源已在场景中设为可用。':'该资源由外部来源提供。')
+ }
+ const g=groups[tab],list=$('list');list.replaceChildren()
+ const status=new Map(g.map(id=>[id,tab===2?mobState(id):reason(id)]))
+ const rank=id=>id===routes[focusId]?-1:status.get(id)==='可用'?0:1
+ g.sort((a,b)=>rank(a)-rank(b))
+ if(!g.includes(selected))selected=g[0]
+ if(!g.length)el('section',list,'此分类没有记录')
+ let offset=0
+ function more(){
+  for(const id of g.slice(offset,offset+40)){
+   const b=btn(list,'',()=>{selected=id;list.querySelector('.active')?.classList.remove('active');b.classList.add('active');draw();if(innerWidth<=850)window.scrollTo(0,0)},'entry'+(selected===id?' active':''))
+   const s=status.get(id);el('small',b,s,['已登记','可用'].includes(s)?'ok':'bad')
+   el('b',b,tab===2?mobLabel(id):processName(R[id][0]));el('code',b,id)
+   const mining=data.mining.sources?.[id]
+   if(mining)el('p',b,label('@dim/'+mining.dimension)+' · '+label(mining.block))
+   if(tab===2&&qr?.dimensions){
+    const notes=qr.lootHints?.[id]?.[focusId]
+    if(notes)el('p',b,notes.join(' · '))
+    const rules=Object.values(qr.dimensions).filter(rule=>rule.mobs.includes(id))
+    if(!rules.length)el('p',b,'任务检查 · 生成维度未知')
+    for(const rule of rules)el('p',b,'任务检查 · '+rule.name+(rule.automatic?.includes(id)?'（群系解析）':'（手动配置）')+' · '+(rule.start?'起始维度':rule.requirements.map(a=>a.map(requirementName).join(' / ')).join(' + ')||'未配置入口'))
+   }
+  }
+  offset+=40
+  if(offset<g.length){const b=btn(list,'加载更多',()=>{b.remove();more()},'entry')}
+ }
+ more();document.querySelector('aside').scrollTop=0;draw()
+}
+function choose(title,items){
+ $('heading').textContent=title;$('options').replaceChildren()
+ for(const id of items){
+  const b=btn($('options'),(has(id)?'✓ ':'○ ')+label(id),()=>{$('dialog').close();go(id)},'entry')
+  el('code',b,id)
+ }
+ $('dialog').showModal()
+}
+$('close').onclick=()=>$('dialog').close()
+const world=$('world'),canvas=$('canvas')
+let W,H,z=1,x=0,y=0
+function transform(){world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')';$('percent').textContent=Math.round(z*100)+'%'}
+function fit(){z=Math.min(1.15,(canvas.clientWidth-30)/W,(canvas.clientHeight-82)/H);x=(canvas.clientWidth-W*z)/2;y=(canvas.clientHeight-48-H*z)/2;transform()}
+function zoom(k,cx=canvas.clientWidth/2,cy=canvas.clientHeight/2){const n=Math.max(.08,Math.min(3,z*k));x=cx-(cx-x)*n/z;y=cy-(cy-y)*n/z;z=n;transform()}
+$('fit').onclick=fit;$('minus').onclick=()=>zoom(.8);$('plus').onclick=()=>zoom(1.25)
+canvas.onwheel=e=>{e.preventDefault();const b=canvas.getBoundingClientRect();zoom(e.deltaY<0?1.12:1/1.12,e.clientX-b.left,e.clientY-b.top)}
+canvas.onpointerdown=e=>{if(!e.target.closest('button,#zoom')){canvas.setPointerCapture(e.pointerId);let a=e.clientX-x,b=e.clientY-y;canvas.onpointermove=m=>{x=m.clientX-a;y=m.clientY-b;transform()}}}
+canvas.onlostpointercapture=()=>canvas.onpointermove=null
+function draw(){
+ const mob=tab===2,vertical=canvas.clientWidth<660
+ world.replaceChildren()
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='edges';world.append(svg)
+ svg.innerHTML='<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#608e84"/></marker></defs>'
+ const detail=$('detail');detail.replaceChildren();el('h2',detail,'当前配方')
+ const inputs=[],outputs=[],mid=[]
+ if(!selected){outputs.push({id:focusId,role:'当前资源'});el('p',detail,'没有选中的配方')}
+ else if(mob){
+  inputs.push({id:selected,role:'生物来源',blocked:!['可用','已登记'].includes(mobState(selected)),mob:true})
+  mid.push({id:'掉落或实体加工',role:mobState(selected),process:true,sub:'生物来源索引'})
+  outputs.push({id:focusId,role:'产出'});el('p',detail,selected+' → '+focusId)
+ }else{
+  const [type,,outs]=R[selected]
+  mid.push({id:type,role:reason(selected),process:true,sub:selected})
+  const origin=data.mining.sources?.[selected]
+  if(origin){
+   const salvage=type==='recipe_graph:salvage'
+   el('p',detail,label('@dim/'+origin.dimension)+' · '+label(origin.block)+' → '+outs.map(label).join('、'))
+   if(salvage)el('p',detail,'模板含此方块，实际生成可能受位置和结构处理器影响。','bad')
+   const paths=Object.entries(origin.sources)
+   const info=el('details',detail)
+   el('summary',info,(salvage?'遗迹与模板':'生成来源')+' · '+paths.length)
+   info.open=paths.length<=2
+   for(const [id,file] of paths){
+    el('p',info,id==='terrain'?'地形配置':id)
+    if(file)el('code',info,file)
+   }
+  }
+  else if(type==='recipe_graph:build')showStructure(detail,selected.slice(7))
+  else {el('p',detail,selected);el('p',detail,type)}
+  if(reason(selected)==='设备待核对')el('p',detail,'未配置该工艺的设备，当前仅按原料推导。','bad')
+  for(const s of slotsOf(selected)){
+   const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
+   const role=(s.machine?'机器前置':s.tool?(origin?'采掘条件':'成型工具'):a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
+   inputs.push({id:a,role,alts:s.alts,machine:s.machine,blocked:!s.alts.some(has)})
+   if(s.unit&&s.alts.length===1&&s.raw[0].startsWith('#fluid:'))el('p',detail,'流体标签 · #'+s.raw[0].slice(7)+' → '+label(a))
+   if(s.machine&&s.raw[0]==='@port/fluid_input_hatch')btn(detail,'另需流体输入仓 × 1 · 替换机身格',()=>choose('流体输入仓',s.alts))
+   else if(s.machine&&s.alts[0]?.startsWith('@built/'))for(const id of s.alts)btn(detail,'查看建造 · '+label(id),()=>go(id))
+   else if(s.machine)btn(detail,(s.alts.some(has)?'设备 · ':'缺机器 · ')+label(a)+(s.alts.length>1?' · '+s.alts.length+' 选一':''),()=>s.alts.length>1?choose('可选设备',s.alts):go(a))
+   else if(s.alts.length>1&&type!=='recipe_graph:build')btn(detail,role+' · '+s.raw.slice(0,2).map(named).join(' / '),()=>choose(role,s.alts))
+   if(!s.alts.length&&s.raw[0]!=='minecraft:bedrock')el('p',detail,'未解析：'+s.raw.join(' / '))
+  }
+  outs.forEach(id=>{
+   const chance=R[selected][3]?.[id],amount=R[selected][4]?.[id]
+   outputs.push({id,role:R[selected][5]>1?'产出 × '+R[selected][5]:amount?'产出 · '+amount+' mB':chance!=null&&chance<1?'概率产出 · '+Number((chance*100).toFixed(2))+'%':'产出'})
+  })
+ }
+ if(!checks[mode]&&cfg&&mode!=='graph')el('p',detail,'开局假设：'+cfg.earlySources.map(label).join('、')+'。未计燃料、供电、掉率和数量。')
+ const groups=[inputs,mid,outputs].filter(g=>g.length)
+ const span=g=>g.length*104-16
+ W=vertical?264:(groups.length-1)*304+224
+ H=vertical?groups.reduce((n,g)=>n+span(g)+44,-44):Math.max(...groups.map(span))
+ let top=0
+ groups.forEach((g,col)=>{
+  g.forEach((n,i)=>{
+   n.x=vertical?20:col*304;n.y=(vertical?top:(H-span(g))/2)+i*104
+   const blocked=n.blocked??(!n.process&&!has(n.id))
+   const b=btn(world,'',()=>{
+    if(n.process){$('heading').textContent='配方详情';$('options').replaceChildren();el('p',$('options'),named(n.id));el('code',$('options'),n.sub);$('dialog').showModal()}
+    else if(n.mob)choose('该生物的关联资源',Object.keys(data.drops).filter(k=>data.drops[k].includes(n.id)))
+    else if(n.alts?.length>1)choose(n.role,n.alts)
+    else if(n.id===focusId){tab=tab===1?0:1;selected=null;render()}
+    else if(n.alts?.length===0)choose('未解析的槽位：'+n.id,[])
+    else go(n.id)
+   },'node'+(n.process?' process':'')+(n.id===focusId?' chosen':'')+(n.machine?' machine':'')+(blocked?' missing':''))
+   b.style.left=n.x+'px';b.style.top=n.y+'px';b.title=n.mob?mobLabel(n.id)+' · '+n.id:named(n.id)+(n.sub?' · '+n.sub:'')
+   el('small',b,n.role+(blocked?' · 不可用':''));el('b',b,n.mob?mobLabel(n.id):n.process?processName(n.id):label(n.id));el('code',b,n.sub||n.id)
+  });top+=span(g)+44
+ })
+ function edge(a,b){
+  const line=document.createElementNS(svg.namespaceURI,'path')
+  const d=vertical?(a===mid[0]?'M244 '+(a.y+44)+' H262 V'+(b.y+44)+' H244':'M20 '+(a.y+44)+' H2 V'+(b.y+44)+' H20'):
+    'M'+(a.x+224)+' '+(a.y+44)+' C'+(a.x+270)+' '+(a.y+44)+' '+(b.x-46)+' '+(b.y+44)+' '+b.x+' '+(b.y+44)
+  line.setAttribute('d',d);line.setAttribute('fill','none');line.setAttribute('stroke',a.blocked?'#c87c63':a.machine?'#728ec1':'#608e84')
+  line.setAttribute('stroke-width','2');line.setAttribute('marker-end','url(#arrow)')
+  if(a.blocked||['场景外','后期','缺前置','未建模','已禁用'].includes(mid[0].role))line.setAttribute('stroke-dasharray','5 5')
+  svg.append(line)
+ }
+ if(mid.length){inputs.forEach(n=>edge(n,mid[0]));outputs.forEach(n=>edge(mid[0],n))}
+ fit()
+}
+function clearSearch(){$('hits').replaceChildren();$('search').value=''}
+$('search').oninput=e=>{
+ const q=e.target.value.trim().toLowerCase(),hits=$('hits');hits.replaceChildren();if(!q)return
+ const matches=arr=>{
+  const ranked=[]
+  for(const id of arr){
+   const words=arr===resources?keywords.get(id):[id.toLowerCase()]
+   const rank=words.includes(q)?0:words.some(w=>w.startsWith(q))?1:words.some(w=>w.includes(q))?2:3
+   if(rank<3)ranked.push([rank,id])
+  }
+  return ranked.sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length).slice(0,12).map(row=>row[1])
+ }
+ for(const [kind,arr] of [['资源',resources],['配方',ids]])for(const id of matches(arr)){
+  const b=btn(hits,kind+' · '+(kind==='资源'?label(id):processName(R[id][0])),()=>{clearSearch();kind==='资源'?go(id):go(R[id][2][0],id)})
+  el('code',b,id)
+ }
+ if(!hits.childNodes.length)el('section',hits,'未找到匹配项')
+}
+$('search').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')clearSearch()}
+document.addEventListener('click',e=>{if(!e.target.closest('#searchbox'))clearSearch()})
+if(qr && location.hash==='#quests')requestAnimationFrame(()=>questDialog())
+new ResizeObserver(draw).observe(canvas)
+render()
+</script></html>

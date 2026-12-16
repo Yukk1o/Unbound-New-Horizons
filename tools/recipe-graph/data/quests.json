@@ -1,0 +1,7821 @@
+{
+ "order": {
+  "1F33811A93826EC9": 0,
+  "1F6B0104B615A6BF": 1,
+  "34E08BA2AE57ED2D": 3,
+  "3D32E8CEE64E0C39": 2
+ },
+ "chapters": {
+  "1F33811A93826EC9": "ULV—基础工业与起点",
+  "1F6B0104B615A6BF": "LV—现代工业与出发月球",
+  "34E08BA2AE57ED2D": "HV-精英自动化与远征火星",
+  "3D32E8CEE64E0C39": "MV-高级自动化与月球基地"
+ },
+ "quests": {
+  "73AF1F06FE089D8C": {
+   "chapter": "1F33811A93826EC9",
+   "title": "熔炼时刻",
+   "x": 1.0,
+   "y": 0.0,
+   "parents": [
+    "3F3EB1DAD32D0CAA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:furnace"
+    }
+   ],
+   "rewards": []
+  },
+  "3B5BDBD158C362B3": {
+   "chapter": "1F33811A93826EC9",
+   "title": "坚硬的基础材料",
+   "x": 2.5,
+   "y": 0.0,
+   "parents": [
+    "73AF1F06FE089D8C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:raw_iron"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:iron_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "4A6CFF3B4EFDB998": {
+   "chapter": "1F33811A93826EC9",
+   "title": "一切的开头",
+   "x": -2.5,
+   "y": 0.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "#minecraft:logs",
+     "components": {
+      "ftbfiltersystem:filter": "item_tag(minecraft:logs)"
+     }
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "minecraft:bread"
+    }
+   ]
+  },
+  "3F3EB1DAD32D0CAA": {
+   "chapter": "1F33811A93826EC9",
+   "title": "基础工具",
+   "x": -0.5,
+   "y": 0.0,
+   "parents": [
+    "4A6CFF3B4EFDB998"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:crafting_table"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:stone_pickaxe"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:stone_axe"
+    }
+   ],
+   "rewards": []
+  },
+  "6EFFD6A12D213162": {
+   "chapter": "1F33811A93826EC9",
+   "title": "布料的开端",
+   "x": 2.5,
+   "y": -1.5,
+   "parents": [
+    "3B5BDBD158C362B3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:seed"
+    }
+   ],
+   "rewards": []
+  },
+  "404CD5B52A361703": {
+   "chapter": "1F33811A93826EC9",
+   "title": "哎哟，老朋友？",
+   "x": 4.5,
+   "y": 0.0,
+   "parents": [
+    "3B5BDBD158C362B3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:hammer"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:screwdriver"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:copper_wrench"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:copper_wire_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "1CEF98379EEC230F": {
+   "chapter": "1F33811A93826EC9",
+   "title": "集齐基础矿材",
+   "x": 2.5,
+   "y": 1.5,
+   "parents": [
+    "3B5BDBD158C362B3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:raw_aluminum"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:raw_lead"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:raw_gold"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:raw_copper"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:redstone"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:raw_nickel"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:raw_silver"
+    }
+   ],
+   "rewards": []
+  },
+  "5C1789159E000C29": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更好的燃料",
+   "x": 7.0,
+   "y": 0.0,
+   "parents": [
+    "404CD5B52A361703"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 27,
+     "item": "immersiveengineering:cokebrick"
+    }
+   ],
+   "rewards": []
+  },
+  "0A6E13FE9610F4B7": {
+   "chapter": "1F33811A93826EC9",
+   "title": "高效燃烧",
+   "x": 9.0,
+   "y": 0.0,
+   "parents": [
+    "5C1789159E000C29"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:coal_coke"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:creosote_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "3C70B7F0F0FD2D4D": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更耐用的木材",
+   "x": 10.5,
+   "y": 0.0,
+   "parents": [
+    "0A6E13FE9610F4B7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:treated_wood_horizontal"
+    }
+   ],
+   "rewards": []
+  },
+  "00F231FBFBB36B84": {
+   "chapter": "1F33811A93826EC9",
+   "title": "初级流体单元",
+   "x": 10.5,
+   "y": -1.5,
+   "parents": [
+    "3C70B7F0F0FD2D4D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:wooden_barrel"
+    }
+   ],
+   "rewards": []
+  },
+  "04DC9551CFA8BCD9": {
+   "chapter": "1F33811A93826EC9",
+   "title": "进阶工作台",
+   "x": 10.5,
+   "y": 2.0,
+   "parents": [
+    "3C70B7F0F0FD2D4D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:craftingtable"
+    }
+   ],
+   "rewards": []
+  },
+  "18502016EAF6EFC9": {
+   "chapter": "1F33811A93826EC9",
+   "title": "复杂组装",
+   "x": 10.5,
+   "y": 3.5,
+   "parents": [
+    "04DC9551CFA8BCD9",
+    "2C839CA5D78589F6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:workbench"
+    }
+   ],
+   "rewards": []
+  },
+  "2C839CA5D78589F6": {
+   "chapter": "1F33811A93826EC9",
+   "title": "需要一点“规划”",
+   "x": 9.0,
+   "y": 2.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:blueprint",
+     "components": {
+      "immersiveengineering:blueprint": "components"
+     }
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:blueprint",
+     "components": {
+      "immersiveengineering:blueprint": "molds"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "75659740E83B0BF8": {
+   "chapter": "1F33811A93826EC9",
+   "title": "高效获取光源",
+   "x": 9.0,
+   "y": -1.5,
+   "parents": [
+    "0A6E13FE9610F4B7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 15,
+     "item": "minecraft:torch"
+    }
+   ],
+   "rewards": []
+  },
+  "0DE8F0164607419A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "基础机械的起点",
+   "x": 4.5,
+   "y": 1.5,
+   "parents": [
+    "3B5BDBD158C362B3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "enderio:grains_of_infinity"
+    }
+   ],
+   "rewards": []
+  },
+  "6898D75121DE7DBF": {
+   "chapter": "1F33811A93826EC9",
+   "title": "深入地心",
+   "x": 10.5,
+   "y": 5.5,
+   "parents": [
+    "157364E10B1EA4DA"
+   ],
+   "tasks": [
+    {
+     "type": "dimension",
+     "count": 1,
+     "value": "minecraft:the_nether"
+    }
+   ],
+   "rewards": []
+  },
+  "6CE6A3BECDA48BE2": {
+   "chapter": "1F33811A93826EC9",
+   "title": "最小号电芯",
+   "x": 4.5,
+   "y": 3.5,
+   "parents": [
+    "0DE8F0164607419A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "enderio_evolution:capacitor_grainy"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "enderio:basic_capacitor"
+    }
+   ],
+   "rewards": []
+  },
+  "5360973B08769D00": {
+   "chapter": "1F33811A93826EC9",
+   "title": "原始机器外壳",
+   "x": 6.0,
+   "y": 3.5,
+   "parents": [
+    "0DE8F0164607419A",
+    "6CE6A3BECDA48BE2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "enderio:void_chassis"
+    },
+    {
+     "type": "item",
+     "count": 3,
+     "item": "excessive_utilities:machine_block"
+    }
+   ],
+   "rewards": []
+  },
+  "38CBCF6959D0B77F": {
+   "chapter": "1F33811A93826EC9",
+   "title": "原始电力",
+   "x": 6.0,
+   "y": 5.0,
+   "parents": [
+    "5360973B08769D00"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "excessive_utilities:furnace_generator"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanismgenerators:heat_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "1CD14163E4002CD5": {
+   "chapter": "1F33811A93826EC9",
+   "title": "高耐热材料",
+   "x": 10.5,
+   "y": 7.0,
+   "parents": [
+    "6898D75121DE7DBF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:nether_brick"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "minecraft:magma_block"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "kubejs:heat_resistant_brick_powder"
+    }
+   ],
+   "rewards": []
+  },
+  "1C6BE5CEC3AF32B1": {
+   "chapter": "1F33811A93826EC9",
+   "title": "自动化矿物增产",
+   "x": 7.5,
+   "y": 5.0,
+   "parents": [
+    "5360973B08769D00",
+    "38CBCF6959D0B77F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:sag_mill"
+    }
+   ],
+   "rewards": []
+  },
+  "5A8B187CE72D37B8": {
+   "chapter": "1F33811A93826EC9",
+   "title": "烫烫烫烫烫",
+   "x": 10.5,
+   "y": 8.5,
+   "parents": [
+    "1CD14163E4002CD5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 27,
+     "item": "immersiveengineering:blastbrick"
+    }
+   ],
+   "rewards": []
+  },
+  "63730DF5FE5125AE": {
+   "chapter": "1F33811A93826EC9",
+   "title": "第一种能量传导线缆",
+   "x": 4.5,
+   "y": 5.0,
+   "parents": [
+    "0DE8F0164607419A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "enderio:conduit",
+     "components": {
+      "enderio:conduit": "enderio_evolution:crude_energy_conduit"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "30044D893C36D0F2": {
+   "chapter": "1F33811A93826EC9",
+   "title": "真正的进步",
+   "x": 10.5,
+   "y": 10.5,
+   "parents": [
+    "5A8B187CE72D37B8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:ingot_steel"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:steel_wrench"
+    }
+   ],
+   "rewards": []
+  },
+  "58056BFE03DBF85A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更好的机械外壳",
+   "x": 9.0,
+   "y": 10.5,
+   "parents": [
+    "30044D893C36D0F2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "kubejs:plate_roller_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "47E9523482CF8A9C": {
+   "chapter": "1F33811A93826EC9",
+   "title": "金属交响曲",
+   "x": 7.5,
+   "y": 10.5,
+   "parents": [
+    "58056BFE03DBF85A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:alloy_smelter"
+    }
+   ],
+   "rewards": []
+  },
+  "526B0F69B390D972": {
+   "chapter": "1F33811A93826EC9",
+   "title": "高效发电",
+   "x": 9.0,
+   "y": 9.0,
+   "parents": [
+    "58056BFE03DBF85A",
+    "47E9523482CF8A9C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:stirling_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "054F056E7AD985CB": {
+   "chapter": "1F33811A93826EC9",
+   "title": "玩家须知",
+   "x": 4.5,
+   "y": 6.5,
+   "parents": [
+    "63730DF5FE5125AE"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "354382A1B7910B45": {
+   "chapter": "1F33811A93826EC9",
+   "title": "多材复合第一代",
+   "x": 6.0,
+   "y": 10.5,
+   "parents": [
+    "47E9523482CF8A9C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "enderio_evolution:construction_alloy_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "2ECB347BA53D6EA7": {
+   "chapter": "1F33811A93826EC9",
+   "title": "快速步行",
+   "x": -0.5,
+   "y": 1.5,
+   "parents": [
+    "3F3EB1DAD32D0CAA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "walking_cane:wooden_cane"
+    }
+   ],
+   "rewards": []
+  },
+  "4CEED6596F51D5D1": {
+   "chapter": "1F33811A93826EC9",
+   "title": "下一代单方块磨粉机",
+   "x": 5.34375,
+   "y": 11.875,
+   "parents": [
+    "354382A1B7910B45"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio_evolution:basic_sag_mill"
+    }
+   ],
+   "rewards": []
+  },
+  "372B68012DD3F3B6": {
+   "chapter": "1F33811A93826EC9",
+   "title": "管道物流",
+   "x": 7.5,
+   "y": 9.0,
+   "parents": [
+    "47E9523482CF8A9C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:conduit",
+     "components": {
+      "enderio:conduit": "enderio:item"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "5632A8E77D4014A4": {
+   "chapter": "1F33811A93826EC9",
+   "title": "早期自动合成",
+   "x": 9.0,
+   "y": 12.0,
+   "parents": [
+    "58056BFE03DBF85A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:crafter"
+    }
+   ],
+   "rewards": []
+  },
+  "563ED879CFD93BB3": {
+   "chapter": "1F33811A93826EC9",
+   "title": "老实说！这似乎比想象的要棘手一点",
+   "x": 4.0,
+   "y": 10.5,
+   "parents": [
+    "354382A1B7910B45",
+    "0E79847C828F5D8E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:basic_engineering"
+    }
+   ],
+   "rewards": []
+  },
+  "58068F98BC17EE95": {
+   "chapter": "1F33811A93826EC9",
+   "title": "这简直就是轮椅",
+   "x": 12.0,
+   "y": 10.5,
+   "parents": [
+    "30044D893C36D0F2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "walking_cane:iron_cane"
+    }
+   ],
+   "rewards": []
+  },
+  "0E79847C828F5D8E": {
+   "chapter": "1F33811A93826EC9",
+   "title": "多方块查询协助",
+   "x": 4.0,
+   "y": 9.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:manual"
+    }
+   ],
+   "rewards": []
+  },
+  "4F71B1103F624B0D": {
+   "chapter": "1F33811A93826EC9",
+   "title": "多方块粉碎机",
+   "x": 2.5,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 8,
+     "item": "immersiveengineering:steel_fence"
+    },
+    {
+     "type": "item",
+     "count": 9,
+     "item": "minecraft:hopper"
+    }
+   ],
+   "rewards": []
+  },
+  "7C0B90A9FB515067": {
+   "chapter": "1F33811A93826EC9",
+   "title": "基础冲压机",
+   "x": 1.0,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3",
+    "25B29EEDEA82D373"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:piston"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:conveyor_basic"
+    }
+   ],
+   "rewards": []
+  },
+  "3727464BD38EED83": {
+   "chapter": "1F33811A93826EC9",
+   "title": "工业锯木机",
+   "x": 4.0,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 8,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:conveyor_basic"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:sheetmetal_iron"
+    },
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:light_engineering"
+    }
+   ],
+   "rewards": []
+  },
+  "25B29EEDEA82D373": {
+   "chapter": "1F33811A93826EC9",
+   "title": "你会需要他们",
+   "x": 1.0,
+   "y": 13.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:mold_plate"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:mold_rod"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:mold_wire"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:bolt_mold"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:cube_mold"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ring_mold"
+    }
+   ],
+   "rewards": []
+  },
+  "7081DE0D7D8E04B4": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更大的胃口",
+   "x": 10.5,
+   "y": 12.0,
+   "parents": [
+    "30044D893C36D0F2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:basic_fluid_tank"
+    }
+   ],
+   "rewards": []
+  },
+  "1AAC076ED39F1871": {
+   "chapter": "1F33811A93826EC9",
+   "title": "为电路科技准备",
+   "x": 7.5,
+   "y": 6.5,
+   "parents": [
+    "1C6BE5CEC3AF32B1"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "kubejs:resin"
+    }
+   ],
+   "rewards": []
+  },
+  "6630126F5AB0F15A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "进阶高炉",
+   "x": 6.5,
+   "y": 13.0,
+   "parents": [
+    "354382A1B7910B45"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 27,
+     "item": "immersiveengineering:blastbrick_reinforced"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:hopper"
+    }
+   ],
+   "rewards": []
+  },
+  "0976B7B1FCB98E21": {
+   "chapter": "1F33811A93826EC9",
+   "title": "原始电路",
+   "x": 0.75,
+   "y": 10.5,
+   "parents": [
+    "7C0B90A9FB515067",
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:electron_tube"
+    }
+   ],
+   "rewards": []
+  },
+  "41368833D150952F": {
+   "chapter": "1F33811A93826EC9",
+   "title": "初代集成电路！",
+   "x": -2.0625,
+   "y": 10.3125,
+   "parents": [
+    "0976B7B1FCB98E21"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:component_electronic_adv"
+    }
+   ],
+   "rewards": []
+  },
+  "0EF814CE69AC8BB7": {
+   "chapter": "1F33811A93826EC9",
+   "title": "工业挤压机",
+   "x": -0.5,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:wooden_barrel"
+    },
+    {
+     "type": "item",
+     "count": 3,
+     "item": "immersiveengineering:steel_fence"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:fluid_pipe"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:piston"
+    }
+   ],
+   "rewards": []
+  },
+  "0565F138309D7255": {
+   "chapter": "1F33811A93826EC9",
+   "title": "工业发酵机",
+   "x": -2.0,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "minecraft:cauldron"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:sheetmetal_iron"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:fluid_pipe"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    }
+   ],
+   "rewards": []
+  },
+  "645F47C62DF23D4A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "蓄电池！",
+   "x": 1.0,
+   "y": 14.5,
+   "parents": [
+    "7C0B90A9FB515067"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:capacitor_lv"
+    }
+   ],
+   "rewards": []
+  },
+  "188065C06C1F39D2": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更多可燃物",
+   "x": -0.5,
+   "y": 13.5,
+   "parents": [
+    "0EF814CE69AC8BB7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:plantoil_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "5E810512A0C98308": {
+   "chapter": "1F33811A93826EC9",
+   "title": "味道很特别",
+   "x": -2.0,
+   "y": 13.5,
+   "parents": [
+    "0565F138309D7255"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:ethanol_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "79B1AFF1CA513F40": {
+   "chapter": "1F33811A93826EC9",
+   "title": "蓄力待发",
+   "x": 2.5,
+   "y": 13.5,
+   "parents": [
+    "4F71B1103F624B0D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:dust_saltpeter"
+    }
+   ],
+   "rewards": []
+  },
+  "1C549D0608C0D7AD": {
+   "chapter": "1F33811A93826EC9",
+   "title": "精炼厂",
+   "x": -3.5,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 16,
+     "item": "immersiveengineering:sheetmetal_iron"
+    },
+    {
+     "type": "item",
+     "count": 8,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:fluid_pipe"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    }
+   ],
+   "rewards": []
+  },
+  "6E731DA3AB785D2B": {
+   "chapter": "1F33811A93826EC9",
+   "title": "全新进阶燃料！",
+   "x": -0.5,
+   "y": 15.0,
+   "parents": [
+    "5E810512A0C98308",
+    "188065C06C1F39D2",
+    "79B1AFF1CA513F40",
+    "1C549D0608C0D7AD"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:biodiesel_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "14CA478BE96D4D03": {
+   "chapter": "1F33811A93826EC9",
+   "title": "感觉不够用，但这是个开始",
+   "x": -2.0,
+   "y": 7.0,
+   "parents": [
+    "41368833D150952F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:thermoelectric_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "3D35DD0E0C2D96A3": {
+   "chapter": "1F33811A93826EC9",
+   "title": "进阶矿物处理-灌注机",
+   "x": -5.0,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 3,
+     "item": "immersiveengineering:conveyor_basic"
+    },
+    {
+     "type": "item",
+     "count": 3,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "immersiveengineering:sheetmetal_iron"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:fluid_pump"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:glass"
+    }
+   ],
+   "rewards": []
+  },
+  "40DB98B87296E887": {
+   "chapter": "1F33811A93826EC9",
+   "title": "增产矿物？",
+   "x": 4.5,
+   "y": -1.5,
+   "parents": [
+    "404CD5B52A361703"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:clump_iron"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:clump_copper"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:clump_lead"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:clump_gold"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "kubejs:clump_nickel"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "kubejs:clump_silver"
+    }
+   ],
+   "rewards": []
+  },
+  "47E5E8C045663FE3": {
+   "chapter": "1F33811A93826EC9",
+   "title": "酒到醋只差一步",
+   "x": -2.0,
+   "y": 15.0,
+   "parents": [
+    "5E810512A0C98308"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:acetaldehyde_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "71B93315C6CF161E": {
+   "chapter": "1F33811A93826EC9",
+   "title": "塑料时代开幕",
+   "x": -2.0,
+   "y": 16.5,
+   "parents": [
+    "47E5E8C045663FE3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:phenolic_resin_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1E56CBC3FE8B2438": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更干净的矿粉",
+   "x": -5.0,
+   "y": 13.5,
+   "parents": [
+    "3D35DD0E0C2D96A3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:dust_iron"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:dust_gold"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:dust_copper"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "mekanism:dust_lead"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:dust_nickel"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:dust_aluminum"
+    }
+   ],
+   "rewards": []
+  },
+  "495E383BBD56AC21": {
+   "chapter": "1F33811A93826EC9",
+   "title": "BIGER合金烧炼—电弧炉",
+   "x": -6.5,
+   "y": 12.0,
+   "parents": [
+    "563ED879CFD93BB3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 27,
+     "item": "immersiveengineering:blastbrick_reinforced"
+    },
+    {
+     "type": "item",
+     "count": 14,
+     "item": "immersiveengineering:slab_sheetmetal_steel"
+    },
+    {
+     "type": "item",
+     "count": 10,
+     "item": "immersiveengineering:light_engineering"
+    },
+    {
+     "type": "item",
+     "count": 8,
+     "item": "immersiveengineering:sheetmetal_steel"
+    },
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:storage_steel"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:cauldron"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    }
+   ],
+   "rewards": []
+  },
+  "6AD64199A121F778": {
+   "chapter": "1F33811A93826EC9",
+   "title": "还能再翻倍？",
+   "x": -6.5,
+   "y": 13.5,
+   "parents": [
+    "495E383BBD56AC21",
+    "1E56CBC3FE8B2438"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_iron"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_gold"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_copper"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_lead"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_aluminum"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_billet_nickel"
+    }
+   ],
+   "rewards": []
+  },
+  "5B1EDF5947EE1302": {
+   "chapter": "1F33811A93826EC9",
+   "title": "小微电子元件",
+   "x": 4.0,
+   "y": 15.0,
+   "parents": [
+    "1F33AD43B4426001"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:diode"
+    }
+   ],
+   "rewards": []
+  },
+  "2EFC23DA83050150": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更绝缘",
+   "x": -3.5,
+   "y": 16.5,
+   "parents": [
+    "71B93315C6CF161E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:phenolic_circuit_board"
+    }
+   ],
+   "rewards": []
+  },
+  "43F5A211E453514C": {
+   "chapter": "1F33811A93826EC9",
+   "title": "集大成者",
+   "x": -5.0,
+   "y": 10.0,
+   "parents": [
+    "41368833D150952F",
+    "2EFC23DA83050150"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t1_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "49DB23AA48D7F168": {
+   "chapter": "1F33811A93826EC9",
+   "title": "基础光照",
+   "x": 1.0,
+   "y": -1.5,
+   "parents": [
+    "73AF1F06FE089D8C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 8,
+     "item": "minecraft:torch"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "count": 46,
+     "item": "minecraft:torch"
+    }
+   ]
+  },
+  "1159D976E3B17038": {
+   "chapter": "1F33811A93826EC9",
+   "title": "为更好的的做准备",
+   "x": -3.0,
+   "y": 7.0,
+   "parents": [
+    "41368833D150952F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:generator"
+    }
+   ],
+   "rewards": []
+  },
+  "6B17041CE5457E71": {
+   "chapter": "1F33811A93826EC9",
+   "title": "清洁能源",
+   "x": 12.0,
+   "y": 9.0,
+   "parents": [
+    "30044D893C36D0F2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:watermill"
+    }
+   ],
+   "rewards": []
+  },
+  "4029605C2047E774": {
+   "chapter": "1F33811A93826EC9",
+   "title": "原始发电的另一种方式",
+   "x": 12.0,
+   "y": 0.0,
+   "parents": [
+    "3C70B7F0F0FD2D4D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:dynamo"
+    }
+   ],
+   "rewards": []
+  },
+  "02B047210132CE64": {
+   "chapter": "1F33811A93826EC9",
+   "title": "自然能源",
+   "x": 12.0,
+   "y": 2.0,
+   "parents": [
+    "4029605C2047E774"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:windmill"
+    }
+   ],
+   "rewards": []
+  },
+  "3FE118E72F29F671": {
+   "chapter": "1F33811A93826EC9",
+   "title": "柴油发电机",
+   "x": -3.9375,
+   "y": 5.90625,
+   "parents": [
+    "1159D976E3B17038"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 6,
+     "item": "immersiveengineering:steel_scaffolding_standard"
+    },
+    {
+     "type": "item",
+     "count": 5,
+     "item": "immersiveengineering:fluid_pipe"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:rs_engineering"
+    },
+    {
+     "type": "item",
+     "count": 13,
+     "item": "immersiveengineering:heavy_engineering"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:generator"
+    },
+    {
+     "type": "item",
+     "count": 9,
+     "item": "immersiveengineering:radiator"
+    }
+   ],
+   "rewards": []
+  },
+  "1F33AD43B4426001": {
+   "chapter": "1F33811A93826EC9",
+   "title": "九九成稀罕物",
+   "x": 4.0,
+   "y": 13.5,
+   "parents": [
+    "4F71B1103F624B0D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:gallium_arsenide_dust"
+    }
+   ],
+   "rewards": []
+  },
+  "05EEC805520809FD": {
+   "chapter": "1F33811A93826EC9",
+   "title": "大号流体储罐？",
+   "x": 12.0,
+   "y": 12.0,
+   "parents": [
+    "30044D893C36D0F2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 34,
+     "item": "#c:sheetmetals",
+     "components": {
+      "ftbfiltersystem:filter": "ftbfiltersystem:item_tag(c:sheetmetals)"
+     }
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "immersiveengineering:treated_fence"
+    }
+   ],
+   "rewards": []
+  },
+  "161524C875E86759": {
+   "chapter": "1F33811A93826EC9",
+   "title": "第二代复合材料",
+   "x": -5.0,
+   "y": 8.0,
+   "parents": [
+    "43F5A211E453514C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:composite_alloy_ingot"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:composite_alloy_wrench"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:steel_wire_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "658CA5570B881179": {
+   "chapter": "1F33811A93826EC9",
+   "title": "LV：现代化小机器时代到来！",
+   "x": -7.0,
+   "y": 8.0,
+   "parents": [
+    "161524C875E86759",
+    "149A3FC313EDF3E5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:modern_machine_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "202E174078ED3B27": {
+   "chapter": "1F33811A93826EC9",
+   "title": "可能是电子材料？",
+   "x": 5.5,
+   "y": 13.5,
+   "parents": [
+    "3727464BD38EED83"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:insulated_circuit_slice"
+    }
+   ],
+   "rewards": []
+  },
+  "37B45B29A4FA75F6": {
+   "chapter": "1F33811A93826EC9",
+   "title": "原始...化学反应釜？",
+   "x": 9.0,
+   "y": 13.5,
+   "parents": [
+    "58056BFE03DBF85A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:vat"
+    }
+   ],
+   "rewards": []
+  },
+  "29828AE5A7AD83D4": {
+   "chapter": "1F33811A93826EC9",
+   "title": "早期植物自动化培养",
+   "x": 0.71875,
+   "y": 8.625,
+   "parents": [
+    "0976B7B1FCB98E21"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:cloche"
+    }
+   ],
+   "rewards": []
+  },
+  "288B7F9F54E5BFAA": {
+   "chapter": "1F33811A93826EC9",
+   "title": "想要更多又大又好得工具吗？开始吧！",
+   "x": -0.5,
+   "y": -1.5,
+   "parents": [
+    "3F3EB1DAD32D0CAA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:pattern"
+    }
+   ],
+   "rewards": []
+  },
+  "36A225AA6941B112": {
+   "chapter": "1F33811A93826EC9",
+   "title": "也是进阶工作台，但他可以做到更多",
+   "x": -0.5,
+   "y": -3.0,
+   "parents": [
+    "288B7F9F54E5BFAA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:crafting_station"
+    }
+   ],
+   "rewards": []
+  },
+  "00E2A01F82F8CF21": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 1.0,
+   "y": -3.0,
+   "parents": [
+    "288B7F9F54E5BFAA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:grout"
+    }
+   ],
+   "rewards": []
+  },
+  "2189DB54C9A8C88B": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 2.5,
+   "y": -3.0,
+   "parents": [
+    "00E2A01F82F8CF21"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_brick"
+    }
+   ],
+   "rewards": []
+  },
+  "78E1C09F8F7A30BB": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 4.5,
+   "y": -3.0,
+   "parents": [
+    "2189DB54C9A8C88B"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_heater"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_melter"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_basin"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_table"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_faucet"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:seared_channel"
+    }
+   ],
+   "rewards": []
+  },
+  "1AC6EEB556DF1026": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 14.0,
+   "y": 5.5,
+   "parents": [
+    "63BAF8086FF4F631"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:scorched_brick"
+    }
+   ],
+   "rewards": []
+  },
+  "63BAF8086FF4F631": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 12.5,
+   "y": 5.5,
+   "parents": [
+    "6898D75121DE7DBF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:nether_grout"
+    }
+   ],
+   "rewards": []
+  },
+  "2105023CA72DDA47": {
+   "chapter": "1F33811A93826EC9",
+   "title": "想开大车挖矿吗？",
+   "x": -0.5,
+   "y": 7.0,
+   "parents": [
+    "41368833D150952F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersive_machinery:tunnel_digger"
+    }
+   ],
+   "rewards": []
+  },
+  "15325E07DD9651C2": {
+   "chapter": "1F33811A93826EC9",
+   "title": "天空跑步机",
+   "x": 8.0,
+   "y": 14.5,
+   "parents": [
+    "354382A1B7910B45"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersive_aircraft:biplane"
+    }
+   ],
+   "rewards": []
+  },
+  "37DFDCE682805282": {
+   "chapter": "1F33811A93826EC9",
+   "title": "更快，更强",
+   "x": 1.0,
+   "y": 7.0,
+   "parents": [
+    "41368833D150952F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "man_of_many_planes:scarlet_biplane"
+    }
+   ],
+   "rewards": []
+  },
+  "6BBED31FA5F1AD0E": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 14.0,
+   "y": 7.0,
+   "parents": [
+    "1AC6EEB556DF1026"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:foundry_controller"
+    }
+   ],
+   "rewards": []
+  },
+  "1FC1F1AF93A1B253": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 14.0,
+   "y": 8.5,
+   "parents": [
+    "6BBED31FA5F1AD0E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:smeltery_controller"
+    }
+   ],
+   "rewards": []
+  },
+  "1487219455BFBEA9": {
+   "chapter": "1F33811A93826EC9",
+   "title": "一点碎渣子",
+   "x": 5.5,
+   "y": 16.0,
+   "parents": [
+    "3727464BD38EED83"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:dust_wood"
+    }
+   ],
+   "rewards": []
+  },
+  "3A6F7E517AEC8FD4": {
+   "chapter": "1F33811A93826EC9",
+   "title": "小小的也很可爱",
+   "x": -2.0,
+   "y": 18.0,
+   "parents": [
+    "71B93315C6CF161E",
+    "1487219455BFBEA9"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:bakelite_mixture"
+    }
+   ],
+   "rewards": []
+  },
+  "149A3FC313EDF3E5": {
+   "chapter": "1F33811A93826EC9",
+   "title": "什么？为什么我们还要做塑料片子？",
+   "x": -3.5,
+   "y": 18.0,
+   "parents": [
+    "3A6F7E517AEC8FD4"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:bakelite_sheet"
+    }
+   ],
+   "rewards": []
+  },
+  "157364E10B1EA4DA": {
+   "chapter": "1F33811A93826EC9",
+   "title": "",
+   "x": 12.0,
+   "y": 3.5,
+   "parents": [
+    "18502016EAF6EFC9"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "minecraft:flint_and_steel"
+    }
+   ],
+   "rewards": []
+  },
+  "43F2D650BE0CF999": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "欢迎来到MEK专属主线！",
+   "x": -2.0,
+   "y": 0.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t1_circuit"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:modern_machine_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "58E65D489BC3F887": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "矿物粉碎",
+   "x": 2.5,
+   "y": 0.0,
+   "parents": [
+    "64659A85DD0DF1D6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_crushing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "20A4AD1535B101E4": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "去污浊/增产量",
+   "x": 4.0,
+   "y": 0.0,
+   "parents": [
+    "58E65D489BC3F887"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_enriching_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "10FEA412C8A2D6BC": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "快速熔炼",
+   "x": 5.5,
+   "y": 0.0,
+   "parents": [
+    "20A4AD1535B101E4"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_smelting_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "583A9423C8A7218A": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "新的模式，灌注合金！",
+   "x": 2.5,
+   "y": -1.5,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_infusing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "2282AA43BBC6BB97": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "第二种能量传导线缆！",
+   "x": -4.0,
+   "y": 0.0,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:conduit",
+     "components": {
+      "enderio:conduit": "enderio:enhanced_energy"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "39335132D4EA3084": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "传家宝",
+   "x": -0.5,
+   "y": 0.0,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:basic_electric_motor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:basic_electric_piston"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:basic_conveyor_belt"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:basic_mechanical_arm"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:basic_electric_pump"
+    }
+   ],
+   "rewards": []
+  },
+  "68303B95D3A87B9C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "熔炼合金，但更进阶",
+   "x": -4.0,
+   "y": -3.0,
+   "parents": [
+    "793E42B43C9BF1A5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_arc_furnace"
+    }
+   ],
+   "rewards": []
+  },
+  "2A7E9A470B92C185": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "更好的冲压机",
+   "x": -4.0,
+   "y": -1.5,
+   "parents": [
+    "793E42B43C9BF1A5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_press"
+    }
+   ],
+   "rewards": []
+  },
+  "4652BEB953B815AC": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "牢大，想你了！",
+   "x": -4.0,
+   "y": 1.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:controller"
+    }
+   ],
+   "rewards": []
+  },
+  "77DE5AD36B06B5DC": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你的第一个软盘库",
+   "x": -5.5,
+   "y": 1.5,
+   "parents": [
+    "4652BEB953B815AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:drive"
+    }
+   ],
+   "rewards": []
+  },
+  "65FEE8D914CC29D6": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "小型号的第一款",
+   "x": -7.0,
+   "y": 1.5,
+   "parents": [
+    "77DE5AD36B06B5DC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:item_storage_cell_1k"
+    }
+   ],
+   "rewards": []
+  },
+  "4255288C39E6D8D7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "小型号的第二款",
+   "x": -7.0,
+   "y": 0.0,
+   "parents": [
+    "77DE5AD36B06B5DC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:fluid_storage_cell_1k"
+    }
+   ],
+   "rewards": []
+  },
+  "4E047B4BDE4D9791": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "传家宝2",
+   "x": -0.5,
+   "y": 1.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:signal_emitter"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:signal_sensor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:force_field_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "06CFD30579F56A97": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "开始了！",
+   "x": -4.0,
+   "y": 4.5,
+   "parents": [
+    "4652BEB953B815AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:crafting_unit"
+    }
+   ],
+   "rewards": []
+  },
+  "2D8A316FDA9481E7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": -5.5,
+   "y": 4.5,
+   "parents": [
+    "06CFD30579F56A97"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:1k_crafting_storage"
+    }
+   ],
+   "rewards": []
+  },
+  "1303F8F86C78EB10": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": -5.5,
+   "y": 6.0,
+   "parents": [
+    "06CFD30579F56A97"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:crafting_accelerator"
+    }
+   ],
+   "rewards": []
+  },
+  "75A4CE7BE080F5E9": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "没有终端你看什么",
+   "x": -5.5,
+   "y": -1.0,
+   "parents": [
+    "4652BEB953B815AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:terminal"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:pattern_encoding_terminal"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:crafting_terminal"
+    }
+   ],
+   "rewards": []
+  },
+  "3EAC437132B07724": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "这也是一种“物流”",
+   "x": -4.0,
+   "y": 6.0,
+   "parents": [
+    "4652BEB953B815AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "ae2:fluix_glass_cable"
+    }
+   ],
+   "rewards": []
+  },
+  "6735F6D6B69EAACE": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "材料转化",
+   "x": 2.5,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:chemical_oxidizer"
+    }
+   ],
+   "rewards": []
+  },
+  "56EA178542DE33EC": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "超级大黑盒子",
+   "x": 8.5,
+   "y": -7.5,
+   "parents": [
+    "783D7563A618A5B5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:chemical_reactor"
+    }
+   ],
+   "rewards": []
+  },
+  "60B015BEABFE1B23": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.5,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:electrolytic_separator"
+    }
+   ],
+   "rewards": []
+  },
+  "7037CDD6E76D099B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:chemical_infuser"
+    }
+   ],
+   "rewards": []
+  },
+  "1E8578AA92EEFBB6": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "新的发电手段",
+   "x": -0.5,
+   "y": 4.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "4E114F0BF3E3BD6B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "便宜且廉价",
+   "x": -0.5,
+   "y": 6.0,
+   "parents": [
+    "1E8578AA92EEFBB6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanismgenerators:wind_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "0F414B0578773E7F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "清洁能源大使",
+   "x": 1.0,
+   "y": 6.0,
+   "parents": [
+    "1E8578AA92EEFBB6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanismgenerators:solar_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "45B323ECD6BD7338": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "？！内燃机？！",
+   "x": 2.5,
+   "y": 6.0,
+   "parents": [
+    "1E8578AA92EEFBB6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_combustion_engine"
+    }
+   ],
+   "rewards": []
+  },
+  "54DB6BCE0D128668": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "全新的科技链—高温加工：效率和再翻倍",
+   "x": -0.5,
+   "y": 3.0,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:htr"
+    }
+   ],
+   "rewards": []
+  },
+  "0F996DC1DDEC0D68": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "小心烫伤！",
+   "x": 1.0,
+   "y": 3.0,
+   "parents": [
+    "54DB6BCE0D128668"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:tongs"
+    }
+   ],
+   "rewards": []
+  },
+  "64659A85DD0DF1D6": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "多倍矿物产线：起点",
+   "x": 1.0,
+   "y": 0.0,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_purifying_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "7890ADAF739E326C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "下一级电路芯片板流程",
+   "x": -0.5,
+   "y": 7.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "639A70B2E85CAC1C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "化工小游戏开始辣！",
+   "x": 1.0,
+   "y": 7.5,
+   "parents": [
+    "7890ADAF739E326C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:molten_silica_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "48E7ACC396083BE7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "一捧细沙，一捧硅",
+   "x": 2.5,
+   "y": 7.5,
+   "parents": [
+    "639A70B2E85CAC1C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:silicon_dust"
+    }
+   ],
+   "rewards": []
+  },
+  "3DF2632BE2FD4643": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "更进一步",
+   "x": 4.0,
+   "y": 7.5,
+   "parents": [
+    "48E7ACC396083BE7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:polysilicon_dust"
+    }
+   ],
+   "rewards": []
+  },
+  "1D7F18C191104783": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "纯净无暇",
+   "x": 5.5,
+   "y": 7.5,
+   "parents": [
+    "3DF2632BE2FD4643"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:silicon_wafer"
+    }
+   ],
+   "rewards": []
+  },
+  "19991B0872EB52A2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "全新链条：化工链",
+   "x": 1.0,
+   "y": -3.0,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "74D07E881E3DEFEC": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 1.0,
+   "y": 9.0,
+   "parents": [
+    "7890ADAF739E326C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:bio_fuel"
+    }
+   ],
+   "rewards": []
+  },
+  "359C825331041A36": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": 9.0,
+   "parents": [
+    "74D07E881E3DEFEC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:ethene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "3C792261C21DADE0": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": 9.0,
+   "parents": [
+    "359C825331041A36"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:epoxy_resin_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "793E42B43C9BF1A5": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "其他加工链",
+   "x": -2.0,
+   "y": -1.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "76988544443DFEF8": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "节省树脂小帮手",
+   "x": -4.0,
+   "y": -4.5,
+   "parents": [
+    "793E42B43C9BF1A5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_compressing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "48FF280CC2E98885": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "压缩树脂",
+   "x": -5.5,
+   "y": -4.5,
+   "parents": [
+    "76988544443DFEF8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:coated_resin"
+    }
+   ],
+   "rewards": []
+  },
+  "07C13346C53DA305": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.5,
+   "y": 9.0,
+   "parents": [
+    "3C792261C21DADE0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:photoresist"
+    }
+   ],
+   "rewards": []
+  },
+  "0CA2F71B5F241D8B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 7.0,
+   "y": 7.5,
+   "parents": [
+    "07C13346C53DA305",
+    "1D7F18C191104783"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:coated_wafer"
+    }
+   ],
+   "rewards": []
+  },
+  "432F6230297AFCC7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": 7.5,
+   "parents": [
+    "0CA2F71B5F241D8B",
+    "47D476A0F919EFF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:etched_wafer"
+    }
+   ],
+   "rewards": []
+  },
+  "086DB3A11AA64063": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": 7.5,
+   "parents": [
+    "432F6230297AFCC7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:chip_die"
+    }
+   ],
+   "rewards": []
+  },
+  "6D8B95FFD312882B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "比基础逻辑电路更强",
+   "x": 8.5,
+   "y": 9.0,
+   "parents": [
+    "430BFE11F3BBFA58"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:integrated_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "45364CAE7542EFC9": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "迈向星空，重写人类的史诗—欢迎来到登月线",
+   "x": 11.0,
+   "y": 14.0,
+   "parents": [
+    "5D0F7C6D48C49C37"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "3D7EAC3334139DA2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "天上的星星在沉思",
+   "x": 14.0,
+   "y": 16.0,
+   "parents": [
+    "512C7C88B5EF23B1"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:reflector_telescope"
+    }
+   ],
+   "rewards": []
+  },
+  "7F8A6C92D9E364A2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你最喜欢的一款小帮手",
+   "x": -4.0,
+   "y": 7.5,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "buildinggadgets2:gadget_building"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "buildinggadgets2:gadget_exchanging"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "buildinggadgets2:gadget_copy_paste"
+    }
+   ],
+   "rewards": []
+  },
+  "588ABEFB06E3AF47": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你的第一套高温工作设备",
+   "x": 2.5,
+   "y": 3.0,
+   "parents": [
+    "54DB6BCE0D128668",
+    "2308ECE0B76EF454"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 4,
+     "item": "kubejs:htr_core"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "kubejs:htr_vent"
+    },
+    {
+     "type": "item",
+     "count": 32,
+     "item": "new_horizoncore:htr_coil_mk1"
+    }
+   ],
+   "rewards": []
+  },
+  "3D0ECA3DB19DA91D": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 1.0,
+   "y": 10.5,
+   "parents": [
+    "7890ADAF739E326C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 10,
+     "item": "mekanism:dust_quartz"
+    }
+   ],
+   "rewards": []
+  },
+  "067F20A8C599DF2D": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": 10.5,
+   "parents": [
+    "3D0ECA3DB19DA91D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:fiberglass_cloth"
+    }
+   ],
+   "rewards": []
+  },
+  "7184741F6CC831F5": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": 10.5,
+   "parents": [
+    "067F20A8C599DF2D",
+    "3C792261C21DADE0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:epoxy_fiberglass_substrate"
+    }
+   ],
+   "rewards": []
+  },
+  "6D14F8DFD4EB049A": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.5,
+   "y": 10.5,
+   "parents": [
+    "7184741F6CC831F5",
+    "5E25DD3939F33117"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:epoxy_resin_circuit_board"
+    }
+   ],
+   "rewards": []
+  },
+  "39D57CBF0D47D113": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 1.0,
+   "y": 12.0,
+   "parents": [
+    "3D0ECA3DB19DA91D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ceramic_green_sheet"
+    }
+   ],
+   "rewards": []
+  },
+  "489D2A47593897C7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": 12.0,
+   "parents": [
+    "39D57CBF0D47D113"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:mlcc_stack"
+    }
+   ],
+   "rewards": []
+  },
+  "5E25DD3939F33117": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": 12.0,
+   "parents": [
+    "489D2A47593897C7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:capacitor"
+    }
+   ],
+   "rewards": []
+  },
+  "2B4AC9167BE7FEF2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "超越时代",
+   "x": 8.25,
+   "y": 11.25,
+   "parents": [
+    "6D14F8DFD4EB049A",
+    "5E25DD3939F33117",
+    "6D8B95FFD312882B"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t2_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "5D0F7C6D48C49C37": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "重大进步",
+   "x": 10.96875,
+   "y": 11.8125,
+   "parents": [
+    "2B4AC9167BE7FEF2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:assembler"
+    }
+   ],
+   "rewards": []
+  },
+  "47D476A0F919EFF0": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": 6.0,
+   "parents": [
+    "10270672358869C2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:hydrofluoric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "10270672358869C2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": 4.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:sulfuric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "32A20C446F6989DF": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 11.0,
+   "y": 16.0,
+   "parents": [
+    "45364CAE7542EFC9",
+    "780415A8E952246A",
+    "09C402BF5A448F24"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:aerospace_composite_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "40DAB076BB1C485D": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "更坚硬，更抗打",
+   "x": 11.0,
+   "y": 17.5,
+   "parents": [
+    "32A20C446F6989DF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:hull_plate"
+    }
+   ],
+   "rewards": []
+  },
+  "6F9495D9C1B8097F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "哈哈哈....你想看到这些东西吗",
+   "x": 13.5,
+   "y": 14.0,
+   "parents": [
+    "45364CAE7542EFC9"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_hard_drive"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_ram"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_cpu"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_gpu"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_motherboard"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_psu_case"
+    }
+   ],
+   "rewards": []
+  },
+  "3DFF48EE13DE89EA": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "哇还有第二关？",
+   "x": 15.0,
+   "y": 14.0,
+   "parents": [
+    "6F9495D9C1B8097F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:space_integrated_computer"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_screen"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_keyboard"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:computer_chassis"
+    }
+   ],
+   "rewards": []
+  },
+  "2E4C724E084802A3": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "还有第三关？！",
+   "x": 16.5,
+   "y": 14.0,
+   "parents": [
+    "3DFF48EE13DE89EA",
+    "62334D816F22CD41"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:space_integrated_computer"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:integrated_handheld_controller"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:sas_calibrator"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:pressure_relief_valve"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:space_gyroscope"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:avionics"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:crew_cabin_hull"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:module_passenger_seat"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:airlock_door"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:docking_port"
+    }
+   ],
+   "rewards": []
+  },
+  "5E5C2519544B9322": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 11.0,
+   "y": 10.0,
+   "parents": [
+    "2B4AC9167BE7FEF2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:scanner",
+     "components": {
+      "scannable:energy": "5000"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "512C7C88B5EF23B1": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "来成为观星佬吧",
+   "x": 12.5,
+   "y": 16.0,
+   "parents": [
+    "32A20C446F6989DF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:truss_tube"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:primary_mirror"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:eyepiece"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:equatorial_mount"
+    }
+   ],
+   "rewards": []
+  },
+  "73FFDECE05152989": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 7.0,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:rotary_condensentrator"
+    }
+   ],
+   "rewards": []
+  },
+  "5559C9AFECA5627A": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "比IE锯木机更好用",
+   "x": -4.0,
+   "y": -6.0,
+   "parents": [
+    "793E42B43C9BF1A5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_sawing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "2303C64A4DCEDF5E": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "超高温的光束灼烧？",
+   "x": 2.5,
+   "y": 1.5,
+   "parents": [
+    "4E047B4BDE4D9791"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_laser_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "76B2935FA578450B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "MEK单方块？其他你可以做的选择",
+   "x": 4.0,
+   "y": 6.0,
+   "parents": [
+    "1E8578AA92EEFBB6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanismgenerators:gas_burning_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "62E514A9C0B0080F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "赤完尼龙线再来吧",
+   "x": 18.5,
+   "y": 17.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:spacesuit_helmet"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:spacesuit_chestplate"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:spacesuit_leggings"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:spacesuit_boots"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:dressing_table"
+    }
+   ],
+   "rewards": []
+  },
+  "5758BCEF25469141": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "第一个灌注合金？但止步于此了",
+   "x": 4.0,
+   "y": -1.5,
+   "parents": [
+    "583A9423C8A7218A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:alloy_infused"
+    }
+   ],
+   "rewards": []
+  },
+  "0B9FC6FF366B020E": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "更多超抗热的合金",
+   "x": -5.5,
+   "y": -3.0,
+   "parents": [
+    "68303B95D3A87B9C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:slatesteel_ingot"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:heat_resist_alloy"
+    }
+   ],
+   "rewards": []
+  },
+  "3E3985AE2C00DD08": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": -9.0,
+   "parents": [
+    "56EA178542DE33EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:insulation_cotton"
+    }
+   ],
+   "rewards": []
+  },
+  "17BE8AFBBD6D23B3": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你不希望自己的AE2没电吧",
+   "x": -7.0,
+   "y": -1.0,
+   "parents": [
+    "4652BEB953B815AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2modularcells:basic_energy_cell_module"
+    }
+   ],
+   "rewards": []
+  },
+  "430BFE11F3BBFA58": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 11.5,
+   "y": 7.5,
+   "parents": [
+    "086DB3A11AA64063"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:transistor"
+    }
+   ],
+   "rewards": []
+  },
+  "682620387DF4DC26": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "今天开始当写样板高手吧！",
+   "x": 11.5,
+   "y": 6.0,
+   "parents": [
+    "430BFE11F3BBFA58"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:blank_pattern"
+    }
+   ],
+   "rewards": []
+  },
+  "057BDB68B83BBA9E": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "哇，是样板供应器大人",
+   "x": 5.5,
+   "y": 12.0,
+   "parents": [
+    "5E25DD3939F33117"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:pattern_provider"
+    }
+   ],
+   "rewards": []
+  },
+  "3A67E8394BBD582C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你的自动合成小助手",
+   "x": -0.5,
+   "y": -2.0,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:molecular_assembler"
+    }
+   ],
+   "rewards": []
+  },
+  "7C3A133C014E4B72": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "看起来，你的频道不够用了呢？",
+   "x": 13.0,
+   "y": 10.5625,
+   "parents": [
+    "5D0F7C6D48C49C37"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:me_p2p_tunnel"
+    }
+   ],
+   "rewards": []
+  },
+  "535222CE89A280D9": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "听说你不想手搓水晶了",
+   "x": 10.0,
+   "y": -9.0,
+   "parents": [
+    "56EA178542DE33EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:fluix_crystal"
+    }
+   ],
+   "rewards": []
+  },
+  "53ED5F3573888778": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "等等....你是...？",
+   "x": -7.0,
+   "y": 3.0,
+   "parents": [
+    "77DE5AD36B06B5DC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "appmek:chemical_storage_cell_1k"
+    }
+   ],
+   "rewards": []
+  },
+  "011B3205DE01AB4F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "如果你想更极端一点",
+   "x": 5.5,
+   "y": 6.0,
+   "parents": [
+    "1E8578AA92EEFBB6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "excessive_utilities:magmatic_generator"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "excessive_utilities:explosive_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "5F434631BEBAFB15": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "尼龙线",
+   "x": 5.5,
+   "y": -7.5,
+   "parents": [
+    "6EA788336C6235F7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:benzene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "598F495843AD5917": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 6.5,
+   "y": -9.0,
+   "parents": [
+    "5F434631BEBAFB15"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:cyclohexane_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "5E564EB16E84FC46": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.0,
+   "y": -10.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:oxygen_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "3C655963D178993C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.0,
+   "y": -9.0,
+   "parents": [
+    "5E564EB16E84FC46",
+    "598F495843AD5917"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:cyclohexanone_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "4174EF5948B91FA3": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": -7.5,
+   "parents": [
+    "5F434631BEBAFB15"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ammonia_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1CAC4BF6EAF043FA": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -7.5,
+   "parents": [
+    "3C655963D178993C",
+    "4174EF5948B91FA3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:cyclohexanone_oxime_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "78168EF5C2F49735": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": -10.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:sulfur_trioxide_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "37706664DE485EB4": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": -9.0,
+   "parents": [
+    "78168EF5C2F49735"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:sulfuric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1317FC4CF1006780": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -9.0,
+   "parents": [
+    "37706664DE485EB4",
+    "1CAC4BF6EAF043FA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:caprolactam"
+    }
+   ],
+   "rewards": []
+  },
+  "5681E44B85D1C16B": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:pressurized_reaction_chamber"
+    }
+   ],
+   "rewards": []
+  },
+  "317815C9F8C8BC31": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -10.5,
+   "parents": [
+    "1317FC4CF1006780"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:nylon_6"
+    }
+   ],
+   "rewards": []
+  },
+  "64227F5EE6466A29": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -11.5,
+   "parents": [
+    "317815C9F8C8BC31"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:nylon_fiber"
+    }
+   ],
+   "rewards": []
+  },
+  "57BBBB684C3DCF53": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -12.5,
+   "parents": [
+    "64227F5EE6466A29"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:nylon_cloth"
+    }
+   ],
+   "rewards": []
+  },
+  "780415A8E952246A": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 9.5,
+   "y": 16.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:implosion_compressor"
+    }
+   ],
+   "rewards": []
+  },
+  "09C402BF5A448F24": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 9.5,
+   "y": 17.5,
+   "parents": [
+    "6B6854862E0A22BA"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:industrial_tnt"
+    }
+   ],
+   "rewards": []
+  },
+  "6B6854862E0A22BA": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.0,
+   "y": 17.5,
+   "parents": [
+    "07622272325C4BC4",
+    "332129FE7F1AD674"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:solid_explosive"
+    }
+   ],
+   "rewards": []
+  },
+  "07622272325C4BC4": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 6.5,
+   "y": 17.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:nitric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "332129FE7F1AD674": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.0,
+   "y": 16.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:toluene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "701929A53DD6B500": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "第四关？！",
+   "x": 16.5,
+   "y": 15.5,
+   "parents": [
+    "2E4C724E084802A3"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_rocket"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_service"
+    }
+   ],
+   "rewards": []
+  },
+  "20013957D8600B74": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "炽热地燃烧！",
+   "x": 12.5,
+   "y": 17.5,
+   "parents": [
+    "40DAB076BB1C485D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_nozzle"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_chamber"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_engine_b"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_tower_support"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_tower_cone"
+    }
+   ],
+   "rewards": []
+  },
+  "5DE8DF8DAA859951": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "我们还需要计算Dv吗？",
+   "x": 14.0,
+   "y": 17.5,
+   "parents": [
+    "20013957D8600B74"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_tank_a"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:lunar_tank_b"
+    }
+   ],
+   "rewards": []
+  },
+  "550A9F378617ECC2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "终于可以准备出发了！",
+   "x": 16.5,
+   "y": 17.5,
+   "parents": [
+    "5DE8DF8DAA859951",
+    "701929A53DD6B500",
+    "62E514A9C0B0080F",
+    "0F5784B3E1A412A6",
+    "1A730378C5FF5171",
+    "1231D193303BB07F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 9,
+     "item": "unbound:launch_pad"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:module_landing_gear"
+    }
+   ],
+   "rewards": []
+  },
+  "6EA788336C6235F7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 7.0,
+   "y": -7.5,
+   "parents": [
+    "56EA178542DE33EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:hydrotreated_tar_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "468A8709D8ABD83C": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": -4.5,
+   "parents": [
+    "19991B0872EB52A2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:fluid_solidifier"
+    }
+   ],
+   "rewards": []
+  },
+  "2575681666814810": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": -6.0,
+   "parents": [
+    "5681E44B85D1C16B",
+    "73FFDECE05152989"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:ethene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "0FA300A53D846929": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 2.5,
+   "y": -6.0,
+   "parents": [
+    "73FFDECE05152989",
+    "6735F6D6B69EAACE"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:liquid_fluorine_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "435337DDD7331797": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 4.0,
+   "y": -6.0,
+   "parents": [
+    "0FA300A53D846929"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:hydrofluoric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1B7C3B15CF354A68": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 5.5,
+   "y": -6.0,
+   "parents": [
+    "435337DDD7331797",
+    "2575681666814810"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:tetrafluoroethylene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "4BFC3A473A28A700": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": -6.0,
+   "parents": [
+    "468A8709D8ABD83C",
+    "1B7C3B15CF354A68"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:tetrafluoroethylene_rod"
+    }
+   ],
+   "rewards": []
+  },
+  "783D7563A618A5B5": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": -7.5,
+   "parents": [
+    "4BFC3A473A28A700"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 5,
+     "item": "kubejs:tetrafluoroethylene_block"
+    }
+   ],
+   "rewards": []
+  },
+  "2308ECE0B76EF454": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "最终赢家—装配机",
+   "x": 7.5,
+   "y": 0.0,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:basic_assembler"
+    }
+   ],
+   "rewards": []
+  },
+  "52FDC8D7BF2F7253": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "贴地飞行！",
+   "x": 4.0,
+   "y": 1.5,
+   "parents": [
+    "2303C64A4DCEDF5E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "walking_cane:diamond_cane"
+    }
+   ],
+   "rewards": []
+  },
+  "0F5784B3E1A412A6": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 17.5,
+   "y": 16.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:charging_gantry_mk1"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:launch_gantry_mk1"
+    }
+   ],
+   "rewards": []
+  },
+  "16A68AC7E59572C0": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "提前牺牲",
+   "x": 8.25,
+   "y": 13.0625,
+   "parents": [
+    "2B4AC9167BE7FEF2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:item_storage_cell_4k"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:fluid_storage_cell_4k"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "appmek:chemical_storage_cell_4k"
+    }
+   ],
+   "rewards": []
+  },
+  "1517A86766BE7100": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 16.5,
+   "y": 11.5,
+   "parents": [
+    "4CF950406DD93434",
+    "0CE6E78CFB632A59"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:molten_optical_glass_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "4CF950406DD93434": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 18.0,
+   "y": 11.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:molten_lime_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "0CE6E78CFB632A59": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 15.0,
+   "y": 11.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:molten_soda_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "62334D816F22CD41": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 16.5,
+   "y": 13.0,
+   "parents": [
+    "1517A86766BE7100"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:optical_glass"
+    }
+   ],
+   "rewards": []
+  },
+  "0C278170615A0D56": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "什么？...你说你不想要需要材料修复的工具了？",
+   "x": -2.0,
+   "y": -3.5,
+   "parents": [
+    "39335132D4EA3084"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_electric_drill"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_electric_chainsaw",
+     "components": {
+      "minecraft:custom_data": {
+       "Charge": "0"
+      }
+     }
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:small_mobile_battery",
+     "components": {
+      "minecraft:custom_data": {
+       "Energy": "0"
+      }
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "4EC001BF02C95F47": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "历史性进展！",
+   "x": 16.5,
+   "y": 19.0,
+   "parents": [
+    "550A9F378617ECC2"
+   ],
+   "tasks": [
+    {
+     "type": "dimension",
+     "count": 1,
+     "value": "unbound:moon"
+    }
+   ],
+   "rewards": []
+  },
+  "363949D5B63F3946": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 16.5,
+   "y": 20.5,
+   "parents": [
+    "4EC001BF02C95F47"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:raw_ilmenite"
+    }
+   ],
+   "rewards": []
+  },
+  "20C8ADA088F51E05": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 18.5,
+   "y": 20.5,
+   "parents": [
+    "363949D5B63F3946"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ilmenite_dust"
+    }
+   ],
+   "rewards": []
+  },
+  "138305162CE4B2E7": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 20.0,
+   "y": 20.5,
+   "parents": [
+    "20C8ADA088F51E05",
+    "1314DF5C18381378"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:titanium_tetrachloride_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "2DA66382D37087E5": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 21.5,
+   "y": 20.5,
+   "parents": [
+    "138305162CE4B2E7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:rutile"
+    }
+   ],
+   "rewards": []
+  },
+  "358C14C221ADBC22": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 23.0,
+   "y": 20.5,
+   "parents": [
+    "2DA66382D37087E5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:sponge_titanium"
+    }
+   ],
+   "rewards": []
+  },
+  "452E7A59D04B0CE9": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 23.0,
+   "y": 22.0,
+   "parents": [
+    "358C14C221ADBC22"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:titanium_ingot"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:titanium_wrench"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:titanium_wire_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "521DBC9D81626963": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 20.0,
+   "y": 22.0,
+   "parents": [
+    "138305162CE4B2E7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:iron_chloride_slag"
+    }
+   ],
+   "rewards": []
+  },
+  "3B278514DB594517": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 20.0,
+   "y": 23.5,
+   "parents": [
+    "521DBC9D81626963"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:impurity_slag"
+    }
+   ],
+   "rewards": []
+  },
+  "00B32E6395F3A17F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 23.0,
+   "y": 23.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:molten_polyethylene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1E0B1CE169A2122D": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 24.5,
+   "y": 23.5,
+   "parents": [
+    "00B32E6395F3A17F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:polyethylene_sheet"
+    }
+   ],
+   "rewards": []
+  },
+  "1314DF5C18381378": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 20.0,
+   "y": 19.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:electrocentrifuge"
+    }
+   ],
+   "rewards": []
+  },
+  "347052963589C6EF": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "MV：月球时代的到来！",
+   "x": 25.0,
+   "y": 20.3125,
+   "parents": [
+    "1E0B1CE169A2122D",
+    "452E7A59D04B0CE9"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:elite_machine_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "1A730378C5FF5171": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "当然....没有燃料，怎么起飞呢？",
+   "x": 14.0,
+   "y": 19.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:rocket_fuel_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "15149D080FE02F02": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "如果你想要更好的线缆，就从这里开始吧",
+   "x": 11.5,
+   "y": -9.0,
+   "parents": [
+    "56EA178542DE33EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:vulcanized_rubber"
+    }
+   ],
+   "rewards": []
+  },
+  "42E726A96290672F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 11.5,
+   "y": -10.5,
+   "parents": [
+    "15149D080FE02F02"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:liquid_rubber_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "5CAAB676B4ED6329": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": -10.5,
+   "parents": [
+    "42E726A96290672F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:rubber_sheet"
+    }
+   ],
+   "rewards": []
+  },
+  "55249C2D98DB1833": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 8.5,
+   "y": -10.5,
+   "parents": [
+    "5CAAB676B4ED6329"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_universal_cable"
+    }
+   ],
+   "rewards": []
+  },
+  "160829E929335DF6": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你的第二款蓄电池",
+   "x": -4.0,
+   "y": 9.0,
+   "parents": [
+    "43F2D650BE0CF999"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:basic_energy_cube"
+    }
+   ],
+   "rewards": []
+  },
+  "2F103FF5F4952369": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "如果你想要更多棒棒..",
+   "x": -4.0,
+   "y": -7.5,
+   "parents": [
+    "793E42B43C9BF1A5"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_lathe"
+    }
+   ],
+   "rewards": []
+  },
+  "21465E9A6B0FF052": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 12.0,
+   "y": 9.0,
+   "parents": [
+    "5E5C2519544B9322"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:block_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:common_ores_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:friendly_entity_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:hostile_entity_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:chest_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:fluid_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:blank_module"
+    }
+   ],
+   "rewards": []
+  },
+  "1FE07833EBC612A2": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "",
+   "x": 10.0,
+   "y": -12.0,
+   "parents": [
+    "5CAAB676B4ED6329"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:composite_alloy_wire_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "02F3297A2FF04B29": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "？！末影珍珠自动化？！",
+   "x": 7.0,
+   "y": -10.5,
+   "parents": [
+    "56EA178542DE33EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "modernfoundry:molten_ender_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "1231D193303BB07F": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "当然，我们也需要呼吸，不是吗？",
+   "x": 15.5,
+   "y": 16.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:basic_filling_machine"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:suit_tank_large"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:oxygen_tank_mk1"
+    }
+   ],
+   "rewards": []
+  },
+  "565B15C90FA0A2A5": {
+   "chapter": "1F6B0104B615A6BF",
+   "title": "你会用到的..",
+   "x": 9.0,
+   "y": 0.0,
+   "parents": [
+    "2308ECE0B76EF454"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_item_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_item_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_fluid_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_fluid_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_energy_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lv_energy_port_in"
+    }
+   ],
+   "rewards": []
+  },
+  "352F8D7056232273": {
+   "chapter": "34E08BA2AE57ED2D",
+   "title": "欢迎来到高科技时代：HV！",
+   "x": -2.0,
+   "y": 0.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_high_casing"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t3_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "2C15B7FB57668B03": {
+   "chapter": "34E08BA2AE57ED2D",
+   "title": "即将到来的是...",
+   "x": 0.0,
+   "y": 0.5,
+   "parents": [
+    "352F8D7056232273"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alloy_718_plate"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alloy_718_rod"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alloy_718_ball"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alloy_718_ring"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:extreme_hv_coil"
+    }
+   ],
+   "rewards": []
+  },
+  "048B32ADF2C418F3": {
+   "chapter": "34E08BA2AE57ED2D",
+   "title": "所有人，将为之恐惧",
+   "x": 1.5,
+   "y": 0.5,
+   "parents": [
+    "2C15B7FB57668B03"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_motor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_piston"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_robot_arm"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_conveyor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_pump"
+    }
+   ],
+   "rewards": []
+  },
+  "01F334A8952E5B9E": {
+   "chapter": "34E08BA2AE57ED2D",
+   "title": "往日不再",
+   "x": 1.5,
+   "y": 2.0,
+   "parents": [
+    "2C15B7FB57668B03"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_field_generator"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_sensor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_emitter"
+    }
+   ],
+   "rewards": []
+  },
+  "17584FF7F7FCABF0": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "恭喜你，欢迎来到—太空时代！",
+   "x": 0.5,
+   "y": 0.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t2_circuit"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:elite_machine_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "267C5B3D3441B9C6": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "做好准备，他们要来了！",
+   "x": 2.0,
+   "y": 0.5,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:titanium_ring"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:titanium_ball"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:titanium_rod"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:titanium_plate"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:uhv_coil"
+    }
+   ],
+   "rewards": []
+  },
+  "2008E1335E1E0D0F": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "高级传家宝",
+   "x": 3.5,
+   "y": 0.5,
+   "parents": [
+    "267C5B3D3441B9C6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_electric_piston"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_electric_motor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_conveyor_belt"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_mechanical_arm"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_electric_pump"
+    }
+   ],
+   "rewards": []
+  },
+  "6964DD267A58A31A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我为什么还要见到你们？",
+   "x": 2.0,
+   "y": 2.0,
+   "parents": [
+    "267C5B3D3441B9C6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_sensor"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_emitter"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:advanced_force_field_generator"
+    }
+   ],
+   "rewards": []
+  },
+  "7139923979EC84AC": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我认为，你们都太懦弱了！我们需要更强的装配！",
+   "x": 5.5,
+   "y": 0.5,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:advanced_assembler"
+    }
+   ],
+   "rewards": []
+  },
+  "1FD12E08E8EC3373": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 3.0,
+   "y": -1.5,
+   "parents": [
+    "62461F6E933E2DF4"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_purifying_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "4848AA778DCFE1CE": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 4.5,
+   "y": -1.5,
+   "parents": [
+    "1FD12E08E8EC3373"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_crushing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "5EBA94F4E6CF6E68": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 6.0,
+   "y": -1.5,
+   "parents": [
+    "4848AA778DCFE1CE"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_enriching_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "56B7F1A508B97B90": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 7.5,
+   "y": -1.5,
+   "parents": [
+    "5EBA94F4E6CF6E68"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_smelting_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "5F327AD34134E960": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 5.5,
+   "y": 2.0,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_infusing_factory"
+    }
+   ],
+   "rewards": []
+  },
+  "54F3874422361FEF": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 5.5,
+   "y": 3.0,
+   "parents": [
+    "5F327AD34134E960"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:alloy_reinforced"
+    }
+   ],
+   "rewards": []
+  },
+  "167D181ABE9DB107": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "新的生物培养基",
+   "x": 7.0,
+   "y": -7.5,
+   "parents": [
+    "36FC40064866A995"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:digital_garden"
+    }
+   ],
+   "rewards": []
+  },
+  "14AA8B5D793D377D": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你的第三款蓄电池",
+   "x": 7.0,
+   "y": 5.0,
+   "parents": [
+    "54F3874422361FEF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:advanced_energy_cube"
+    }
+   ],
+   "rewards": []
+  },
+  "3F261432253F0788": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "新一款线缆",
+   "x": 0.5,
+   "y": 2.0,
+   "parents": [
+    "267C5B3D3441B9C6"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "enderio:conduit",
+     "components": {
+      "enderio:conduit": "enderio_evolution:construction_alloy_energy_conduit"
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "313FB6DC4C6F46CD": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "全新自动化玩法：月球基地玩法！",
+   "x": 8.0,
+   "y": 0.5,
+   "parents": [
+    "7139923979EC84AC"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "0615C0B62AF20544": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "接下来，你会需要很多很多这样东西的",
+   "x": 10.0,
+   "y": 0.0,
+   "parents": [
+    "313FB6DC4C6F46CD"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:common_titanium_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "3A9391018FF645B8": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "超大号跨纬度物流运输机",
+   "x": 11.5,
+   "y": -7.5,
+   "parents": [
+    "76AEADCD05831FC0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_controller"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_warehouse"
+    },
+    {
+     "type": "item",
+     "count": 124,
+     "item": "new_horizoncore:dock_foundation"
+    },
+    {
+     "type": "item",
+     "count": 36,
+     "item": "new_horizoncore:poc_frame"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "new_horizoncore:dock_battery"
+    },
+    {
+     "type": "item",
+     "count": 8,
+     "item": "new_horizoncore:dock_pusher"
+    },
+    {
+     "type": "item",
+     "count": 4,
+     "item": "new_horizoncore:dock_port"
+    },
+    {
+     "type": "item",
+     "count": 16,
+     "item": "new_horizoncore:dock_rail"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "unbound:drone_dock_energy_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_item_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_chem_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_fluid_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_item_out_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_chem_out_port"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:drone_dock_fluid_out_port"
+    },
+    {
+     "type": "item",
+     "count": 82,
+     "item": "new_horizoncore:common_titanium_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "76AEADCD05831FC0": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你的第一款电梯（划掉）",
+   "x": 11.5,
+   "y": -6.0,
+   "parents": [
+    "10CFACA1844B6F14"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:cargo_drone_light"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:freight_address_card"
+    }
+   ],
+   "rewards": []
+  },
+  "4416B701CCD55085": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "铌处理线：下一级材料的变态处理？",
+   "x": 11.5,
+   "y": 3.0,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "3BDA87A84C8E2003": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 3.0,
+   "parents": [
+    "4416B701CCD55085"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:dust_niobium"
+    }
+   ],
+   "rewards": []
+  },
+  "00CB10967B232DB9": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 3.0,
+   "parents": [
+    "3BDA87A84C8E2003",
+    "01859E55DD4693C1"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:niobium_solution_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "5164521D6D8C0496": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 3.0,
+   "parents": [
+    "00CB10967B232DB9",
+    "377025CE1C993D33"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:niobium_pentoxide"
+    }
+   ],
+   "rewards": []
+  },
+  "377025CE1C993D33": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 4.5,
+   "parents": [
+    "5CEA51F042FA3609"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:cryoketone_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "5CEA51F042FA3609": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 6.0,
+   "parents": [
+    "465EDF3244B39137"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:moondew_seg0"
+    }
+   ],
+   "rewards": []
+  },
+  "06B7B287AF63B97E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.5,
+   "y": 3.0,
+   "parents": [
+    "5164521D6D8C0496",
+    "3765FEF9B7BC675C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ferroniobium"
+    }
+   ],
+   "rewards": []
+  },
+  "74B9922A5721DF84": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 19.0,
+   "y": 4.5,
+   "parents": [
+    "06B7B287AF63B97E",
+    "07B47C40840E0F76"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:niobium_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "01859E55DD4693C1": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 4.5,
+   "parents": [
+    "3BDA87A84C8E2003"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:hydrofluoric_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "3765FEF9B7BC675C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "超大号坩埚",
+   "x": 17.5,
+   "y": 4.5,
+   "parents": [
+    "1CFD54A5592255D8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:aluminothermic_reactor"
+    },
+    {
+     "type": "item",
+     "count": 53,
+     "item": "new_horizoncore:regolith_brick"
+    },
+    {
+     "type": "item",
+     "count": 50,
+     "item": "new_horizoncore:poc_frame"
+    },
+    {
+     "type": "item",
+     "count": 135,
+     "item": "new_horizoncore:common_titanium_casing"
+    },
+    {
+     "type": "item",
+     "count": 35,
+     "item": "new_horizoncore:receiver"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:blast_glass"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_item_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_item_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_energy_port_in"
+    }
+   ],
+   "rewards": []
+  },
+  "07B47C40840E0F76": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 19.0,
+   "y": 6.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:electron_beam_melter"
+    },
+    {
+     "type": "item",
+     "count": 94,
+     "item": "new_horizoncore:poc_frame"
+    },
+    {
+     "type": "item",
+     "count": 18,
+     "item": "new_horizoncore:copper_crucible"
+    },
+    {
+     "type": "item",
+     "count": 179,
+     "item": "new_horizoncore:common_titanium_casing"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_fluid_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_item_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_item_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:mv_energy_port_in"
+    }
+   ],
+   "rewards": []
+  },
+  "465EDF3244B39137": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你必须到达的第一个地方：月球超大寒冷裂谷",
+   "x": 16.875,
+   "y": 7.3125,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "biome",
+     "count": 1,
+     "value": "unbound:moon_cold_trap"
+    }
+   ],
+   "rewards": []
+  },
+  "1CFD54A5592255D8": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.5,
+   "y": 6.0,
+   "parents": [
+    "465EDF3244B39137"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:regolith_brick"
+    }
+   ],
+   "rewards": []
+  },
+  "62461F6E933E2DF4": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 2.0,
+   "y": -1.5,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "6F36474C021D3825": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "更方便的小化工",
+   "x": 2.0,
+   "y": -3.0,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "1F7A709D09D8BD28": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 3.0,
+   "y": -3.5,
+   "parents": [
+    "6F36474C021D3825"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:advanced_rotary_condenser"
+    }
+   ],
+   "rewards": []
+  },
+  "14FFF76FA0A1A81E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 19.0,
+   "y": 3.0,
+   "parents": [
+    "06B7B287AF63B97E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:corundum_slag"
+    }
+   ],
+   "rewards": []
+  },
+  "31280318D82D4638": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.5,
+   "y": 3.0,
+   "parents": [
+    "14FFF76FA0A1A81E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alumina_brick"
+    }
+   ],
+   "rewards": []
+  },
+  "4CB8C040C50A9CD8": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 21.5,
+   "y": 4.5,
+   "parents": [
+    "74B9922A5721DF84",
+    "31280318D82D4638",
+    "17B258BA5D075C61"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:htr_coil_mk3"
+    }
+   ],
+   "rewards": []
+  },
+  "7CA72B772216E397": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "大家伙",
+   "x": 13.0,
+   "y": 1.5,
+   "parents": [
+    "60186290EF3DCE1E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:tree_cultivation_yard"
+    }
+   ],
+   "rewards": []
+  },
+  "70EF63E4836D2492": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 1.5,
+   "parents": [
+    "7CA72B772216E397"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:coking_unit"
+    }
+   ],
+   "rewards": []
+  },
+  "60186290EF3DCE1E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "新木化产线？",
+   "x": 11.5,
+   "y": 1.5,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "1F9999CA2401B88C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我如何在月球上发电？",
+   "x": 11.5,
+   "y": -1.5,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "27F53F1FC4B25BE7": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "最开始的清洁发电方式",
+   "x": 11.5,
+   "y": -3.0,
+   "parents": [
+    "1F9999CA2401B88C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:solar_cell"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:solar_array"
+    }
+   ],
+   "rewards": []
+  },
+  "71CEA835ADA0B794": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "如果说，这样也算清洁发电呢",
+   "x": 13.0,
+   "y": -3.0,
+   "parents": [
+    "1F9999CA2401B88C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:regen_fuel_cell"
+    }
+   ],
+   "rewards": []
+  },
+  "01DC4D475F5303FC": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "最猛的巨龙！",
+   "x": 14.5,
+   "y": -3.0,
+   "parents": [
+    "1F9999CA2401B88C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:csp_tower"
+    }
+   ],
+   "rewards": []
+  },
+  "6320468F0104682E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": -4.5,
+   "parents": [
+    "01DC4D475F5303FC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:csp_tank"
+    }
+   ],
+   "rewards": []
+  },
+  "51270E210F920D78": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": -4.5,
+   "parents": [
+    "6320468F0104682E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:csp_turbine"
+    }
+   ],
+   "rewards": []
+  },
+  "1973EB5C47FC7FE9": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "难道就没有别的捷径可以偷跑了吗？",
+   "x": 16.0,
+   "y": -3.0,
+   "parents": [
+    "1F9999CA2401B88C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:vacuum_combustor"
+    }
+   ],
+   "rewards": []
+  },
+  "11E49BAFDFC29149": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 1.5,
+   "parents": [
+    "70EF63E4836D2492"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:dense_coking_coal"
+    }
+   ],
+   "rewards": []
+  },
+  "78CAF1FBC5EE29F8": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.5,
+   "y": 1.5,
+   "parents": [
+    "11E49BAFDFC29149"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:electrode_press"
+    }
+   ],
+   "rewards": []
+  },
+  "72B7F886BCA98682": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 19.0,
+   "y": 1.5,
+   "parents": [
+    "78CAF1FBC5EE29F8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:graphite_electrode"
+    }
+   ],
+   "rewards": []
+  },
+  "17B258BA5D075C61": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.5,
+   "y": 1.5,
+   "parents": [
+    "72B7F886BCA98682"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:hop_graphite_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "6D6F2CE33BDB8AEF": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "一路向上",
+   "x": 10.0,
+   "y": 8.5,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "752AAFEF9A2B79CB": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": 2.0,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:4k_crafting_storage"
+    }
+   ],
+   "rewards": []
+  },
+  "2EFD0FACC0C12B85": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "融化远古冰川",
+   "x": 13.0,
+   "y": -7.5,
+   "parents": [
+    "03633F10A2C3766F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:ice_melter"
+    }
+   ],
+   "rewards": []
+  },
+  "0B701CB22DFE5E7E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "想要长久存活，就需要存电！",
+   "x": 13.0,
+   "y": -1.5,
+   "parents": [
+    "1F9999CA2401B88C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:t1_substation"
+    },
+    {
+     "type": "item",
+     "count": 9,
+     "item": "new_horizoncore:t1_substation_battery"
+    },
+    {
+     "type": "item",
+     "count": 40,
+     "item": "new_horizoncore:blast_glass"
+    },
+    {
+     "type": "item",
+     "count": 48,
+     "item": "new_horizoncore:common_titanium_casing"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:t1_substation_energy_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:t1_substation_energy_out"
+    }
+   ],
+   "rewards": []
+  },
+  "0D810EBF85459F61": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": 0.5,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:fluix_smart_dense_cable"
+    }
+   ],
+   "rewards": []
+  },
+  "32A9AFF1D8CDA2EE": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": -1.0,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:storage_bus"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:import_bus"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:export_bus"
+    }
+   ],
+   "rewards": []
+  },
+  "549A92EBC2B79D3E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": -2.5,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:speed_card"
+    }
+   ],
+   "rewards": []
+  },
+  "3CEDB88A2F3B791F": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 21.5,
+   "y": 6.0,
+   "parents": [
+    "07B47C40840E0F76"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:niobium_sputtering_target"
+    }
+   ],
+   "rewards": []
+  },
+  "6DDB76F3F1B9E731": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 11.5,
+   "y": 10.0,
+   "parents": [
+    "6D6F2CE33BDB8AEF",
+    "058BE8C8F635ECC7"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:epitaxial_wafer"
+    }
+   ],
+   "rewards": []
+  },
+  "058BE8C8F635ECC7": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 11.5,
+   "y": 8.5,
+   "parents": [
+    "7BA45CCB6BEC115B"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:trichlorosilane_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "730E7A02D1AFB38E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 10.0,
+   "parents": [
+    "6DDB76F3F1B9E731"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:soi_wafer"
+    }
+   ],
+   "rewards": []
+  },
+  "0E18365B918C51DA": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 10.0,
+   "parents": [
+    "730E7A02D1AFB38E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:soc_die"
+    }
+   ],
+   "rewards": []
+  },
+  "0EA0E4B693E4B8AB": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 10.0,
+   "parents": [
+    "0E18365B918C51DA",
+    "3105743C77C1DD7D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:soc_chip"
+    }
+   ],
+   "rewards": []
+  },
+  "3105743C77C1DD7D": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.5,
+   "y": 10.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:niobium_sputtering_target"
+    }
+   ],
+   "rewards": []
+  },
+  "447B0C5DE6430F5D": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 11.5,
+   "y": 11.5,
+   "parents": [
+    "6D6F2CE33BDB8AEF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ferrite_powder"
+    }
+   ],
+   "rewards": []
+  },
+  "67AE145E706F42F8": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 11.5,
+   "parents": [
+    "0DDC5811A713E183"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:inductor"
+    }
+   ],
+   "rewards": []
+  },
+  "1ACE3B08781A8485": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你需要更多更好的加工机器吗？",
+   "x": 2.0,
+   "y": -4.5,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "33A8EB819D689703": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 3.0,
+   "y": -5.5,
+   "parents": [
+    "1ACE3B08781A8485"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_lathe"
+    }
+   ],
+   "rewards": []
+  },
+  "2850846A833B1D8A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 4.5,
+   "y": -5.5,
+   "parents": [
+    "1ACE3B08781A8485"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_press"
+    }
+   ],
+   "rewards": []
+  },
+  "2BBB7B2E3B28850F": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 4.5,
+   "y": -3.5,
+   "parents": [
+    "6F36474C021D3825"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_fluid_solidifier"
+    }
+   ],
+   "rewards": []
+  },
+  "53619F69471A2110": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 6.0,
+   "y": -5.5,
+   "parents": [
+    "1ACE3B08781A8485"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_arc_furnace"
+    }
+   ],
+   "rewards": []
+  },
+  "1262807105C175BC": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 11.5,
+   "y": 13.0,
+   "parents": [
+    "6D6F2CE33BDB8AEF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:hydrotreated_tar_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "2DF02F409AA9C209": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 13.0,
+   "parents": [
+    "1262807105C175BC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:benzene_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "25457158E3D4CE94": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 13.0,
+   "parents": [
+    "2DF02F409AA9C209"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:pi_resin"
+    }
+   ],
+   "rewards": []
+  },
+  "7015EBBCFF3C1450": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 13.0,
+   "parents": [
+    "25457158E3D4CE94"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:pi_copper_clad"
+    }
+   ],
+   "rewards": []
+  },
+  "2C4D008A07323770": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 14.5,
+   "parents": [
+    "142872889CE646EE"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:circuit_board"
+    }
+   ],
+   "rewards": []
+  },
+  "142872889CE646EE": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 14.5,
+   "parents": [
+    "63333C682246926E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:polymer_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "63333C682246926E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 14.5,
+   "parents": [
+    "600D6AE497D3B4D4",
+    "358B5DB6EB2A2C3A",
+    "3CACB702DA01C794"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:monomer_chemical"
+    }
+   ],
+   "rewards": []
+  },
+  "600D6AE497D3B4D4": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 10.0,
+   "y": 14.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:resinous_biomass"
+    }
+   ],
+   "rewards": []
+  },
+  "72CBF2560CC2AE5A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.21875,
+   "y": 13.65625,
+   "parents": [
+    "7015EBBCFF3C1450",
+    "2C4D008A07323770"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:soc_substrate"
+    }
+   ],
+   "rewards": []
+  },
+  "0DDC5811A713E183": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 11.5,
+   "parents": [
+    "447B0C5DE6430F5D"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:ferrite_core"
+    }
+   ],
+   "rewards": []
+  },
+  "29740B3E9E20A938": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你会是终点吗？",
+   "x": 17.5,
+   "y": 11.5,
+   "parents": [
+    "0EA0E4B693E4B8AB",
+    "0E18365B918C51DA",
+    "67AE145E706F42F8",
+    "72CBF2560CC2AE5A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:t3_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "41095C013EBE048C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 16.0,
+   "parents": [
+    "4A5FF80E6D8322BE"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:acidic_biomass"
+    }
+   ],
+   "rewards": []
+  },
+  "4A5FF80E6D8322BE": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 11.5,
+   "y": 16.0,
+   "parents": [
+    "28137EA824117221"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:vitriol_berries"
+    }
+   ],
+   "rewards": []
+  },
+  "358B5DB6EB2A2C3A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 16.0,
+   "parents": [
+    "41095C013EBE048C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:viridic_acid_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "28137EA824117221": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你必须到达的第二个地方：超大月球撞击坑",
+   "x": 9.5,
+   "y": 16.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "biome",
+     "count": 1,
+     "value": "new_horizoncore:moon_impact_basin"
+    }
+   ],
+   "rewards": []
+  },
+  "65C02BC3F4DB8EE2": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "第二条大线：锰处理线",
+   "x": 11.5,
+   "y": 0.0,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "1CC8D684FA23F510": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 0.0,
+   "parents": [
+    "65C02BC3F4DB8EE2"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "abyssia:manganese_powder"
+    }
+   ],
+   "rewards": []
+  },
+  "37CB2CAA0396510B": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 14.5,
+   "y": 0.0,
+   "parents": [
+    "1CC8D684FA23F510"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:manganese_monoxide"
+    }
+   ],
+   "rewards": []
+  },
+  "59933D3560F6230E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 16.0,
+   "y": 0.0,
+   "parents": [
+    "37CB2CAA0396510B"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:manganese_sulfate"
+    }
+   ],
+   "rewards": []
+  },
+  "5100ADB17397825A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 17.5,
+   "y": 0.0,
+   "parents": [
+    "59933D3560F6230E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:refined_manganese_solution_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "4B5F7F6D04D86C17": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 19.0,
+   "y": 0.0,
+   "parents": [
+    "5100ADB17397825A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:purified_manganese_solution_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "701CCF0971C232D5": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.5,
+   "y": 0.0,
+   "parents": [
+    "4B5F7F6D04D86C17"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:manganese_flake"
+    }
+   ],
+   "rewards": []
+  },
+  "50729DA7AA2A6FFA": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 22.0,
+   "y": 0.0,
+   "parents": [
+    "701CCF0971C232D5",
+    "4CB8C040C50A9CD8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "abyssia:manganese_ingot"
+    }
+   ],
+   "rewards": []
+  },
+  "4015B0120FDA86EC": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "第三代..复合材料",
+   "x": 24.0,
+   "y": 0.0,
+   "parents": [
+    "50729DA7AA2A6FFA",
+    "4CB8C040C50A9CD8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:alloy_718"
+    }
+   ],
+   "rewards": []
+  },
+  "1934DADCE26E48EF": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "蓄力...待发！",
+   "x": 20.0,
+   "y": 11.5,
+   "parents": [
+    "29740B3E9E20A938"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:elite_chip_core"
+    }
+   ],
+   "rewards": []
+  },
+  "00E4130372DD0C3C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我想，我们可以更进一步，对吧？",
+   "x": 22.0,
+   "y": 11.5,
+   "parents": [
+    "1934DADCE26E48EF",
+    "102F79EE2CA4DF80"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:auto_fabricator"
+    }
+   ],
+   "rewards": []
+  },
+  "102F79EE2CA4DF80": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 22.0,
+   "y": 13.0,
+   "parents": [
+    "06408DC658064152"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:optical_tech_part"
+    }
+   ],
+   "rewards": []
+  },
+  "06408DC658064152": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.0,
+   "y": 13.0,
+   "parents": [
+    "5F3F4CDCA3444D55"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:electric_chemical"
+    }
+   ],
+   "rewards": []
+  },
+  "5F3F4CDCA3444D55": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.0,
+   "y": 14.5,
+   "parents": [
+    "71C1A89E1AA2494E"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:spark_fruit"
+    }
+   ],
+   "rewards": []
+  },
+  "7BA45CCB6BEC115B": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 13.0,
+   "y": 8.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:hydrogen_chloride_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "71C1A89E1AA2494E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "？！生物培育？！",
+   "x": 22.0,
+   "y": 14.5,
+   "parents": [
+    "557E31E2AC80E2CF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:spark_fruit_seed"
+    }
+   ],
+   "rewards": []
+  },
+  "557E31E2AC80E2CF": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 22.0,
+   "y": 16.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:biomass_bucket"
+    }
+   ],
+   "rewards": []
+  },
+  "46ECDE6D3CC385BA": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你的第一块微形集成电路",
+   "x": 22.0,
+   "y": 10.0,
+   "parents": [
+    "00E4130372DD0C3C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:micro_elite_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "0CFE17C52BFEC51E": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你的第一块集成电路",
+   "x": 23.5,
+   "y": 10.0,
+   "parents": [
+    "00E4130372DD0C3C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:elite_integrated_circuit"
+    }
+   ],
+   "rewards": []
+  },
+  "392F4F1DD3F07785": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "HV：下一次，又要去哪？",
+   "x": 26.90625,
+   "y": 0.0,
+   "parents": [
+    "4015B0120FDA86EC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:elite_high_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "4B139A5A68E3D0FF": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "起飞！瞬移！贴地穿梭机！",
+   "x": 5.5,
+   "y": 5.0,
+   "parents": [
+    "54F3874422361FEF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "walking_cane:ender_cane"
+    }
+   ],
+   "rewards": []
+  },
+  "71EDF907B650C4E2": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "月球的地形太崎岖...我们需要更好的载具",
+   "x": 7.0,
+   "y": 2.0,
+   "parents": [
+    "7139923979EC84AC"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "hoverboards:hoverboard"
+    }
+   ],
+   "rewards": []
+  },
+  "26ED6006E72977C7": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -0.5,
+   "y": 5.0,
+   "parents": [
+    "6964DD267A58A31A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "buildinggadgets2:gadget_cut_paste",
+     "components": {
+      "buildinggadgets2:paste_replace_toggle": "1b"
+     }
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "buildinggadgets2:gadget_destruction"
+    }
+   ],
+   "rewards": []
+  },
+  "22E811870E725BA4": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 20.0,
+   "y": 10.0,
+   "parents": [
+    "29740B3E9E20A938"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:rare_ores_module"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "scannable:range_module"
+    }
+   ],
+   "rewards": []
+  },
+  "3362BCB8F787758B": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": 3.5,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2modularcells:dense_energy_cell_module"
+    }
+   ],
+   "rewards": []
+  },
+  "10CFACA1844B6F14": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我们如何在月球打造基地？",
+   "x": 10.0,
+   "y": -4.5,
+   "parents": [
+    "0615C0B62AF20544"
+   ],
+   "tasks": [
+    {
+     "type": "checkmark",
+     "count": 1
+    }
+   ],
+   "rewards": []
+  },
+  "36FC40064866A995": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我们一定要做这个东西吗",
+   "x": 10.0,
+   "y": -6.0,
+   "parents": [
+    "10CFACA1844B6F14"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lunar_habitat_core"
+    },
+    {
+     "type": "item",
+     "count": 3,
+     "item": "unbound:airlock_door"
+    },
+    {
+     "type": "item",
+     "count": 144,
+     "item": "new_horizoncore:blast_glass"
+    },
+    {
+     "type": "item",
+     "count": 624,
+     "item": "new_horizoncore:common_titanium_casing"
+    },
+    {
+     "type": "item",
+     "count": 166,
+     "item": "new_horizoncore:poc_frame"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "new_horizoncore:mv_energy_port_in"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "new_horizoncore:mv_fluid_port_in"
+    }
+   ],
+   "rewards": []
+  },
+  "4B0F8363C1CDF7F3": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 10.0,
+   "y": -7.5,
+   "parents": [
+    "36FC40064866A995"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:lunar_corridor"
+    },
+    {
+     "type": "item",
+     "count": 92,
+     "item": "new_horizoncore:common_titanium_casing"
+    },
+    {
+     "type": "item",
+     "count": 102,
+     "item": "new_horizoncore:blast_glass"
+    },
+    {
+     "type": "item",
+     "count": 137,
+     "item": "new_horizoncore:poc_frame"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "new_horizoncore:mv_energy_port_in"
+    },
+    {
+     "type": "item",
+     "count": 2,
+     "item": "new_horizoncore:mv_fluid_port_in"
+    }
+   ],
+   "rewards": []
+  },
+  "3E5A0AD3093E3F5C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "一键生成！",
+   "x": 1.0,
+   "y": 5.0,
+   "parents": [
+    "6964DD267A58A31A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:structure_builder"
+    }
+   ],
+   "rewards": []
+  },
+  "24313117E4095C32": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "你想要的一切...",
+   "x": 3.5,
+   "y": 2.0,
+   "parents": [
+    "6964DD267A58A31A",
+    "54F3874422361FEF"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:robit"
+    }
+   ],
+   "rewards": []
+  },
+  "38259259E072414A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "最轮椅的来了",
+   "x": 3.375,
+   "y": 5.0625,
+   "parents": [
+    "24313117E4095C32",
+    "552ECE164C6B63A1"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:digital_miner"
+    }
+   ],
+   "rewards": []
+  },
+  "552ECE164C6B63A1": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 2.5,
+   "y": 3.5,
+   "parents": [
+    "6964DD267A58A31A"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:teleportation_core"
+    }
+   ],
+   "rewards": []
+  },
+  "3CACB702DA01C794": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 10.0,
+   "y": 13.0,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ltxi:mixer"
+    }
+   ],
+   "rewards": []
+  },
+  "5D4D59158E49E717": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 23.5,
+   "y": 11.5,
+   "parents": [
+    "00E4130372DD0C3C"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:wireless_receiver"
+    }
+   ],
+   "rewards": []
+  },
+  "5C72AAB9ED6CC3BC": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 25.0,
+   "y": 11.5,
+   "parents": [
+    "5D4D59158E49E717"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "aewireless:wireless_transceiver"
+    }
+   ],
+   "rewards": []
+  },
+  "4B37E7F1DA6E1248": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 23.5,
+   "y": 13.0,
+   "parents": [
+    "5D4D59158E49E717"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:wireless_terminal"
+    }
+   ],
+   "rewards": []
+  },
+  "19A0A07E4D69B81B": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -3.0,
+   "y": 0.5,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:fluix_smart_cable"
+    }
+   ],
+   "rewards": []
+  },
+  "03633F10A2C3766F": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "我们如何在月球上产水？",
+   "x": 13.0,
+   "y": -6.0,
+   "parents": [
+    "10CFACA1844B6F14"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:water_ice_harvester"
+    }
+   ],
+   "rewards": []
+  },
+  "7741ACEE1B6390B4": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 6.0,
+   "y": -3.5,
+   "parents": [
+    "6F36474C021D3825"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_electrolyzer"
+    }
+   ],
+   "rewards": []
+  },
+  "177E197963E4B510": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 7.5,
+   "y": -3.5,
+   "parents": [
+    "6F36474C021D3825"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_chemical_oxidizer"
+    }
+   ],
+   "rewards": []
+  },
+  "25EE8E8E5102C28A": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 9.0,
+   "y": -3.5,
+   "parents": [
+    "6F36474C021D3825"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_pressurized_chamber"
+    }
+   ],
+   "rewards": []
+  },
+  "6624ECB44F4F9FF3": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 7.5,
+   "y": -5.5,
+   "parents": [
+    "1ACE3B08781A8485"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_laser_cutter"
+    }
+   ],
+   "rewards": []
+  },
+  "1452DE4C37CF2FE3": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "？此乃何物",
+   "x": 16.0,
+   "y": -4.5,
+   "parents": [
+    "1973EB5C47FC7FE9"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:vacuum_gas_turbine"
+    }
+   ],
+   "rewards": []
+  },
+  "441B8525037BB7E1": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "当然...你可以做更多事情",
+   "x": 11.5,
+   "y": -9.0,
+   "parents": [
+    "3A9391018FF645B8"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:dim_card_nether"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "unbound:dim_card_end"
+    }
+   ],
+   "rewards": []
+  },
+  "3A53738F990AC25C": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": -1.5,
+   "y": 5.0,
+   "parents": [
+    "17584FF7F7FCABF0"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "ae2:interface"
+    }
+   ],
+   "rewards": []
+  },
+  "31DC92F9193C8B82": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 0.5,
+   "y": -1.5,
+   "parents": [
+    "2008E1335E1E0D0F"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_electric_drill"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_electric_chainsaw",
+     "components": {
+      "minecraft:custom_data": {
+       "Charge": "0"
+      }
+     }
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:medium_mobile_battery",
+     "components": {
+      "minecraft:custom_data": {
+       "Energy": "0"
+      }
+     }
+    }
+   ],
+   "rewards": []
+  },
+  "68C105787FA6F0DE": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "对于你来说，更好的室内传导方式",
+   "x": 8.5,
+   "y": -7.5,
+   "parents": [
+    "36FC40064866A995"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:universal_indoor_fluid_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:universal_indoor_fluid_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:universal_indoor_chemical_port_in"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:universal_indoor_chemical_port_out"
+    },
+    {
+     "type": "item",
+     "count": 1,
+     "item": "kubejs:elite_machine_casing"
+    }
+   ],
+   "rewards": []
+  },
+  "767051A13EF7BB57": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "",
+   "x": 9.0,
+   "y": -5.5,
+   "parents": [
+    "1ACE3B08781A8485"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:advanced_filling_machine"
+    }
+   ],
+   "rewards": []
+  },
+  "0B70B206B681EB29": {
+   "chapter": "3D32E8CEE64E0C39",
+   "title": "户外呼吸妙妙工具",
+   "x": 14.5,
+   "y": -6.0,
+   "parents": [
+    "10CFACA1844B6F14"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "new_horizoncore:oxygen_field_generator"
+    }
+   ],
+   "rewards": []
+  }
+ }
+}

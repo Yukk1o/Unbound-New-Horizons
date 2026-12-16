@@ -1,0 +1,133 @@
+name: recipe-graph
+
+on:
+  push:
+    paths:
+      - 'kubejs/**'
+      - 'patched-mods/**'
+      - 'config/ftbquests/quests/**'
+      - 'tools/recipe-graph/**'
+      - '.github/workflows/recipe-graph.yml'
+  pull_request:
+    paths:
+      - 'kubejs/**'
+      - 'patched-mods/**'
+      - 'config/ftbquests/quests/**'
+      - 'tools/recipe-graph/**'
+      - '.github/workflows/recipe-graph.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 配方链路回归测试
+        run: python -m unittest discover -s tools/recipe-graph
+
+      - name: 配方静态分层采集
+        run: python tools/recipe-graph/collect.py --strict --out tools/recipe-graph/out --github-summary "$GITHUB_STEP_SUMMARY"
+
+      - name: 生物掉落物依赖表（仍有未忽略依赖时失败）
+        run: python tools/recipe-graph/mobdrops.py --strict --out tools/recipe-graph/out --github-summary "$GITHUB_STEP_SUMMARY"
+
+      - name: 铁傀儡掉铁与机器前置模拟
+        run: python tools/recipe-graph/simulate.py
+
+      - name: FTB Quests 任务与工艺旁路
+        if: always() && hashFiles('tools/recipe-graph/out/recipe_graph.json') != ''
+        run: python tools/recipe-graph/quest_check.py
+
+      - name: 导出离线交互图
+        if: always() && hashFiles('tools/recipe-graph/out/recipe_graph.json') != ''
+        shell: bash
+        run: |
+          args=()
+          if [[ -f tools/recipe-graph/out/quest_report.json ]]; then
+            args+=(--quests tools/recipe-graph/out/quest_report.json)
+          fi
+          if [[ -f tools/recipe-graph/out/simulation.json ]]; then
+            args+=(--simulation tools/recipe-graph/out/simulation.json)
+          fi
+          python tools/recipe-graph/visualize.py "${args[@]}"
+
+      - name: 上传采集产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recipe-graph-collect
+          path: tools/recipe-graph/out/
+          if-no-files-found: error
+
+  runtime:
+    # Only run mod code from a trusted branch, never from pull requests.
+    if: github.event_name != 'pull_request' && (github.ref_name == github.event.repository.default_branch || github.ref == 'refs/heads/codex/recipe-graph') && vars.MINECRAFT_EULA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PACK: Unbound_NewHorizons_TEST-0.2.2.zip
+      TOOL: tools/recipe-graph
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 拉取发布包并加载魔改覆盖
+        run: |
+          SERVER_DIR="$RUNNER_TEMP/mc-server"
+          echo "SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
+          mkdir "$SERVER_DIR"
+          curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "https://github.com/knifeHD/Unbound-New-Horizons/releases/download/TEST-0.2.2/$PACK"
+          python "$TOOL/ci_server.py" "$SERVER_DIR" --prepare "$RUNNER_TEMP/$PACK"
+      - name: 安装 NeoForge 21.1.267
+        working-directory: ${{ runner.temp }}/mc-server
+        run: |
+          url=https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar
+          curl -fLSs --retry 3 -o installer.jar "$url"
+          java -jar installer.jar --installServer
+      - name: 启动临时服务端、导出并关服
+        env:
+          MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
+        run: python "$TOOL/ci_server.py" "$SERVER_DIR"
+      - name: 用同一组模组执行静态采集并对账
+        run: |
+          python "$TOOL/collect.py" --strict --mods "$SERVER_DIR/mods" --runtime "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
+          python "$TOOL/mobdrops.py"
+          python "$TOOL/simulate.py"
+          python "$TOOL/quest_check.py"
+          python "$TOOL/visualize.py" --simulation "$TOOL/out/simulation.json" --quests "$TOOL/out/quest_report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recipe-graph-runtime
+          path: |
+            tools/recipe-graph/out/runtime_diff.json
+            tools/recipe-graph/out/index.html
+            tools/recipe-graph/out/collect_report.md
+            ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json
+            ${{ runner.temp }}/mc-server/logs/latest.log
+            ${{ runner.temp }}/mc-server/logs/kubejs/server.log
+          if-no-files-found: warn
