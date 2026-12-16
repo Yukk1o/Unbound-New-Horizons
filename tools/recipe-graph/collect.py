@@ -579,6 +579,33 @@ def fmt_filter(f):
     return json.dumps(f, ensure_ascii=False)
 
 
+def enderio_smelting(recipes, mods):
+    """Ender IO 8.2.14-beta mirrors surviving furnace recipes after KubeJS events."""
+    jar = mods.get("enderio", {}).get("jar")
+    if jar != "enderio-8.2.14-beta.jar":
+        return {}
+    extra = {}
+    for source, row in recipes.items():
+        if row["type"] != "minecraft:smelting":
+            continue
+        raw = row["json"]
+        rid = "enderio:smelting/" + source.replace(":", "/", 1)
+        if rid in recipes:
+            continue
+        ingredient, result = raw.get("ingredient"), raw.get("result")
+        if isinstance(ingredient, list) and ingredient:
+            ingredient = {"type": "neoforge:compound", "children": ingredient}
+        if not isinstance(ingredient, dict) or not isinstance(result, dict) or not result.get("id"):
+            continue
+        extra[rid] = {
+            "type": "enderio:alloy_smelting", "layer": "generated", "jar": jar,
+            "derivedFrom": source, "auto_id": bool(row.get("auto_id")),
+            "json": {"energy": 1500, "experience": raw.get("experience", 0), "is_smelting": True,
+                     "inputs": [dict(ingredient, count=1)], "output": {"count": 1, **result}},
+        }
+    return extra
+
+
 def build_report(out_dir, ctx_info):
     eff = json.loads((out_dir / "effective_recipes.json").read_text(encoding="utf-8"))
     removed_doc = json.loads((out_dir / "removed.json").read_text(encoding="utf-8"))
@@ -679,7 +706,7 @@ def build_report(out_dir, ctx_info):
     L.append(f"| L1 kubejs/data 配方 | {l1s.get('recipes', 0)} | 其中覆盖 L0 同 id {ctx_info.get('l1_overrides_jar', 0)} 条 |")
     L.append(f"| L2 脚本新增 | {layer_counts.get('script', 0)} | 调用 {hr.get('stats', {}).get('addedCalls', 0)} 次（自动 id {hr.get('stats', {}).get('autoIdCount', 0)}，同 id 覆盖 {hr.get('stats', {}).get('addedOverrides', 0)}，覆盖原始配方 {hr.get('stats', {}).get('overriddenByScript', 0)}） |")
     L.append(f"| L2 脚本删除 | {len(removed)} | 过滤器调用 {hr.get('stats', {}).get('removeCalls', 0)} 次；replaceInput 修改 {len(modified)} 条 |")
-    L.append(f"| **最终生效** | **{len(recipes)}** | 原版 {layer_counts.get('vanilla', 0)} / jar {layer_counts.get('jar', 0)} / data {layer_counts.get('data', 0)} / script {layer_counts.get('script', 0)}，共 {len(type_counts)} 种类型 |\n")
+    L.append(f"| **最终生效** | **{len(recipes)}** | 原版 {layer_counts.get('vanilla', 0)} / jar {layer_counts.get('jar', 0)} / data {layer_counts.get('data', 0)} / script {layer_counts.get('script', 0)} / 模组派生 {layer_counts.get('generated', 0)}，共 {len(type_counts)} 种类型 |\n")
     legacy = ctx_info.get("legacy_recipe_files") or []
     if legacy:
         L.append(f"> 已忽略旧版 `recipes/`（复数）目录下的 {len(legacy)} 个文件（1.21.1 只加载单数 `recipe/`）：" + "，".join(f"`{x}`" for x in legacy[:10]) + "\n")
@@ -908,6 +935,12 @@ def main():
         tags_final["chemical"] = resolved_tags.get("chemical", {})  # 化学品标签不经脚本事件，直接用静态展开结果
         (out_dir / "tags_final.json").write_text(json.dumps(tags_final, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         eff_recipes = eff_doc.get("recipes", {})
+        mirrors = enderio_smelting(eff_recipes, l0["mods"])
+        if mirrors:
+            eff_recipes.update(mirrors)
+            eff_doc["stats"]["effectiveCount"] = len(eff_recipes)
+            (out_dir / "effective_recipes.json").write_text(
+                json.dumps(eff_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
         export_doc = {
             "meta": {
                 "format": 1,
@@ -960,7 +993,7 @@ def main():
             lines = [
                 "## 配方静态分层采集",
                 "",
-                f"- 最终生效配方：**{lay['effective_total']}**（原版 {lay['effective_by_layer'].get('vanilla', 0)} / jar {lay['effective_by_layer'].get('jar', 0)} / data {lay['effective_by_layer'].get('data', 0)} / script {lay['effective_by_layer'].get('script', 0)}），{lay['type_count']} 种类型",
+                f"- 最终生效配方：**{lay['effective_total']}**（原版 {lay['effective_by_layer'].get('vanilla', 0)} / jar {lay['effective_by_layer'].get('jar', 0)} / data {lay['effective_by_layer'].get('data', 0)} / script {lay['effective_by_layer'].get('script', 0)} / 模组派生 {lay['effective_by_layer'].get('generated', 0)}），{lay['type_count']} 种类型",
                 f"- 脚本：{meta.get('serverLoaded', 0)}/{meta.get('serverScripts', 0)} 加载成功，回调 {meta.get('handlers', 0)} 个；新增 {report['harness'].get('addedCalls', 0)}，删除 {lay['removed']}，replaceInput 修改 {lay['modified_by_replace']}",
                 f"- 标签：item {report['tags']['final_item']} / fluid {report['tags']['final_fluid']}，脚本标签操作 {report['tags']['tag_ops']}",
                 f"- 沙箱错误：{report['harness'].get('errors', 0)}",

@@ -80,6 +80,21 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(data['recipes']['x:two']['type'], 'x:outer')
             self.assertEqual(data['tags']['item']['c:dusts/test'], ['x:dust'])
 
+    def test_enderio_furnace_mirror(self):
+        from collect import enderio_smelting
+        mods = {"enderio": {"jar": "enderio-8.2.14-beta.jar"}}
+        furnace = {"type": "minecraft:smelting", "auto_id": True, "json": {
+            "ingredient": [{"item": "x:a"}, {"item": "x:b"}], "result": {"id": "x:c", "count": 3}}}
+        recipes = {"x:ore": furnace, "x:blast": dict(furnace, type="minecraft:blasting")}
+        self.assertFalse(enderio_smelting(recipes, {}))
+        rid = "enderio:smelting/x/ore"
+        mirrors = enderio_smelting(recipes, mods)
+        self.assertEqual(list(mirrors), [rid])
+        self.assertEqual(mirrors[rid]["json"]["inputs"][0]["type"], "neoforge:compound")
+        self.assertEqual(mirrors[rid]["json"]["output"]["count"], 3)
+        self.assertTrue(mirrors[rid]["auto_id"])
+        self.assertFalse(enderio_smelting({**recipes, **mirrors}, mods))
+
     def test_diff(self):
         a = snapshot(recipe("changed"), recipe("same"), recipe("gone", 3), recipe("auto", auto_id=True),
                      recipe("auto2", auto_id=True), recipe("bad"))

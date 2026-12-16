@@ -74,6 +74,10 @@ def payload(row):
                            if isinstance(out, dict) else out for out in body['outputs']]
     if kind.startswith('new_horizoncore:') and isinstance(body.get('duration'), float) and body['duration'] > 0:
         body['duration'] = int(body['duration'])
+    if kind in ('unbound:zero_g_forging', 'unbound:separating'):
+        field = 'ingredients' if kind == 'unbound:zero_g_forging' else 'choices'
+        if isinstance(body.get(field), list):
+            body[field] = [dict({'count': 1}, **v) if isinstance(v, dict) else v for v in body[field]]
     if kind == 'mmcr:machine_recipe':
         if isinstance(body.get('tick_time'), float) and body['tick_time'] > 0:
             body['tick_time'] = int(body['tick_time'])
