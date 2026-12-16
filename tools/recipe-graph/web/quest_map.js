@@ -114,6 +114,23 @@ function showAudit(filter,kind,query=''){
  if(kind==='conflict'&&trial?.counts){
   const c=trial.counts
   el('p',head,'完全重叠实测 '+(c.CONFIRMED||0)+' · 部分重叠实测 '+(c.PARTIAL||0)+' · 机器输入匹配 '+(c.MATCHED||0)+' · 待核实 '+(c.UNVERIFIED||0))
+  const risk=trial.firstSource
+  if(risk){
+   el('p',head,'首件检查 · 仅统计直接产物，按物品去重，不参与阻断。')
+   if(risk.error)el('p',head,risk.error,'qWarn')
+   for(const [key,title] of [['high','高风险'],['review','待核实'],['retained','试算仍可达']]){
+    const box=el('details',head)
+    el('summary',box,title+' · '+(risk.counts[key]||0)+' 项')
+    for(const [item,entry] of Object.entries(risk.items)){
+     if(entry.status!==key)continue
+     const link=btn(box,label(item)+' ↗',()=>{qMap.close();go(item)},'entry')
+     el('code',link,item)
+     if(entry.reasons.length)el('code',link,entry.reasons.join(' · '))
+     if(key==='high')el('code',link,'已测生产配方均未选中，未发现直接奖励或战利品来源')
+     btn(box,'查看关联冲突',()=>{processFilter.value='';input.value=item;renderRows();list.scrollIntoView()},'entry')
+    }
+   }
+  }
   if(trial.channels){
    const channelBox=el('details',head)
    el('summary',channelBox,'手动、机器与原版合成器')

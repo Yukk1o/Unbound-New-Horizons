@@ -1,6 +1,7 @@
 """Interpret server samples and replay a separate default-selection hypothesis."""
 from collections import Counter
 
+from recipe_graph.checks import first_source
 from recipe_graph.checks.conflicts import sample
 from recipe_graph.checks.cycle_gate import dependencies
 from recipe_graph.graph.mobdrops import build_routes, index_graph
@@ -140,11 +141,26 @@ def source_notes(item, evidence):
     return list(dict.fromkeys(notes))
 
 
+def source_checks(item, server):
+    loot = server.get("loot", {})
+    checks = server.get("result", {})
+    evidence = {}
+    if item in server.get("targets", ()) and loot.get("checked") and "tagHits" in checks:
+        evidence.update(tables=loot["checked"], failedTables=len(loot.get("failed", [])),
+                        unknownTags=len(checks.get("unknownTags", [])),
+                        loot=[x["table"] for x in loot.get("hits", []) + checks["tagHits"] if x["item"] == item],
+                        rewards=[x["quest"] for x in checks["rewards"] if x["item"] == item])
+    actions = [x for x in server.get("portClicks", []) if x["target"] == item]
+    if actions:
+        evidence["actions"] = actions
+    if server.get("portError"):
+        evidence["error"] = server["portError"]
+    return evidence
+
+
 def first_sources(trial, rows, server):
     """Summarize witnesses without promoting a simulated inventory write to a player route."""
     sources = {}
-    loot = server.get("loot", {})
-    checks = server.get("result", {})
     for item in trial.get("lost", []):
         machines = {}
         for row in rows:
@@ -157,17 +173,8 @@ def first_sources(trial, rows, server):
                 "access": test.get("outputAccess", {}).get(item)}
         if not machines:
             continue
-        evidence = {"machines": machines}
-        if item in server.get("targets", ()) and loot.get("checked") and "tagHits" in checks:
-            evidence.update(tables=loot["checked"], failedTables=len(loot.get("failed", [])),
-                            unknownTags=len(checks.get("unknownTags", [])),
-                            loot=[x["table"] for x in loot.get("hits", []) + checks["tagHits"] if x["item"] == item],
-                            rewards=[x["quest"] for x in checks["rewards"] if x["item"] == item])
-        actions = [x for x in server.get("portClicks", []) if x["target"] == item]
-        if actions:
-            evidence["actions"] = actions
-        if server.get("portError"):
-            evidence["error"] = server["portError"]
+        evidence = source_checks(item, server)
+        evidence["machines"] = machines
         evidence["notes"] = source_notes(item, evidence)
         sources[item] = evidence
     return sources
@@ -224,6 +231,13 @@ def analyze(graph, audit, quests):
     if combined:
         key = tuple(sorted(combined))
         summary.update(cache[key] if key in cache else replay(graph, quests, combined))
+    active = [r for r in audit["active"] if r["kind"] == "conflict"]
+    losers = first_source.candidates(active)
+    if losers:
+        trial = replay(graph, quests, set(losers))
+        checks = {item: source_checks(item, server) for pairs in losers.values() for row in pairs
+                  for group in row.get("process", {}).get("results", [row["outputs"]]) for item, _ in group}
+        summary["firstSource"] = first_source.assess(graph, losers, trial, checks)
     return summary
 
 

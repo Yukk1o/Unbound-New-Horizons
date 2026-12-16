@@ -146,8 +146,10 @@ if __name__ == '__main__':
             text = script.read_text("utf8")
             if "/*RG_CASES*/[]" in text:
                 doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
+                targets = set()
                 cases = samples(doc["recipes"], doc["tags"]["item"],
-                                registries=doc["tags"], enabled=doc.get("extensions", ()))
+                                registries=doc["tags"], enabled=doc.get("extensions", ()), targets=targets)
+                text = text.replace("/*RG_TARGETS*/[]", json.dumps(sorted(targets)))
                 if MACHINES.is_file():
                     config = json.loads(MACHINES.read_text("utf-8-sig"))
                     machines = config.get("machinesByType", {})

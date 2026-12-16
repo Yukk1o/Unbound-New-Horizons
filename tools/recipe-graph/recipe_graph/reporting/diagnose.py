@@ -111,6 +111,7 @@ class Report:
                   if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
         cold = self.conflict_impact.get("coldStart", {})
         return {**self.state(x),
+                "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("items", {}).get(x),
                 "coldStartLoss": cold.get("causes", {}).get(x),
                 "firstSourceEvidence": cold.get("firstSources", {}).get(x),
                 "dependentOutputs": self.page(sorted(self.machine_gaps.get(x, {}).get("dependentOutputs", {}))),
@@ -170,6 +171,7 @@ class Report:
                         {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
                         for r in self.quests.get("cycleGate", [])]),
                     "conflictProbe": self.conflict_impact.get("counts", {}),
+                    "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("counts", {}),
                     "simulatedConflictLosses": self.page(self.conflict_impact.get("lost", [])),
                     "audit": {k: dict(Counter(r["kind"] for r in audit.get(k, []))) for k in ("active", "review", "ignored")}}
         if action == "trial":

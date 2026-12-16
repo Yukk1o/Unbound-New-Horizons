@@ -228,6 +228,10 @@ ServerEvents.tick(function (event) {
   ;['item','fluid','energy','chemical'].forEach(function(kind) {
     report.targets.push('new_horizoncore:lv_'+kind+'_port_in')
   })
+  var conflictTargets = /*RG_TARGETS*/[]
+  for (var t=0;t<conflictTargets.length;t++) {
+    if (report.targets.indexOf(conflictTargets[t])<0) report.targets.push(conflictTargets[t])
+  }
   try { rgPortClicks(server.overworld(),report) } catch(e) {report.portError=String(e)}
   try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
   rgSources(server,report)

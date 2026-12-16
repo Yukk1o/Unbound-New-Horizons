@@ -227,6 +227,17 @@ def audit_report(audit):
         lines += ["冲突检查扩展解析条数 · " + "、".join(f"{k} {n}" for k, n in sorted(counts.items())),
                   "机器输入重叠仅为候选，A 和 B 分别显示各自用量。流体以 mB 计，矿石熔炼量为倍率调整前的基础值。", ""]
     trial = audit.get("conflictImpact", {})
+    if risk := trial.get("firstSource"):
+        lines += ["## 首件风险", "", "只统计实测未选中配方的直接产物，按物品去重。高风险仍需游戏内确认，不参与阻断。", ""]
+        for key, title in (("high", "高风险"), ("review", "待核实"), ("retained", "试算仍可达")):
+            lines.append(f"### {title}（{risk['counts'].get(key, 0)}）")
+            for item, entry in risk["items"].items():
+                if entry["status"] != key:
+                    continue
+                lines.append(f"- `{item}` · " + "、".join(entry["recipes"]))
+                if entry["reasons"]:
+                    lines.append("  - " + "、".join(entry["reasons"]))
+            lines.append("")
     if trial:
         lines.extend(["## 默认匹配试算", "", trial["scope"], str(trial["counts"]), ""])
         if trial.get("error"):

@@ -207,9 +207,13 @@ def sample(row):
     return {"domain": row["domain"], "grid": grid, "width": width, "count": max(row["counts"])}
 
 
-def samples(records, tags, *, registries=None, enabled=()):
+def samples(records, tags, *, registries=None, enabled=(), targets=None):
     cases = []
     for row in scan(records, tags, registries=registries, enabled=enabled)[0]:
+        if targets is not None and row["overlap"] == "exact":
+            results = row.get("process", {}).get("results", [row["outputs"]])
+            targets.update(item for group in results for item, _ in group
+                           if not item.startswith(("fluid:", "chem:", "#")))
         if "process" in row or row["domain"] in {"minecraft:crafting", "mekanism:crushing"}:
             case = sample(row)
             if case and case not in cases:

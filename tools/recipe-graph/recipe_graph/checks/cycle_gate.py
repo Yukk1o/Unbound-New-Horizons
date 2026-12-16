@@ -312,6 +312,9 @@ def write_reports(folder, graph, quests, rules, records=()):
     impact = quests.get("audit", {}).get("conflictImpact", {})
     if impact:
         report["conflictProbe"] = {"counts": impact["counts"], "lost": len(impact["lost"]) if "lost" in impact else None}
+        if risk := impact.get("firstSource"):
+            report["conflictProbe"]["firstSource"] = risk["counts"]
+            report["conflictProbe"]["highRisk"] = [k for k, v in risk["items"].items() if v["status"] == "high"]
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
     regression.write_snapshot(folder, graph, report, quests["audit"], data)
@@ -381,6 +384,10 @@ def enforce(folders, summary, previous=None, run=None, *, mode="strict", referen
             if probe["lost"] is not None:
                 message += f" · 独立试算失去来源 {probe['lost']} 项（不参与阻断）"
             message += "\n"
+            if counts := probe.get("firstSource"):
+                message += (f"首件检查 · 高风险 {counts.get('high', 0)} · 待核实 {counts.get('review', 0)}"
+                            f" · 试算仍可达 {counts.get('retained', 0)}（不参与阻断）\n")
+                message += "".join(f"- `{x}`\n" for x in probe["highRisk"])
         print(message)
         if summary:
             with summary.open("a", encoding="utf8") as f:
