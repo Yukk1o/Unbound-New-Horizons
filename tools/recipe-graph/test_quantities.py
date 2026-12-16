@@ -17,6 +17,19 @@ def snapshot(row):
 
 
 class QuantityTests(unittest.TestCase):
+    def test_shapeless_components_use_one_slot_per_entry(self):
+        predicate = dict(type="neoforge:components", items="x:wire", components={"x:tier": "low"}, strict=True)
+        row = recipe("minecraft:crafting_shapeless", ingredients=[dict(predicate, count=2), predicate],
+                     result={"id": "x:casing"})
+        live = recipe(row["type"], ingredients=[predicate, predicate], result={"id": "x:casing"})
+        diff = compare(snapshot(row), snapshot(live))
+        self.assertEqual(len(diff["changed"]), 1)
+        self.assertTrue(diff["quantityWarnings"][0]["verified"])
+        self.assertEqual(effective(row), live["json"])
+        self.assertEqual(row["json"]["ingredients"][0]["count"], 2)
+        self.assertEqual(len(normalize_all([row], {})[0][0]["inputs"]), 2)
+        self.assertEqual(effective(dict(row, type="x:custom")), row["json"])
+
     def test_stonecutter_uses_stack_and_keeps_raw_warning(self):
         row = recipe("minecraft:stonecutting", count=2, ingredient={"item": "x:a"}, result={"id": "x:b"})
         live = recipe(row["type"], ingredient={"item": "x:a"}, result={"id": "x:b", "count": 1})

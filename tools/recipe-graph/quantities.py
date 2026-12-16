@@ -16,6 +16,16 @@ def effective(record, warnings=None):
             warnings.append(dict(id=record["id"], type=kind, field=path, resource=resource,
                                  declared=declared, effective=amount, chance=chance))
 
+    if kind == "minecraft:crafting_shapeless" and isinstance(raw.get("ingredients"), list):
+        # Each vanilla shapeless ingredient occupies one slot. A components
+        # predicate matches the stack but its count is not a slot multiplier.
+        slots = list(raw["ingredients"])
+        for i, slot in enumerate(slots):
+            if (isinstance(slot, dict) and slot.get("type") == "neoforge:components"
+                    and isinstance(slot.get("items"), str) and positive(slot.get("count"))):
+                warn(f"ingredients[{i}].count", slot["items"], slot["count"], 1)
+                slots[i] = {k: v for k, v in slot.items() if k != "count"}
+        return dict(raw, ingredients=slots)
     if kind == "minecraft:stonecutting" and positive(raw.get("count")):
         result = raw.get("result")
         if isinstance(result, dict) and isinstance(result.get("id"), str) and positive(result.get("count", 1)):
