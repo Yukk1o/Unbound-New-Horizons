@@ -906,8 +906,11 @@ def main():
         log(f"[collect] 启动 Node 沙箱（{ctx_info['node']}）…")
         # Windows Node 22.19.0 曾在大规模回调中触发 V8 原生崩溃，解释执行已验证可完成采集。
         flags = ["--jitless"] if sys.platform == "win32" and ctx_info["node"] == "v22.19.0" else []
+        # 禁用 JIT 后遍历嵌套数据包的配方耗时更长，仍保留单回调和总超时。
+        limits = ["--handler-timeout", "90000"] if flags else []
         proc = subprocess.run(
-            [args.node, *flags, "--max-old-space-size=4096", str(harness), "--out", str(out_dir), "--kubejs", str(kubejs_dir)],
+            [args.node, *flags, "--max-old-space-size=4096", str(harness), "--out", str(out_dir),
+             "--kubejs", str(kubejs_dir), *limits],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
         )
         (out_dir / "harness_stdout.txt").write_text((proc.stdout or "") + "\n" + (proc.stderr or ""), encoding="utf-8")
