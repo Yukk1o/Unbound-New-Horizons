@@ -73,6 +73,9 @@ jobs:
           if-no-files-found: error
 
   runtime:
+    permissions:
+      contents: read
+      actions: read
     # Only run mod code from a trusted branch, never from pull requests.
     if: github.event_name != 'pull_request' && (github.ref_name == github.event.repository.default_branch || github.ref == 'refs/heads/codex/recipe-graph') && vars.MINECRAFT_EULA == 'true'
     runs-on: ubuntu-latest
@@ -131,12 +134,27 @@ jobs:
           python "$TOOL/simulate.py" --graph "$live/recipe_graph.json" --out "$live"
           python "$TOOL/quest_check.py" --out "$live"
           python "$TOOL/visualize.py" --graph "$live/recipe_graph.json" --simulation "$live/simulation.json" --quests "$live/quest_report.json" --out "$live/index.html"
+      - name: 跟踪同分支的配方差异
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh run list --workflow recipe-graph.yml --branch "$GITHUB_REF_NAME" --status success \
+            --event push --limit 10 --json databaseId --jq "[.[] | select(.databaseId < $GITHUB_RUN_ID)][0].databaseId // empty" || true)
+          args=()
+          if [[ -n "$previous" ]] && gh run download "$previous" -n recipe-graph-runtime -D "$RUNNER_TEMP/previous"; then
+            report=$(find "$RUNNER_TEMP/previous" -name runtime_diff.json -print -quit)
+            if [[ -n "$report" ]]; then
+              args+=(--previous "$report" --run "$previous")
+            fi
+          fi
+          python "$TOOL/runtime_trend.py" "$TOOL/out/runtime_diff.json" --summary "$GITHUB_STEP_SUMMARY" "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: recipe-graph-runtime
           path: |
             tools/recipe-graph/out/runtime_diff.json
+            tools/recipe-graph/out/runtime_trend.json
             tools/recipe-graph/out/live/index.html
             tools/recipe-graph/out/live/audit_report.json
             tools/recipe-graph/out/live/normalization_coverage.json

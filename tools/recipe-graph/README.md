@@ -278,6 +278,10 @@ tools/recipe-graph/
 
 `collect.py` 自动读取此文件。没有快照时照常静态分析，也可通过 `--runtime 文件路径` 指定快照并要求对账成功。结果在 `out/runtime_diff.json` 及网页「主线检查」里。按 ID 对照序列化内容，忽略顶层加载条件。自动 ID 只按相同类型和内容一对一对齐。默认值、编码方式和未匹配自动 ID 都可能产生差异。fallback、旧格式和缺失标签表单独标注。报告不会自动替换静态图。
 
+运行时 CI 读取同分支上一次成功推送的 `recipe-graph-runtime` 产物，按分类和 ID 对比两次 `runtime_diff.json`。工作流摘要展示数量和新增示例，`runtime_trend.json` 保留完整的新增与移出清单。没有可用基线时只报告当前数量。移出某一分类也可能是配方被删除或转入其他分类。同一 ID 持续存在的差异请查看两份原始报告，无法比较的标签注册表不计入增减。
+
+本地对比可运行 `python runtime_trend.py out/runtime_diff.json --previous 上次的runtime_diff.json --summary out/trend.md`。静态采集根据已安装的模组 ID 估计 `neoforge:item_exists` 的物品命名空间是否可用。跨命名空间注册和具体版本约束仍需核对服务端快照。条件排除记录见 `inactive_recipes.json`。
+
 GitHub Actions 的 collect 任务使用离线数据快照。runtime 任务仅在仓库管理者已接受 Minecraft EULA 并设置 Actions 变量 `MINECRAFT_EULA=true` 后，才在默认分支或 codex/recipe-graph 分支执行，PR 不启动服务端。它从上游 TEST-0.2.2 Release 下载整合包并验证 SHA-256，过滤客户端模组，用当前仓库 kubejs 和 patched-mods 覆盖，在回环地址启动一次 NeoForge 21.1.267。收到完整快照后发送 stop，用同一批服务端 JAR 做静态采集与对账。下载 recipe-graph-runtime 产物查看结果。升级版本时同步调整工作流中的发布地址、ci_server.py 中的校验值及加载器版本。coremod 默认使用发布包内版本，未自动编译本地 Java 源码。
 
 ### 服务端图与日志

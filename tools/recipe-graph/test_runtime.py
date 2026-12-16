@@ -28,6 +28,37 @@ def jar(mid):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_codec_defaults_keep_quantities_and_probabilities(self):
+        def body(kind, **fields):
+            return dict(id='x:test', type=kind, json=fields)
+        def same(a, b):
+            return compare(snapshot(a), snapshot(b))['unchanged'] == 1
+        kind = 'immersiveengineering:crusher'
+        item = {'item': 'x:dust'}
+        raw = body(kind, result={'basePredicate': item, 'count': 1},
+                   secondaries=[{'output': item, 'chance': 1, 'conditions': []}])
+        live = body(kind, result=item, secondaries=[item])
+        self.assertTrue(same(raw, live))
+        raw['json']['result']['count'] = 2
+        self.assertFalse(same(raw, live))
+        kind = 'enderio:sag_milling'
+        self.assertTrue(same(body(kind, outputs=[{'item': item, 'chance': 1}]), body(kind, outputs=[{'item': item}])))
+        self.assertFalse(same(body(kind, outputs=[{'item': item, 'chance': 0.5}]), body(kind, outputs=[{'item': item}])))
+        kind = 'new_horizoncore:basic_arc_furnacing'
+        self.assertTrue(same(body(kind, duration=17.77), body(kind, duration=17)))
+        self.assertFalse(same(body(kind, duration=17.77), body(kind, duration=18)))
+
+    def test_trend_detects_replaced_ids_and_skipped_tags(self):
+        from runtime_trend import trend
+        old = compare(snapshot(recipe('one')), snapshot(recipe('two')))
+        new = compare(snapshot(recipe('three')), snapshot(recipe('two')))
+        old['tags']['fluid'] = {'x:water': {}}
+        rows = trend(new, old)
+        self.assertEqual(rows['staticOnly']['added'], ['three'])
+        self.assertEqual(rows['staticOnly']['removed'], ['one'])
+        self.assertEqual(rows['tags']['removed'], [])
+        self.assertNotIn('added', trend(new)['runtimeOnly'])
+
     def test_diff(self):
         a = snapshot(recipe("changed"), recipe("same"), recipe("gone", 3), recipe("auto", auto_id=True),
                      recipe("auto2", auto_id=True), recipe("bad"))
