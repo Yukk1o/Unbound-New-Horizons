@@ -20,9 +20,14 @@ Ender IO 8.2.14-beta 会把脚本处理后剩余的熔炉配方派生为合金�
 | 层 | 来源 | 说明 |
 | --- | --- | --- |
 | 原版 | Minecraft 1.21.1 客户端 data/minecraft/recipe | data/vanilla_recipes.json.gz，先于模组加载，同样接受脚本删除与替换 |
+| NeoForge | 21.1.267 universal.jar 中的原版配方覆盖 | 离线使用 `data/neoforge_recipes.json.gz`。服务端 CI 直接读取已安装的 JAR |
 | L0 | mod jar `data/<ns>/recipe/**.json`、`tags/{item,fluid}/**`、`tags/mekanism/chemical/**`、实体战利品表 `loot_table/{entities,entity}/**` | 第三方模组数据包；平时发布包不带 mod，故以快照 `data/l0_jar_corpus.json.gz` 入库 |
 | L1 | `kubejs/data/<ns>/recipe/**.json` + `tags/**` + `loot_table/**` | 数据包层：同 id 覆盖 L0 |
 | L2 | `kubejs/startup_scripts`（定义 `global.*` 的桥脚本）+ `kubejs/server_scripts/**.js` | 在 Node vm 沙箱里按 KubeJS 7 语义执行，应用 remove / 新增 / replaceInput / forEachRecipe / 标签操作 |
+
+Supplementaries 4.1.4 与 Moonlight 3.8.3 的路牌和炮艇在 L0 后按橡木模板派生。木种依据木板、告示牌和船的产出 ID 推断，遇到同名木种按命名空间排序，后者覆盖前者。数据包和脚本可以继续覆盖或删除这些配方。图谱和产出倍率检查会把模板里的橡木原料换成对应木种。
+
+更新 NeoForge 快照可运行 `python collect.py --neoforge 你的universal.jar --write-neoforge data/neoforge_recipes.json.gz`。
 
 L2 沙箱语义对齐 KubeJS `2101.7.2`（已用 `javap` 核对 `RecipesKubeEvent` / `KubeRecipe`）：
 

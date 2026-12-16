@@ -55,6 +55,7 @@ def payload(row):
     if body.get('id') == row['id']:
         del body['id']
     body.pop('fabric:load_conditions', None)
+    body.pop('neoforge:load_conditions', None)
     if body.get('category') == 'misc':
         del body['category']
     if body.get('show_notification') is True:

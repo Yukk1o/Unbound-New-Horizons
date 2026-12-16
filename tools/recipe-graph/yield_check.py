@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from math import gcd
 
-from mobdrops import parse_slot
+from mobdrops import parse_slot, wood_ingredient
 
 
 class Unsupported(Exception):
@@ -15,6 +15,8 @@ def stack(obj, tags, kind="item", probability=1):
         obj = {"tag": obj[1:]} if obj.startswith("#") else {"id": obj}
     if not isinstance(obj, dict) or any(obj.get(k) for k in ("components", "nbt", "conditions")):
         raise Unsupported
+    if obj.get("type") == "moonlight:block_type_swap":
+        return stack(wood_ingredient(obj), tags, kind, probability)
     if obj.get("type") == "immersiveengineering:fluid_stack":
         kind = "fluid"
         obj = {k: v for k, v in obj.items() if k != "type"}

@@ -199,6 +199,78 @@ def vanilla_recipes(client=None):
             for rid, recipe in records.items()}
 
 
+NEOFORGE_RECIPES = TOOL_DIR / "data/neoforge_recipes.json.gz"
+
+
+def neoforge_recipes(archive=None):
+    if archive:
+        with zipfile.ZipFile(archive) as jar:
+            records = {"minecraft:" + m[2]: json.loads(jar.read(path))
+                       for path in sorted(jar.namelist())
+                       if (m := RECIPE_RE.fullmatch(path)) and m[1] == "minecraft"}
+    else:
+        records = json.loads(gzip.decompress(NEOFORGE_RECIPES.read_bytes()))
+    if "minecraft:stone_axe" not in records:
+        raise ValueError("NeoForge 原版覆盖配方缺失")
+    return {rid: {"type": raw["type"], "json": raw, "layer": "neoforge"}
+            for rid, raw in records.items()}
+
+
+def normalize_shaped(raw):
+    """The crafting codec accepts single-element choices and implicit minecraft: IDs."""
+    if raw.get("type") != "minecraft:crafting_shaped" or not isinstance(raw.get("key"), dict):
+        return raw
+    key = {}
+    for symbol, value in raw["key"].items():
+        if isinstance(value, list) and len(value) == 1:
+            value = value[0]
+        if isinstance(value, dict) and set(value) == {"item"} and isinstance(value["item"], str) and ":" not in value["item"]:
+            value = {"item": "minecraft:" + value["item"]}
+        key[symbol] = value
+    return {**raw, "key": key}
+
+
+def wood_variants(recipes, mods):
+    """Supplementaries 4.1.4 + Moonlight 3.8.3, before KubeJS removal and overrides."""
+    jar = mods.get("supplementaries", {}).get("jar", "")
+    if not jar.endswith("supplementaries-1.21.1-4.1.4-neoforge.jar") or not mods.get("moonlight", {}).get(
+            "jar", "").endswith("moonlight-1.21.1-3.8.3-neoforge.jar"):
+        return {}
+    items = {result["id"] for row in recipes.values()
+             if isinstance(result := row["json"].get("result"), dict) and isinstance(result.get("id"), str)}
+    # Wormwood uses a boat item but Moonlight registers its cannon variant as a raft.
+    woods = {item[:-5] for item in items if item.endswith("_sign") and item[:-5] + "_planks" in items}
+    if "dungeonsdelight:wormwood_boat" in items:
+        woods.add("dungeonsdelight:wormwood")
+    extra = {}
+    for family, part in (("way_sign", "sign"), ("cannon_boat", "boat")):
+        source = "supplementaries:" + family + "_oak"
+        template = recipes.get(source)
+        if not template or template["type"] != "minecraft:crafting_shapeless":
+            continue
+        raw = template["json"]
+        for wood in sorted(woods):
+            component = "raft" if wood == "minecraft:bamboo" and part == "boat" else part
+            if wood == "minecraft:oak" or wood + "_" + component not in items:
+                continue
+            ns, _, name = wood.partition(":")
+            raft = part == "boat" and wood in ("minecraft:bamboo", "dungeonsdelight:wormwood")
+            path = ("cannon_raft" if raft else family) + "_" + name
+            rid = "supplementaries:" + path
+            if wood == "minecraft:dark_oak":
+                rid += "/minecraft/dark_oak"
+            if not name or (rid in recipes and rid != "supplementaries:cannon_raft_bamboo"):
+                continue
+            # Recipe IDs omit the namespace of the wood. Later namespaces win collisions.
+            result = "supplementaries:" + ("" if ns == "minecraft" else ns + "/") + path
+            ingredients = [{"type": "moonlight:block_type_swap", "block_type": "minecraft:wood_type",
+                            "from": "minecraft:oak", "to": wood, "ingredient": ingredient}
+                           for ingredient in raw["ingredients"]]
+            extra[rid] = {"type": template["type"], "layer": "generated", "jar": jar, "derivedFrom": source,
+                          "json": {**raw, "ingredients": ingredients, "result": {**raw["result"], "id": result}}}
+    return extra
+
+
 def declared_packs(entry, stats, depth=0):
     """Scan declared NeoForge dependencies before their parent, without unpacking to disk."""
     try:
@@ -706,7 +778,7 @@ def build_report(out_dir, ctx_info):
     L.append(f"| L1 kubejs/data 配方 | {l1s.get('recipes', 0)} | 其中覆盖 L0 同 id {ctx_info.get('l1_overrides_jar', 0)} 条 |")
     L.append(f"| L2 脚本新增 | {layer_counts.get('script', 0)} | 调用 {hr.get('stats', {}).get('addedCalls', 0)} 次（自动 id {hr.get('stats', {}).get('autoIdCount', 0)}，同 id 覆盖 {hr.get('stats', {}).get('addedOverrides', 0)}，覆盖原始配方 {hr.get('stats', {}).get('overriddenByScript', 0)}） |")
     L.append(f"| L2 脚本删除 | {len(removed)} | 过滤器调用 {hr.get('stats', {}).get('removeCalls', 0)} 次；replaceInput 修改 {len(modified)} 条 |")
-    L.append(f"| **最终生效** | **{len(recipes)}** | 原版 {layer_counts.get('vanilla', 0)} / jar {layer_counts.get('jar', 0)} / data {layer_counts.get('data', 0)} / script {layer_counts.get('script', 0)} / 模组派生 {layer_counts.get('generated', 0)}，共 {len(type_counts)} 种类型 |\n")
+    L.append(f"| **最终生效** | **{len(recipes)}** | 原版 {layer_counts.get('vanilla', 0)} / NeoForge {layer_counts.get('neoforge', 0)} / jar {layer_counts.get('jar', 0)} / data {layer_counts.get('data', 0)} / script {layer_counts.get('script', 0)} / 模组派生 {layer_counts.get('generated', 0)}，共 {len(type_counts)} 种类型 |\n")
     legacy = ctx_info.get("legacy_recipe_files") or []
     if legacy:
         L.append(f"> 已忽略旧版 `recipes/`（复数）目录下的 {len(legacy)} 个文件（1.21.1 只加载单数 `recipe/`）：" + "，".join(f"`{x}`" for x in legacy[:10]) + "\n")
@@ -792,6 +864,8 @@ def main():
 
     ap = argparse.ArgumentParser(description="Unbound 配方静态分层采集器")
     ap.add_argument("--client", help="从原版 Minecraft 1.21.1 客户端 jar 读取底层配方")
+    ap.add_argument("--neoforge", help="从 NeoForge universal.jar 读取原版覆盖配方")
+    ap.add_argument("--write-neoforge", help="导出 NeoForge 覆盖配方底表 .json.gz")
     ap.add_argument("--write-vanilla", help="导出原版配方底表 .json.gz")
     ap.add_argument("--mods", help="mods 目录，或整合包 zip（含 overrides/mods/*.jar）；不给则用 --l0 或默认 L0 快照")
     ap.add_argument("--l0", help="L0 快照路径（l0_jar_corpus.json.gz）")
@@ -835,14 +909,24 @@ def main():
         Path(args.write_vanilla).write_bytes(gzip.compress(
             json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
     log(f"[collect] 原版 1.21.1 配方 {vanilla_count} 条")
+    neo_recipes = neoforge_recipes(args.neoforge)
+    if args.write_neoforge:
+        raw = {rid: row["json"] for rid, row in neo_recipes.items()}
+        Path(args.write_neoforge).write_bytes(gzip.compress(
+            json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
+    original.update(neo_recipes)
     for rid, r in l0["recipes"].items():
         original[rid] = {"type": r["type"], "json": r["json"], "layer": "jar", "jar": r.get("jar", "")}
+    original.update(wood_variants(original, l0["mods"]))
     l1_overrides = 0
     for rid, r in l1["recipes"].items():
         if rid in original:
             l1_overrides += 1
         original[rid] = {"type": r["type"], "json": r["json"], "layer": "data"}
     log(f"[collect] L1 kubejs/data：{len(l1['recipes'])} 条配方（覆盖 L0 {l1_overrides} 条），旧版 recipes/ 目录文件 {l1_stats.get('legacy_plural_recipe_files', 0)} 个（1.21.1 不加载，已忽略）")
+
+    for row in original.values():
+        row["json"] = normalize_shaped(row["json"])
 
     # 按顶层 AND 条件检查模组及物品所属命名空间。嵌套的 not/or 不做推断。
     installed = set(l0["mods"]) | {"minecraft", "neoforge", "c"}
@@ -996,7 +1080,7 @@ def main():
             lines = [
                 "## 配方静态分层采集",
                 "",
-                f"- 最终生效配方：**{lay['effective_total']}**（原版 {lay['effective_by_layer'].get('vanilla', 0)} / jar {lay['effective_by_layer'].get('jar', 0)} / data {lay['effective_by_layer'].get('data', 0)} / script {lay['effective_by_layer'].get('script', 0)} / 模组派生 {lay['effective_by_layer'].get('generated', 0)}），{lay['type_count']} 种类型",
+                f"- 最终生效配方：**{lay['effective_total']}**（原版 {lay['effective_by_layer'].get('vanilla', 0)} / NeoForge {lay['effective_by_layer'].get('neoforge', 0)} / jar {lay['effective_by_layer'].get('jar', 0)} / data {lay['effective_by_layer'].get('data', 0)} / script {lay['effective_by_layer'].get('script', 0)} / 模组派生 {lay['effective_by_layer'].get('generated', 0)}），{lay['type_count']} 种类型",
                 f"- 脚本：{meta.get('serverLoaded', 0)}/{meta.get('serverScripts', 0)} 加载成功，回调 {meta.get('handlers', 0)} 个；新增 {report['harness'].get('addedCalls', 0)}，删除 {lay['removed']}，replaceInput 修改 {lay['modified_by_replace']}",
                 f"- 标签：item {report['tags']['final_item']} / fluid {report['tags']['final_fluid']}，脚本标签操作 {report['tags']['tag_ops']}",
                 f"- 沙箱错误：{report['harness'].get('errors', 0)}",

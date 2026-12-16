@@ -10,6 +10,79 @@ from spawns import ingest, resolve, loot_hints
 from yield_check import balances, Unsupported
 
 
+class TemplateTests(unittest.TestCase):
+    def test_neoforge_overlay_and_shaped_key(self):
+        from collect import neoforge_recipes, normalize_shaped
+        recipes = neoforge_recipes()
+        self.assertIn({"tag": "c:rods/wooden"}, recipes["minecraft:stone_axe"]["json"]["key"].values())
+        raw = {"type": "minecraft:crafting_shaped", "key": {
+            "A": [{"item": "book"}], "B": [{"item": "x:a"}, {"item": "x:b"}]}}
+        normalized = normalize_shaped(raw)
+        self.assertEqual(normalized["key"]["A"], {"item": "minecraft:book"})
+        self.assertEqual(normalized["key"]["B"], raw["key"]["B"])
+        self.assertIsInstance(raw["key"]["A"], list)
+
+    def test_wood_variants(self):
+        from collect import wood_variants
+        mods = {"moonlight": {"jar": "moonlight-1.21.1-3.8.3-neoforge.jar"},
+                "supplementaries": {"jar": "supplementaries-1.21.1-4.1.4-neoforge.jar"}}
+        recipes = {}
+        for family, items in [("way_sign", ["minecraft:oak_sign"]),
+                              ("cannon_boat", ["supplementaries:cannon", "minecraft:oak_boat"])]:
+            rid = "supplementaries:" + family + "_oak"
+            recipes[rid] = {"type": "minecraft:crafting_shapeless", "json": {
+                "ingredients": [{"item": i} for i in items], "result": {"id": rid, "count": 2}}}
+        for item in ("x:pine_sign", "x:pine_planks", "x:pine_boat", "x:dry_sign", "x:dry_planks"):
+            recipes[item] = {"json": {"result": {"id": item}}}
+        self.assertFalse(wood_variants(recipes, {}))
+        generated = wood_variants(recipes, mods)
+        self.assertEqual(len(generated), 3)
+        rid = "supplementaries:cannon_boat_pine"
+        row = generated[rid]
+        self.assertEqual(row["json"]["result"]["id"], "supplementaries:x/cannon_boat_pine")
+        slots = normalize_recipe(rid, row["type"], row["json"])[0]["inputs"]
+        self.assertEqual([v["raw"] for v in slots], [["supplementaries:cannon"], ["x:pine_boat"]])
+        self.assertEqual(balances(row, {})[0], {("supplementaries:cannon",): 1, ("x:pine_boat",): 1})
+        self.assertEqual(balances(generated["supplementaries:way_sign_dry"], {})[0], {("x:dry_sign",): 1})
+        recipes[rid] = row
+        self.assertNotIn(rid, wood_variants(recipes, mods))
+        for item in ("minecraft:bamboo_raft", "minecraft:bamboo_sign", "minecraft:bamboo_planks",
+                     "dungeonsdelight:wormwood_boat", "minecraft:dark_oak_sign", "minecraft:dark_oak_planks"):
+            recipes[item] = {"json": {"result": {"id": item}}}
+        variants = wood_variants(recipes, mods)
+        self.assertIn("supplementaries:way_sign_dark_oak/minecraft/dark_oak", variants)
+        for name, actual in [("bamboo", "minecraft:bamboo_raft"), ("wormwood", "dungeonsdelight:wormwood_boat")]:
+            inputs = balances(variants["supplementaries:cannon_raft_" + name], {})[0]
+            self.assertIn((actual,), inputs)
+
+    def test_replacement_and_stack_count(self):
+        rows = {}
+        for rid, kind in [("craft", "minecraft:crafting_shaped"), ("machine", "mekanism:mek_data")]:
+            rows["x:" + rid] = {"type": kind, "json": {"type": kind, "key": {
+                "A": {"tag": "c:basic"}, "B": {"tag": "c:multi"}}, "result": {"id": "x:chip"}}}
+        tags = {"item": {"c:basic": ["x:chip"], "c:multi": ["x:chip", "x:other"]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "server_scripts").mkdir()
+            (root / "server_scripts/test.js").write_text("""
+                ServerEvents.recipes(e => {
+                    e.replaceInput({input: 'x:chip'}, 'x:chip', '#c:lv')
+                    e.shaped('2x ae2:formation_core', ['a'], {a: 'x:chip'}).id('x:two')
+                    e.shapeless('4x x:part', ['x:chip']).id('x:four')
+                })
+            """, encoding="utf8")
+            for key, obj in [("original_recipes", {"recipes": rows}), ("tags_static", tags), ("mods", {})]:
+                (root / (key + ".json")).write_text(json.dumps(obj), encoding="utf8")
+            subprocess.run(["node", Path(__file__).parent / "js/harness.mjs", "--out", tmp, "--kubejs", tmp],
+                           check=True, capture_output=True)
+            result = json.loads((root / "effective_recipes.json").read_text("utf8"))["recipes"]
+            self.assertEqual(result["x:two"]["json"]["result"], {"id": "ae2:formation_core", "count": 2})
+            self.assertEqual(result["x:four"]["json"]["result"], {"id": "x:part", "count": 4})
+            self.assertEqual(result["x:craft"]["json"]["key"], {"A": {"tag": "c:lv"}, "B": {"tag": "c:multi"}})
+            self.assertEqual(result["x:craft"]["json"]["result"], {"id": "x:chip"})
+            self.assertEqual(result["x:machine"]["json"], rows["x:machine"]["json"])
+
+
 class TagTests(unittest.TestCase):
     def test_condition_order(self):
         conditions = {

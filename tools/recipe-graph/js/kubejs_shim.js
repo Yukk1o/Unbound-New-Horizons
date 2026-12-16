@@ -308,7 +308,7 @@
     return false
   }
 
-  function matchFilter(rec, filter) {
+  function matchFilter(rec, filter, allowSingleton) {
     if (filter === null || filter === undefined) return true
     if (Array.isArray(filter)) {
       for (var ai = 0; ai < filter.length; ai++) if (matchFilter(rec, filter[ai])) return true
@@ -329,7 +329,10 @@
       else if (k === 'mod') { if (!testStr(String(rec.id).split(':')[0], v)) return false }
       else if (k === 'group') { if (!testStr(json.group || '', v)) return false }
       else if (k === 'output') { if (!testAgainst(res().out, v)) return false }
-      else if (k === 'input') { if (!testAgainst(res().in, v)) return false }
+      else if (k === 'input') {
+        if (!testAgainst(res().in, v) && !(allowSingleton && typeof v === 'string' && v[0] !== '#' &&
+          Array.from(res().in).some(id => id[0] === '#' && singletonItem(id.slice(1)) === v))) return false
+      }
       else if (k === 'or') { if (!matchFilter(rec, v)) return false }
       else if (k === 'not') { if (matchFilter(rec, v)) return false }
       // 其它未知 key 忽略
@@ -372,7 +375,10 @@
   }
 
   function resultJson(r) {
-    if (typeof r === 'string') return { id: r, count: 1 }
+    if (typeof r === 'string') {
+      var stack = /^([1-9]\d*)x\s+([a-z0-9_.-]+:[a-z0-9_./-]+)$/.exec(r.trim())
+      return stack ? { id: stack[2], count: Number(stack[1]) } : { id: r, count: 1 }
+    }
     if (r && r.__kjsItem) return { id: r.id, count: (r.count === undefined || r.count === null) ? 1 : Number(r.count) }
     if (isObj(r)) {
       var id = r.id || r.item
@@ -450,6 +456,11 @@
   }
 
   // ---------- replaceInput / replaceOutput ----------
+  function singletonItem(tag) {
+    var values = state.tags.item[tag]
+    return values?.length === 1 ? values[0] : undefined
+  }
+
   function isIngMatch(node, from) {
     if (node === null || node === undefined) return false
     if (typeof node === 'string') {
@@ -460,6 +471,7 @@
     if (Array.isArray(node)) return false
     if (typeof node !== 'object') return false
     if (from.item) {
+      if (node.tag && singletonItem(node.tag) === from.item) return true
       if (node.item === from.item) return true
       if (node.id === from.item) return true
     }
@@ -638,7 +650,10 @@
       if (!Object.prototype.hasOwnProperty.call(state.original, id)) continue
       if (state.removed[id]) continue
       var rec = state.original[id]
-      if (!matchFilter(rec, filter)) continue
+      // These serializers have no KubeJS input replacement schema in this pack.
+      if (opName === 'replaceInput' && ['ltxi:fabricating', 'immersiveengineering:blueprint',
+          'immersiveengineering:no_container_item', 'mekanism:mek_data'].includes(rec.type)) continue
+      if (!matchFilter(rec, filter, opName === 'replaceInput')) continue
       var res = replaceInJson(rec.json, fromNorm, toNorm, null)
       if (res.hit) {
         rec.json = res.node
@@ -795,7 +810,7 @@
         if (!Object.prototype.hasOwnProperty.call(state.original, id)) continue
         if (state.removed[id]) continue
         var r = state.original[id]
-        recipes[id] = { type: r.type, json: r.json, layer: r.layer, jar: r.jar }
+        recipes[id] = { type: r.type, json: r.json, layer: r.layer, jar: r.jar, derivedFrom: r.derivedFrom }
       }
       var overridden = 0
       for (var i = 0; i < state.addedOrder.length; i++) {

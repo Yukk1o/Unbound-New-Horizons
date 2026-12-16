@@ -126,7 +126,7 @@ jobs:
         run: python "$TOOL/server_log.py" "$SERVER_DIR" "$TOOL/out"
       - name: 用同一组模组执行静态采集并对账
         run: |
-          python "$TOOL/collect.py" --strict --mods "$SERVER_DIR/mods" --runtime "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python "$TOOL/collect.py" --strict --mods "$SERVER_DIR/mods" --neoforge "$SERVER_DIR/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-universal.jar" --runtime "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
           python "$TOOL/runtime_graph.py" "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
