@@ -12,6 +12,29 @@ function rgTrades(server, report) {
   var variants=[], types=Registry.VILLAGER_TYPE.iterator()
   while(types.hasNext()) variants.push(types.next())
   var seen={}
+  scan.stations={}
+  scan.accessErrors=[]
+  try {
+    var Rules=Java.loadClass('net.minecraft.world.level.GameRules')
+    scan.mobSpawning=level.getGameRules().getBoolean(Rules.RULE_DOMOBSPAWNING)
+    scan.traderSpawning=level.getGameRules().getBoolean(Rules.RULE_DO_TRADER_SPAWNING)
+    var Data=Java.loadClass('net.minecraft.world.entity.npc.VillagerData')
+    scan.thresholds=[0]
+    for (var n=1;n<5;n++) scan.thresholds.push(Number(Data.getMaxXpPerLevel(n)))
+  } catch(e) { scan.accessErrors.push(String(e)) }
+  function stations(name, prof) {
+    var sites=Registry.POINT_OF_INTEREST_TYPE.holders().iterator(), blocks=[]
+    while(sites.hasNext()) {
+      var site=sites.next()
+      if (!prof.heldJobSite().test(site)) continue
+      var states=site.value().matchingStates().iterator()
+      while(states.hasNext()) {
+        var block=String(Registry.BLOCK.getKey(states.next().getBlock()))
+        if(blocks.indexOf(block)<0) blocks.push(block)
+      }
+    }
+    scan.stations[name]=blocks.sort()
+  }
   function stack(s) { return [String(s.id),Number(s.getCount())] }
   function sample(name, tier, listings, prof) {
     var merchant=level.createEntity(prof?'minecraft:villager':'minecraft:wandering_trader')
@@ -38,7 +61,8 @@ function rgTrades(server, report) {
           var costs=[stack(offer.getBaseCostA())]
           var second=offer.getCostB()
           if (!second.isEmpty()) costs.push(stack(second))
-          var row={merchant:name,tier:tier,costs:costs,result:stack(offer.getResult())}
+          var row={merchant:name,tier:tier,costs:costs,result:stack(offer.getResult()),
+            xp:Number(offer.getXp()),uses:Number(offer.getMaxUses())}
           var key=JSON.stringify(row)
           if (!seen[key]) {
             seen[key]=row
@@ -64,6 +88,7 @@ function rgTrades(server, report) {
   while(professions.hasNext()) {
     var prof=professions.next()
     var name=String(Registry.VILLAGER_PROFESSION.getKey(prof))
+    try { stations(name,prof) } catch(e) {scan.accessErrors.push(name+' '+e)}
     var levels=scan.experimental?Trades.EXPERIMENTAL_TRADES[name]:null
     if (!levels) levels=Trades.TRADES[name]
     if (levels) pools(name,levels,prof)

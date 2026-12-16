@@ -6,6 +6,7 @@ import json
 from recipe_graph.graph.mobdrops import index_graph, pat_match
 from recipe_graph.graph.simulate import prepare, trace
 from recipe_graph.graph.machines import needs_table
+from recipe_graph.checks.trade_access import by_output, check_offer
 
 
 def earlier(book, key):
@@ -182,6 +183,10 @@ def scan_progression(graph, book, cfg):
                     and not t.get("components")} for k, q in book.items()}
     findings = []
     stats = {"quests": len(book), "testedEdges": 0, "skippedEdges": 0}
+    scan = graph.get("health", {}).get("interactions", {}).get("server", {}).get("trades", {})
+    sales = by_output(scan) if cfg.get("checkTrades", True) else {}
+    villages = graph.get("mining", {}).get("villages", [])
+    stats["tradeChecks"] = []
     stats["skipReasons"] = {}
     def skip(reason):
         stats["skippedEdges"] += 1
@@ -199,18 +204,38 @@ def scan_progression(graph, book, cfg):
                 seeds.update(obtained[p])
             seeds.difference_update(known[parent])
             reference = None
+            trade_reference = None
             targets = {x for x in known[key] - roots - known[parent] if not x.startswith("@dim/")}
             if not targets:
                 skip("前置或目标已在已知来源中")
                 continue
             stats["testedEdges"] += 1
             for target in sorted(targets):
-                if target not in producers:
+                if target not in producers and target not in sales:
                     continue
                 blocked = known[parent] | {target}
                 proven = reachable(roots, blocked, consumers)
+                if sales.get(target):
+                    # Compare identical roots with and without the prerequisite. A
+                    # recipe accepting one blocked tag member may also accept others.
+                    alternative = next((r["id"] for r in producers.get(target, [])
+                                        if r["inputs"] and not r.get("blockedReason") and all(
+                                            any(x in proven for x in slot["alts"]) for slot in r["inputs"])), None)
+                    if trade_reference is None:
+                        trade_reference = reachable(roots | known[parent], set(), consumers)
+                    used = sorted(known[parent].intersection(trace(target, trade_reference, {}))) if not alternative else []
+                for offer in sales.get(target, []):
+                    check = check_offer(scan, offer, villages, proven)
+                    path = {}
+                    for item in [*check["costs"], check.get("station")]:
+                        if item in proven:
+                            path.update(trace(item, proven, {}))
+                    annotate_sources(path)
+                    status = "blocked" if check["issues"] else "candidate" if used else "independent"
+                    stats["tradeChecks"].append(dict(check, quest=key, parent=parent, item=target,
+                        status=status, referenceGate=used, alternative=alternative, path=path))
                 fallback = None
-                for r in producers[target]:
+                for r in producers.get(target, []):
                     if r["id"].startswith("@harvest/"):
                         continue
                     routes = proven

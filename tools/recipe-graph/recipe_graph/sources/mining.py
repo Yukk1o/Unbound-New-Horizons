@@ -625,7 +625,12 @@ def build(data, cfg, terrain):
                 r['blockedReason'] = '破坏事件清除了掉落，未发现可用工具'
     from recipe_graph.sources.structure_loot import rewards
     recipes.extend(rewards(data, bindings, data.get("structureLoot", [])))
-    return recipes, {'placements': placement_evidence(data, locations),
+    villages = [{"dimension": dim, "structure": key, "template": name,
+                 "variant": "minecraft:" + name.split("/")[1]}
+                for (dim, key), (used, _) in sorted(bindings.items()) for name in sorted(used)
+                if name.startswith("minecraft:village/") and name.endswith("/villagers/unemployed")
+                and len(name.split("/")) == 4]
+    return recipes, {'placements': placement_evidence(data, locations), 'villages': villages,
                      'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

@@ -89,10 +89,59 @@ function renderRoute(body,steps,openRecipe){
   if(equipment.length)el('span',b,'设备或工具 · '+equipment.map(label).join('、'),'routeMachine')
  }
 }
+function showTrades(head,checks,query){
+ const names={candidate:'可能绕行',independent:'前置关联未证实',blocked:'条件未满足'}
+ el('p',head,'排除目标和直接前置后，核对村庄、工作站、升级和付款。仅验证物品种类，报价随机性、补货和库存量仍需实测。')
+ const select=el('select',head)
+ select.setAttribute('aria-label','交易判断')
+ select.add(new Option('全部交易 · '+checks.length,''))
+ for(const [key,name] of Object.entries(names))select.add(new Option(name+' · '+checks.filter(c=>c.status===key).length,key))
+ const input=el('input',head)
+ input.placeholder='搜索任务、商人、工作站或物品'
+ input.value=query
+ const list=el('div',side)
+ const price=costs=>costs.map(([id,n])=>label(id)+' × '+n).join(' + ')
+ function render(){
+  list.replaceChildren()
+  const term=input.value.trim().toLowerCase()
+  for(const r of checks){
+   const o=r.offer, trader=o.merchant==='minecraft:wandering_trader'
+   if(select.value&&select.value!==r.status)continue
+   const items=[r.item,...(r.stations||[]),...Object.keys(r.costs)]
+   if(![questTitle(r.quest),questTitle(r.parent),o.merchant,...items,...items.map(label)].join(' ').toLowerCase().includes(term))continue
+   const box=el('details',list,null,'auditItem')
+   const title=el('summary',box,label(r.item)+' · '+names[r.status])
+   el('code',title,questTitle(r.quest))
+   btn(box,'定位任务 · '+questTitle(r.quest),()=>selectQuest(r.quest),'entry')
+   btn(box,'排除前置 · '+questTitle(r.parent),()=>selectQuest(r.parent),'entry')
+   if(r.referenceGate.length)el('p',box,'常规路线用到 · '+r.referenceGate.map(requirementName).join('、'))
+   if(r.alternative)el('code',box,'排除前置后仍有非交易途径 · '+r.alternative)
+   if(Object.values(r.path).some(s=>s.dimension||s.recipe?.startsWith('@salvage/')))el('p',box,'投入依赖生物掉落或遗迹拆取，需核实实际条件。','qWarn')
+   el('p',box,trader?'流浪商人 · 交易池 '+o.tier:o.merchant+' · 等级 '+o.tier)
+   if(r.village)el('code',box,dimensionName(r.village.dimension)+' · '+r.village.structure)
+   if(!trader)el('p',box,'工作站 · '+(r.station?label(r.station):r.stations.map(label).join(' / ')||'未知'))
+   for(const s of r.leveling)el('p',box,'等级 '+s.level+' · '+price(s.offer.costs)+' → '+label(s.offer.result[0])+'，交易 '+s.times+' 次，累计 '+s.xp+' XP')
+   el('strong',box,price(o.costs)+' → '+label(r.item)+' × '+o.result[1])
+   el('p',box,'含升级的总投入 · '+price(Object.entries(r.costs)))
+   if(r.issues.length)el('p',box,r.issues.join(' · ')+' '+r.missing.map(label).join('、'),'qWarn')
+   for(const item of [r.station,...Object.keys(r.costs)].filter(x=>r.path[x])){
+    const detail=el('details',box)
+    el('summary',detail,'追溯 · '+label(item))
+    const steps=routeSteps(r.path,item)
+    if(steps.length)renderRoute(detail,steps,(out,rid)=>{qMap.close();go(out,rid)})
+    else el('p',detail,'基础来源')
+   }
+  }
+  if(!list.children.length)el('p',list,'没有匹配的交易')
+ }
+ input.oninput=select.onchange=render
+ render()
+}
 function showAudit(filter,kind,query=''){
  const rows=[...audit.active,...(audit.review||[]),...audit.ignored].filter(r=>!filter||r.quest===filter)
  const category=r=>r.rule||localRules[r.id]?'ignored':r.reviewReasons?.length?'review':r.kind
  const counts=Object.fromEntries(Object.keys(kinds).map(k=>[k,rows.filter(r=>category(r)===k).length]))
+ const trades=(audit.stats.tradeChecks||[]).filter(r=>!filter||r.quest===filter)
  kind=kind||Object.keys(kinds).find(k=>counts[k])||'bypass'
  side.replaceChildren();side.scrollTop=0
  auditPage={filter,kind,query}
@@ -102,6 +151,7 @@ function showAudit(filter,kind,query=''){
  if(filter)btn(head,'查看全部任务',()=>showAudit(),'entry')
  else el('p',head,'检查 '+audit.stats.testedEdges+' 条前置 · 跳过 '+audit.stats.skippedEdges+' 条 · 已解析产量 '+audit.coverage.parsed+' / '+audit.coverage.total)
  const tabs=el('div',head,null,'auditTabs')
+ if(trades.length)btn(tabs,'交易 '+trades.length,()=>showAudit(filter,'trade'),kind==='trade'?'active':'')
  for(const [k,text] of Object.entries(kinds)){
   if(filter&&!counts[k]&&kind!==k)continue
   btn(tabs,text+' '+counts[k],()=>showAudit(filter,k),k===kind?'active':'')
@@ -109,6 +159,7 @@ function showAudit(filter,kind,query=''){
  const advice={bypass:'常规路线用到前置物品，排除它后仍能凑齐任务物品种类。未验证数量和实际获取条件。',review:'这些路线证据不足，不标记在任务图上，也不计入严格检查。可按原因筛选。',
  conflict:'共同输入可能匹配两条配方。部分重叠包括材料、摆法、数量或设备条件差异。示例保留空位。默认匹配仅代表本次样本，未验证玩家能否切换。',
  cycle:'按一轮往返的期望值计算，不计燃料、能源及其他副产物。',ratio:'投入按比例归一化，显示单位产出相差至少 '+audit.threshold+' 倍的配方。',scenario:'按专项规则指定的设备和原料推导。',ignored:'本地标记仅影响当前浏览器。导出后替换当前配置的 whitelist 文件，重新检查即可同步到 CI。'}
+ if(kind==='trade')return showTrades(head,trades,query)
  el('p',head,advice[kind])
  const trial=audit.conflictImpact
  if(kind==='conflict'&&trial?.counts){
@@ -491,6 +542,7 @@ function showQuest(){
  const head=el('section',side)
  el('h2',head,questTitle(id));el('code',head,id)
  el('p',head,chapterName(id))
+ if(audit?.stats.tradeChecks?.some(r=>r.quest===id))btn(head,'核对交易前置',()=>showAudit(id,'trade'),'entry')
  if(flagged.has(id))btn(head,'查看旁路线索',()=>showAlerts(id),'qWarn')
  else if(audit?.review?.some(r=>r.quest===id&&!localRules[r.id]))btn(head,'查看待核对路线',()=>showAudit(id,'review'),'entry')
  el('h3',side,'任务要求 · '+q.tasks.length)

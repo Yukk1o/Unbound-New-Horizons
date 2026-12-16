@@ -171,7 +171,7 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     rows, stats = scan_progression(graph, result["book"]["quests"], cfg)
     pending.extend(rows)
     if cfg.get("includeOtherTypes"):
-        loose, _ = scan_progression(graph, result["book"]["quests"], {**cfg, "types": "*"})
+        loose, _ = scan_progression(graph, result["book"]["quests"], {**cfg, "types": "*", "checkTrades": False})
         def key(row):
             return row["quest"], row["parent"], row["item"], row["recipes"][0]
         found = {key(r) for r in rows}
@@ -319,6 +319,14 @@ def audit_report(audit):
             else:
                 lines.append("- " + r["scenario"] + " · " + "、".join(r["recipes"]))
             lines.append("")
+    if trades := audit["stats"].get("tradeChecks"):
+        lines += ["## 交易与任务前置", "", "仅核对物品种类。随机报价、补货、数量及实际生成仍需复核。", ""]
+        for row in trades:
+            offer = row["offer"]
+            costs = " + ".join(f"{k} × {n}" for k, n in row["costs"].items())
+            reason = "、".join(row["issues"]) or ("可能绕过前置" if row["referenceGate"] else "未证实常规路线依赖前置")
+            lines.append(f"- {row['quest']} ← {row['parent']} · {row['item']} · {offer['merchant']} "
+                         f"· 等级或交易池 {offer['tier']} · {reason} · {costs}")
     lines += ["## 维度入口（任务检查）", ""]
     for dim, rule in audit.get("dimensions", {}).items():
         requirements = " + ".join(" / ".join(a) for a in rule["requirements"])

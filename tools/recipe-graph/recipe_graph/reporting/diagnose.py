@@ -35,6 +35,7 @@ class Report:
         self.machine_gaps = self.evidence.get("removedMachines", {})
         self.quests = data.get("questReport") or {}
         self.conflict_impact = self.quests.get("audit", {}).get("conflictImpact", {})
+        self.trade_checks = self.quests.get("audit", {}).get("stats", {}).get("tradeChecks", [])
         self.book = self.quests.get("book", {})
         self.names = data.get("names", {})
         self.producers, self.consumers = {}, {}
@@ -93,6 +94,7 @@ class Report:
     def quest(self, key):
         q = self.book["quests"][key]
         return {"id": key, "title": q.get("title"), "chapter": self.book["chapters"].get(q["chapter"]),
+                "tradeChecks": self.page([r for r in self.trade_checks if r["quest"] == key]),
                 "parents": q["parents"], "tasks": [{"item": t.get("item"), "type": t["type"],
                  "reachable": t.get("reachable"), "count": t.get("count")} for t in q["tasks"]]}
 
@@ -117,6 +119,7 @@ class Report:
         cold = self.conflict_impact.get("coldStart", {})
         return {**self.state(x),
                 "tradeOffers": self.page(self.sales.get(x, [])) if self.trade_scan else None,
+                "tradeChecks": self.page([r for r in self.trade_checks if r["item"] == x]),
                 "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("items", {}).get(x),
                 "coldStartLoss": cold.get("causes", {}).get(x),
                 "firstSourceEvidence": cold.get("firstSources", {}).get(x),
