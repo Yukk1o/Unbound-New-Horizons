@@ -60,16 +60,15 @@ def template(raw):
 
 
 def main():
-    from collect import iter_mod_jars
+    from collect import mod_archives
     parser = argparse.ArgumentParser()
     parser.add_argument("--mods", required=True)
     args = parser.parse_args()
     templates = {}
-    for entry in iter_mod_jars(args.mods):
-        with entry.opener() as jar:
-            for name in jar.namelist():
-                if name.startswith("data/immersiveengineering/structure/multiblocks/") and name.endswith(".nbt"):
-                    templates[Path(name).stem] = template(jar.read(name))
+    for jar in mod_archives(args.mods):
+        for name in jar.namelist():
+            if name.startswith("data/immersiveengineering/structure/multiblocks/") and name.endswith(".nbt"):
+                templates[Path(name).stem] = template(jar.read(name))
     if not templates:
         raise ValueError("没有找到沉浸工程多方块结构")
     CACHE.write_text(json.dumps(templates, sort_keys=True, separators=(",", ":")), encoding="utf8")

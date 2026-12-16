@@ -199,17 +199,49 @@ def vanilla_recipes(client=None):
             for rid, recipe in records.items()}
 
 
+def declared_packs(entry, stats, depth=0):
+    """Scan declared NeoForge dependencies before their parent, without unpacking to disk."""
+    try:
+        archive = entry.opener()
+    except (OSError, KeyError, zipfile.BadZipFile):
+        stats["jar_open_failed"] += 1
+        return
+    with archive:
+        metadata = "META-INF/jarjar/metadata.json"
+        if metadata in archive.namelist():
+            try:
+                manifest = json.loads(archive.read(metadata))
+                paths = dict.fromkeys(row["path"] for row in manifest["jars"])
+            except (KeyError, TypeError, ValueError):
+                stats["jarjar_bad_metadata"] += 1
+                paths = {}
+            for path in paths:
+                if depth >= 4 or not isinstance(path, str) or not path.endswith(".jar") or path not in archive.namelist():
+                    stats["jarjar_skipped"] += 1
+                    continue
+                child = JarEntry(entry.name + "!/" + path,
+                                 lambda name=path: zipfile.ZipFile(io.BytesIO(archive.read(name))))
+                yield from declared_packs(child, stats, depth + 1)
+        if depth:
+            stats["nested_jars"] += 1
+        yield entry, archive
+
+
+def mod_archives(mods_arg):
+    stats = Counter()
+    for parent in iter_mod_jars(mods_arg):
+        for entry, archive in declared_packs(parent, stats):
+            yield archive
+    if stats["jar_open_failed"] or stats["jarjar_bad_metadata"] or stats["jarjar_skipped"]:
+        raise ValueError(f"模组数据包不完整 {stats}")
+
+
 def scan_mods(mods_arg):
     l0 = {"recipes": {}, "tags": {"item": {}, "fluid": {}, "chemical": {}}, "mods": {}, "loot_tables": {}}
     st = Counter()
     jars = list(iter_mod_jars(mods_arg))
-    for entry in jars:
-        try:
-            zf = entry.opener()
-        except Exception as e:  # noqa: BLE001
-            st["jar_open_failed"] += 1
-            continue
-        with zf:
+    for parent in jars:
+        for entry, zf in declared_packs(parent, st):
             names = zf.namelist()
             # mod ids
             for meta in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml"):
@@ -643,7 +675,7 @@ def build_report(out_dir, ctx_info):
     l0s = ctx_info.get("l0_stats", {})
     l1s = ctx_info.get("l1_stats", {})
     L.append(f"| 原版 1.21.1 | {ctx_info.get('vanilla_recipes', 0)} | 先于模组与脚本加载 |")
-    L.append(f"| L0 jar 配方 | {l0s.get('recipes', 0)} | {l0s.get('jars', 0)} 个 jar，{l0s.get('mods', 0)} 个 modId；坏 JSON {l0s.get('recipe_bad_json', 0)} / 缺 type {l0s.get('recipe_no_type', 0)} |")
+    L.append(f"| L0 jar 配方 | {l0s.get('recipes', 0)} | {l0s.get('jars', 0)} 个外层 jar，{l0s.get('nested_jars', 0)} 个内嵌 jar，{l0s.get('mods', 0)} 个 modId；坏 JSON {l0s.get('recipe_bad_json', 0)} / 缺 type {l0s.get('recipe_no_type', 0)} |")
     L.append(f"| L1 kubejs/data 配方 | {l1s.get('recipes', 0)} | 其中覆盖 L0 同 id {ctx_info.get('l1_overrides_jar', 0)} 条 |")
     L.append(f"| L2 脚本新增 | {layer_counts.get('script', 0)} | 调用 {hr.get('stats', {}).get('addedCalls', 0)} 次（自动 id {hr.get('stats', {}).get('autoIdCount', 0)}，同 id 覆盖 {hr.get('stats', {}).get('addedOverrides', 0)}，覆盖原始配方 {hr.get('stats', {}).get('overriddenByScript', 0)}） |")
     L.append(f"| L2 脚本删除 | {len(removed)} | 过滤器调用 {hr.get('stats', {}).get('removeCalls', 0)} 次；replaceInput 修改 {len(modified)} 条 |")
@@ -802,9 +834,7 @@ def main():
     # ---- 标签（底表：原版 vanilla_tags → jar → kubejs/data；同标签多来源取并集，replace 清空重来）----
     vanilla_layer = json.loads(VANILLA_TAGS_FILE.read_text(encoding="utf-8")) if VANILLA_TAGS_FILE.exists() else {}
     neo_layer = json.loads((TOOL_DIR / "data/neoforge_tags.json").read_text(encoding="utf8"))
-    # Unbound 在运行时生成，服务端导出已核对。放在数据包之前以保留 replace 语义。
-    generated = {"item": {"c:dusts/titanium": {"values": ["unbound:titanium_dust"]}}} if "unbound" in installed else {}
-    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, generated, l0["tags"], l1["tags"]])
+    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], l1["tags"]])
     resolved_tags, tag_unresolved = expand_tags(raw_tags)
 
     # ---- 生物掉落物（实体战利品表 + 内置原版表）----
@@ -847,8 +877,10 @@ def main():
         except Exception as e:  # noqa: BLE001
             raise SystemExit(f"找不到 node（{e}）；可用 --node 指定路径")
         log(f"[collect] 启动 Node 沙箱（{ctx_info['node']}）…")
+        # Windows Node 22.19.0 曾在大规模回调中触发 V8 原生崩溃，解释执行已验证可完成采集。
+        flags = ["--jitless"] if sys.platform == "win32" and ctx_info["node"] == "v22.19.0" else []
         proc = subprocess.run(
-            [args.node, "--max-old-space-size=4096", str(harness), "--out", str(out_dir), "--kubejs", str(kubejs_dir)],
+            [args.node, *flags, "--max-old-space-size=4096", str(harness), "--out", str(out_dir), "--kubejs", str(kubejs_dir)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
         )
         (out_dir / "harness_stdout.txt").write_text((proc.stdout or "") + "\n" + (proc.stderr or ""), encoding="utf-8")
@@ -915,6 +947,9 @@ def main():
         log(f"[collect] 最终生效配方 {lay['effective_total']}（{lay['effective_by_layer']}），类型 {lay['type_count']} 种")
         log(f"[collect] 报告：{out_dir / 'collect_report.md'}")
         meta = report.get("meta", {})
+        for key in ("jar_open_failed", "jarjar_bad_metadata", "jarjar_skipped"):
+            if l0_stats.get(key):
+                problems.append(f"模组数据包采集异常 {key} × {l0_stats[key]}")
         if meta.get("serverLoaded") != meta.get("serverScripts"):
             problems.append(f"server 脚本加载 {meta.get('serverLoaded')}/{meta.get('serverScripts')}")
         if meta.get("handlerAborted"):

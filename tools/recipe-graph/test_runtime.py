@@ -59,6 +59,27 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(rows['tags']['removed'], [])
         self.assertNotIn('added', trend(new)['runtimeOnly'])
 
+    def test_declared_nested_packs(self):
+        from collect import scan_mods
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as pack:
+            pack.writestr('data/x/recipe/one.json', '{"type":"x:inner"}')
+            pack.writestr('data/x/recipe/two.json', '{"type":"x:inner"}')
+            pack.writestr('data/c/tags/item/dusts/test.json', '{"values":["x:dust"]}')
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(Path(tmp) / 'outer.jar', 'w') as parent:
+                parent.writestr('META-INF/jarjar/metadata.json', json.dumps({'jars': [
+                    {'path': 'META-INF/jarjar/pack.jar'}, {'path': 'absent.jar'}]}))
+                parent.writestr('META-INF/jarjar/pack.jar', buf.getvalue())
+                parent.writestr('META-INF/jarjar/unused.jar', jar('unused'))
+                parent.writestr('data/x/recipe/two.json', '{"type":"x:outer"}')
+            data, stats = scan_mods(tmp)
+            self.assertEqual((stats['jars'], stats['nested_jars'], stats['jarjar_skipped']), (1, 1, 1))
+            self.assertNotIn('unused', data['mods'])
+            self.assertEqual(data['recipes']['x:one']['jar'], 'outer.jar!/META-INF/jarjar/pack.jar')
+            self.assertEqual(data['recipes']['x:two']['type'], 'x:outer')
+            self.assertEqual(data['tags']['item']['c:dusts/test'], ['x:dust'])
+
     def test_diff(self):
         a = snapshot(recipe("changed"), recipe("same"), recipe("gone", 3), recipe("auto", auto_id=True),
                      recipe("auto2", auto_id=True), recipe("bad"))

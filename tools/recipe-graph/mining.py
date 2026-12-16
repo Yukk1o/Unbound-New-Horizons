@@ -47,7 +47,7 @@ def add(data, name, raw):
 
 
 def snapshot(client, mods):
-    from collect import iter_mod_jars
+    from collect import mod_archives
     data = {}
     def scan(jar):
         for name in sorted(jar.namelist()):
@@ -60,9 +60,8 @@ def snapshot(client, mods):
         if json.loads(jar.read('version.json'))['id'] != '1.21.1':
             raise ValueError('需要 Minecraft 1.21.1')
         scan(jar)
-    for entry in iter_mod_jars(mods):
-        with entry.opener() as jar:
-            scan(jar)
+    for jar in mod_archives(mods):
+        scan(jar)
     CACHE.write_bytes(gzip.compress(json.dumps(data, sort_keys=True, separators=(',', ':')).encode(), mtime=0))
 
 

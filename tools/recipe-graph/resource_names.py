@@ -6,7 +6,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from collect import iter_mod_jars
+from collect import mod_archives
 
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = HERE / "data/names.json.gz"
@@ -42,9 +42,8 @@ def snapshot(pack, client, index):
     assets = json.loads(index.read_text(encoding="utf8"))["objects"]
     digest = assets["minecraft/lang/zh_cn.json"]["hash"]
     merge(names["zh_cn"], (index.parents[1] / "objects" / digest[:2] / digest).read_bytes())
-    for entry in iter_mod_jars(pack):
-        with entry.opener() as jar:
-            read_jar(names, jar)
+    for jar in mod_archives(pack):
+        read_jar(names, jar)
     if pack.is_file():
         with zipfile.ZipFile(pack) as jar:
             read_jar(names, jar, "overrides/kubejs/")
