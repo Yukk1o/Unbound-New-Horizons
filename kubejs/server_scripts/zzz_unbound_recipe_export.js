@@ -116,7 +116,7 @@ function ubExpFallback(recipe, server) {
 }
 
 // ---------- 标签（物品、流体和化学品）----------
-function ubExpCollectTagMap(server, registryKey, idRegistry) {
+function ubExpCollectTagMap(server, registryKey) {
 	var out = new $UB_JsonObject()
 	var count = 0
 	var complete = true
@@ -139,13 +139,10 @@ function ubExpCollectTagMap(server, registryKey, idRegistry) {
 					while (holders.hasNext()) {
 						try {
 							var h = holders.next()
-							var obj = null
-							try { obj = h.value() } catch (e2) { obj = h }
-							if (obj != null) {
-								var rid = idRegistry.getKey(obj)
-								if (rid != null) arr.add(String(rid))
-								else complete = false
-							}
+							// Read the registered key without reflecting on client-only methods of mod items.
+							var ref = h.unwrapKey()
+							if (ref.isPresent()) arr.add(String(ref.get().location()))
+							else complete = false
 						} catch (e3) { complete = false }
 					}
 				} else complete = false
@@ -161,8 +158,8 @@ function ubExpCollectTagMap(server, registryKey, idRegistry) {
 }
 
 function ubExpCollectTags(server) {
-	var itemRes = ubExpCollectTagMap(server, $UB_Registries.ITEM, $UB_BuiltInRegistries.ITEM)
-	var fluidRes = ubExpCollectTagMap(server, $UB_Registries.FLUID, $UB_BuiltInRegistries.FLUID)
+	var itemRes = ubExpCollectTagMap(server, $UB_Registries.ITEM)
+	var fluidRes = ubExpCollectTagMap(server, $UB_Registries.FLUID)
 	var out = new $UB_JsonObject()
 	var count = 0
 	function include(kind, result) {
@@ -175,7 +172,7 @@ function ubExpCollectTags(server) {
 	include('fluid', fluidRes)
 	try {
 		var mek = Java.loadClass('mekanism.api.MekanismAPI')
-		include('chemical', ubExpCollectTagMap(server, mek.CHEMICAL_REGISTRY_NAME, mek.CHEMICAL_REGISTRY))
+		include('chemical', ubExpCollectTagMap(server, mek.CHEMICAL_REGISTRY_NAME))
 	} catch (err) { console.warn('[UB-EXPORT] 无法读取化学品标签 ' + err) }
 	return { json: out, count: count }
 }

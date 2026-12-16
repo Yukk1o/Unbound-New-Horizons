@@ -86,3 +86,33 @@ class RuntimeTests(unittest.TestCase):
             proc.communicate.assert_called_once_with("stop\n", timeout=90)
             with self.assertRaises(ValueError):
                 run(base)
+
+
+class NormalizationTests(unittest.TestCase):
+    def test_codec_defaults_preserve_recipe_changes(self):
+        row = {'id': 'x:r', 'type': 'minecraft:crafting_shaped',
+               'json': {'result': {'id': 'x:out'}, 'key': {'A': {'tag': 'x:steel'}}}}
+        other = dict(row, type='kubejs:shaped', json={**row['json'], 'id': 'x:r', 'category': 'misc',
+                     'result': {'id': 'x:out', 'count': 1}})
+        self.assertEqual(compare(snapshot(row), snapshot(other))['unchanged'], 1)
+        other['json']['result']['count'] = 2
+        self.assertEqual(compare(snapshot(row), snapshot(other))['changed'][0]['fields'], ['result'])
+        other['json']['id'] = 'x:different'
+        self.assertIn('id', compare(snapshot(row), snapshot(other))['changed'][0]['fields'])
+
+    def test_live_types_and_exclusions(self):
+        from runtime_graph import live_document
+        live = snapshot({'id': 'm:x', 'type': 'mbd2:mbd_recipe_serializer', 'json': {'type': 'm:machine'}},
+                        {'id': 'm:drop', 'fallback': {}})
+        baseline = dict(snapshot(recipe('old')), mobDrops={'items': {}})
+        baseline['tags']['fluid'] = {'test': ['m:water']}
+        result = live_document(baseline, live)
+        self.assertEqual([r['type'] for r in result['recipes']], ['m:machine'])
+        self.assertEqual(result['meta']['skipped'], ['m:drop'])
+        self.assertEqual(result['tags']['fluid'], baseline['tags']['fluid'])
+
+    def test_log_deduplication(self):
+        from server_log import analyze
+        errors = analyze(['[main/ERROR] [RecipeManager/]: ' + text + ' x:id: invalid'
+                          for text in ['Error parsing recipe', 'Parsing error loading recipe']])
+        self.assertEqual(errors['配方解析失败']['x:id']['count'], 2)

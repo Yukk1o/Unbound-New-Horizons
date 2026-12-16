@@ -111,21 +111,28 @@ jobs:
         env:
           MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
         run: python "$TOOL/ci_server.py" "$SERVER_DIR"
+      - name: 汇总服务端错误
+        if: always() && env.SERVER_DIR != ''
+        run: python "$TOOL/server_log.py" "$SERVER_DIR" "$TOOL/out"
       - name: 用同一组模组执行静态采集并对账
         run: |
           python "$TOOL/collect.py" --strict --mods "$SERVER_DIR/mods" --runtime "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
-          python "$TOOL/mobdrops.py"
-          python "$TOOL/simulate.py"
-          python "$TOOL/quest_check.py"
-          python "$TOOL/visualize.py" --simulation "$TOOL/out/simulation.json" --quests "$TOOL/out/quest_report.json"
+          live="$TOOL/out/live"
+          python "$TOOL/runtime_graph.py" "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python "$TOOL/mobdrops.py" --input "$live/ubnh_recipes.json" --out "$live"
+          python "$TOOL/simulate.py" --graph "$live/recipe_graph.json" --out "$live"
+          python "$TOOL/quest_check.py" --out "$live"
+          python "$TOOL/visualize.py" --graph "$live/recipe_graph.json" --simulation "$live/simulation.json" --quests "$live/quest_report.json" --out "$live/index.html"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: recipe-graph-runtime
           path: |
             tools/recipe-graph/out/runtime_diff.json
-            tools/recipe-graph/out/index.html
+            tools/recipe-graph/out/live/index.html
+            tools/recipe-graph/out/live/audit_report.json
+            tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
             ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json
             ${{ runner.temp }}/mc-server/logs/latest.log

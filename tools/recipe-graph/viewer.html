@@ -165,7 +165,9 @@ if(data.health){
    const sectionDiff=section('运行时对账',true)
    el('p',sectionDiff,diff.message)
    if(diff.status==='compared'){
-    el('p',sectionDiff,'按序列化内容比较。字段差异可能来自默认值，图仍按静态数据计算。')
+    const src=diff.graphSource
+    el('p',sectionDiff,src?'当前图使用服务端配方 '+src.recipeCount+' 条，跳过编码失败 '+src.skipped.length+' 条。静态标签回退 · '+(src.staticTagFallback.join('、')||'无'):'当前图使用静态分析数据。')
+    el('p',sectionDiff,'按归一化内容对账。序列化差异仍需核实。')
     const groups=[['仅静态',diff.staticOnly],['仅运行时',diff.runtimeOnly],['内容变化',diff.changed.map(x=>x.id+' · '+x.fields.join(' / '))],['无法比较',diff.unverified]]
     for(const [kind,tags] of Object.entries(diff.tags))groups.push([kind+' 标签',Object.entries(tags).map(([k,v])=>k+'　+'+v.added.length+' / −'+v.removed.length)])
     for(const [title,rows] of groups){

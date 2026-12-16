@@ -82,6 +82,9 @@ def missing_mods(recipe, installed):
     conditions = recipe.get("neoforge:conditions", [])
     if not isinstance(conditions, list):
         return []
+    if 'productivebees' not in installed and any(
+            isinstance(c, dict) and c.get('type') == 'productivebees:bee_exists' for c in conditions):
+        return ['productivebees']
     return sorted({c["modid"] for c in conditions if isinstance(c, dict)
                    and c.get("type") == "neoforge:mod_loaded" and isinstance(c.get("modid"), str)
                    and c["modid"] not in installed})

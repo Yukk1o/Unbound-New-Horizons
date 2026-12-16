@@ -279,3 +279,11 @@ tools/recipe-graph/
 `collect.py` 自动读取此文件。没有快照时照常静态分析，也可通过 `--runtime 文件路径` 指定快照并要求对账成功。结果在 `out/runtime_diff.json` 及网页「主线检查」里。按 ID 对照序列化内容，忽略顶层加载条件。自动 ID 只按相同类型和内容一对一对齐。默认值、编码方式和未匹配自动 ID 都可能产生差异。fallback、旧格式和缺失标签表单独标注。报告不会自动替换静态图。
 
 GitHub Actions 的 collect 任务使用离线数据快照。runtime 任务仅在仓库管理者已接受 Minecraft EULA 并设置 Actions 变量 `MINECRAFT_EULA=true` 后，才在默认分支或 codex/recipe-graph 分支执行，PR 不启动服务端。它从上游 TEST-0.2.2 Release 下载整合包并验证 SHA-256，过滤客户端模组，用当前仓库 kubejs 和 patched-mods 覆盖，在回环地址启动一次 NeoForge 21.1.267。收到完整快照后发送 stop，用同一批服务端 JAR 做静态采集与对账。下载 recipe-graph-runtime 产物查看结果。升级版本时同步调整工作流中的发布地址、ci_server.py 中的校验值及加载器版本。coremod 默认使用发布包内版本，未自动编译本地 Java 源码。
+
+### 服务端图与日志
+
+runtime 任务把独立的服务端图写入 out/live。runtime_graph.py 按服务端导出的配方全集建图，保留 MBD2 的内部机器类型，跳过编码失败记录。只在某类标签整表缺失时回退到该类静态标签。生物、世界生成、设备及结构仍使用静态规则。离线 collect 任务继续使用静态图。
+
+对账忽略与配方本身相同的内嵌 ID，补齐常见默认值，统一无序配方原料顺序、MMCR 输入方向和整 tick 工时。报告中的 changed 是归一化后仍有差别的记录。仅一侧出现的 ID 可能是动态注册、加载条件或生成 ID 不同。
+
+server_errors.json 按资源 ID 聚合服务端错误并保留原始消息和出现次数。任务通过只表示服务端完成导出和分析，不表示日志没有错误。

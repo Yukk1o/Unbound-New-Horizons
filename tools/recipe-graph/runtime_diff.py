@@ -18,13 +18,41 @@ def index(doc):
     return result
 
 
+CRAFT = {'kubejs:shaped': 'minecraft:crafting_shaped', 'kubejs:shapeless': 'minecraft:crafting_shapeless'}
+
+
 def payload(row):
     raw = row.get('json')
     if not isinstance(raw, dict) or row.get('error') or 'fallback' in row:
         return None
     # Serializers encode the body only. Load conditions have already run.
     body = {k: v for k, v in raw.items() if k not in ('type', 'neoforge:conditions')}
-    return [raw.get('type', row['type']), body]
+    kind = raw.get('type', row['type'])
+    kind = CRAFT.get(kind, kind)
+    if body.get('id') == row['id']:
+        del body['id']
+    body.pop('fabric:load_conditions', None)
+    if body.get('category') == 'misc':
+        del body['category']
+    if body.get('show_notification') is True:
+        del body['show_notification']
+    result = body.get('result')
+    if isinstance(result, dict) and 'id' in result and 'amount' not in result and 'count' not in result:
+        body['result'] = dict(result, count=1)
+    if kind == 'mmcr:machine_recipe':
+        if isinstance(body.get('tick_time'), float) and body['tick_time'] > 0:
+            body['tick_time'] = int(body['tick_time'])
+        if isinstance(body.get('requirements'), list):
+            body['requirements'] = [{'io': 'input', **r} if isinstance(r, dict) else r for r in body['requirements']]
+            for req in body['requirements']:
+                if isinstance(req, dict) and req.get('type') == 'minecraft:item' and isinstance(req.get('stack'), dict):
+                    req['stack'] = {'count': 1, **req['stack']}
+    if kind in ('minecraft:smelting', 'minecraft:blasting', 'minecraft:smoking', 'minecraft:campfire_cooking'):
+        if 'cookingTime' in body and 'cookingtime' not in body:
+            body['cookingtime'] = body.pop('cookingTime')
+    if kind == 'minecraft:crafting_shapeless' and isinstance(body.get('ingredients'), list):
+        body['ingredients'] = sorted(body['ingredients'], key=lambda x: json.dumps(x, sort_keys=True))
+    return [kind, body]
 
 
 def signature(row):
@@ -37,13 +65,15 @@ def compare(static, runtime):
         raise ValueError('需要服务器导出的快照')
     left, right = index(static), index(runtime)
     result = dict(status='compared', exportedAt=meta['exportedAt'], staticCount=len(left), runtimeCount=len(right),
-                  unchanged=0, changed=[], matchedAuto=[], unverified=[], tags={}, skippedTags=[])
+                  unchanged=0, normalized=[], changed=[], matchedAuto=[], unverified=[], tags={}, skippedTags=[])
     for key in sorted(left.keys() & right.keys()):
         a, b = payload(left[key]), payload(right[key])
         if a is None or b is None or meta.get('format', 1) < 2:
             result['unverified'].append(key)
         elif a == b:
             result['unchanged'] += 1
+            if left[key]['json'] != right[key]['json']:
+                result['normalized'].append(key)
         else:
             fields = [k for k in sorted(a[1].keys() | b[1].keys())
                       if k not in a[1] or k not in b[1] or a[1][k] != b[1][k]]
@@ -95,7 +125,7 @@ def report(static, kubejs, output, path=None):
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
         data = dict(status='invalid', message='运行时快照不可用，已保留静态分析。' + str(exc))
     if data['status'] == 'compared':
-        data['message'] = (f"导出于 {data['exportedAt']}。同 ID 同内容 {data['unchanged']}，"
+        data['message'] = (f"导出于 {data['exportedAt']}。同 ID 归一化一致 {data['unchanged']}，"
                            f"自动 ID 对齐 {len(data['matchedAuto'])}，内容差异 {len(data['changed'])}，"
                            f"仅静态 {len(data['staticOnly'])}，仅运行时 {len(data['runtimeOnly'])}，"
                            f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
