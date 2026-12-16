@@ -6,7 +6,7 @@ import json
 from recipe_graph.graph.mobdrops import index_graph, pat_match
 from recipe_graph.graph.simulate import prepare, trace
 from recipe_graph.graph.machines import needs_table
-from recipe_graph.checks.trade_access import by_output, check_offer
+from recipe_graph.checks.trade_access import by_output, check_offer, coverage, purchase_proofs, trial_summary
 
 
 def earlier(book, key):
@@ -187,6 +187,8 @@ def scan_progression(graph, book, cfg):
     sales = by_output(scan) if cfg.get("checkTrades", True) else {}
     villages = graph.get("mining", {}).get("villages", [])
     stats["tradeChecks"] = []
+    stats["tradeTrials"] = trial_summary(scan)
+    stats["tradeMaterials"] = scan.get("materials", {})
     stats["skipReasons"] = {}
     def skip(reason):
         stats["skippedEdges"] += 1
@@ -210,6 +212,7 @@ def scan_progression(graph, book, cfg):
                 skip("前置或目标已在已知来源中")
                 continue
             stats["testedEdges"] += 1
+            edge_checks = []
             for target in sorted(targets):
                 if target not in producers and target not in sales:
                     continue
@@ -226,13 +229,19 @@ def scan_progression(graph, book, cfg):
                     used = sorted(known[parent].intersection(trace(target, trade_reference, {}))) if not alternative else []
                 for offer in sales.get(target, []):
                     check = check_offer(scan, offer, villages, proven)
+                    count = sum((t.get("count") or 1) for t in q["tasks"] if target in t.get("members", []))
+                    check["required"] = count
+                    check["proofs"] = purchase_proofs(scan, check, count, villages, proven)
+                    payments = set(check["costs"])
+                    for proof in check["proofs"]:
+                        payments.update(proof["stock"])
                     path = {}
-                    for item in [*check["costs"], check.get("station")]:
+                    for item in [*sorted(payments), check.get("station")]:
                         if item in proven:
                             path.update(trace(item, proven, {}))
                     annotate_sources(path)
                     status = "blocked" if check["issues"] else "candidate" if used else "independent"
-                    stats["tradeChecks"].append(dict(check, quest=key, parent=parent, item=target,
+                    edge_checks.append(dict(check, quest=key, parent=parent, item=target,
                         status=status, referenceGate=used, alternative=alternative, path=path))
                 fallback = None
                 for r in producers.get(target, []):
@@ -290,6 +299,17 @@ def scan_progression(graph, book, cfg):
                                           and graph["recipes"][rid]["type"] not in
                                           ("recipe_graph:build", "minecraft:crafting_shaped", "minecraft:crafting_shapeless",
                                            "immersiveengineering:shaped_fluid", "immersiveengineering:shapeless_fluid")})})
+            if edge_checks:
+                purchased = {r["item"] for r in edge_checks if r.get("station") and any(
+                    p["village"] and not p["missing"] for p in r["proofs"])}
+                if purchased:
+                    available = reachable(roots | purchased, known[parent], consumers)
+                    missing = coverage(q["tasks"], set(available))
+                    for row in edge_checks:
+                        row["afterPurchases"] = {"items": sorted(purchased), "missing": missing}
+                        if missing and row["status"] == "candidate" and row["item"] in purchased:
+                            row["status"] = "partial"
+                stats["tradeChecks"].extend(edge_checks)
     return findings, stats
 
 

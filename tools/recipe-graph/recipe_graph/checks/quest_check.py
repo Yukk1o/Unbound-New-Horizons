@@ -320,13 +320,27 @@ def audit_report(audit):
                 lines.append("- " + r["scenario"] + " · " + "、".join(r["recipes"]))
             lines.append("")
     if trades := audit["stats"].get("tradeChecks"):
-        lines += ["## 交易与任务前置", "", "仅核对物品种类。随机报价、补货、数量及实际生成仍需复核。", ""]
+        lines += ["## 交易与任务前置", "", "实测使用临时村民和模拟付款。实际村庄生成和材料储量仍需复核。", ""]
+        def price(stock):
+            return " + ".join(f"{k} × {n:g}" for k, n in stock.items())
+        for trial in stats.get("tradeTrials", []):
+            lines.append(f"- {trial['merchant']} · 测试 {trial['tested']} 名，逐级到达人数 {trial['reached']}")
+            if trial.get("error"):
+                lines.append("  - 实测失败 " + trial["error"])
+            if trial.get("purchased"):
+                lines.append(f"  - 同一村民连续购买 {price(trial['purchased'])} · 起始库存 {price(trial['stock'])}")
+        for item, sample in stats.get("tradeMaterials", {}).items():
+            lines.append(f"- 掉落取样 {sample['block']} × {sample['samples']} → {item} × {sample['output']:g}")
         for row in trades:
             offer = row["offer"]
             costs = " + ".join(f"{k} × {n}" for k, n in row["costs"].items())
             reason = "、".join(row["issues"]) or ("可能绕过前置" if row["referenceGate"] else "未证实常规路线依赖前置")
+            if row["status"] == "partial":
+                reason = "单项可买够，任务仍缺 " + "、".join(row["afterPurchases"]["missing"])
             lines.append(f"- {row['quest']} ← {row['parent']} · {row['item']} · {offer['merchant']} "
-                         f"· 等级或交易池 {offer['tier']} · {reason} · {costs}")
+                         f"· 等级或交易池 {offer['tier']} · {reason} · 单次购买含升级毛投入 {costs}")
+            for proof in row.get("proofs", []):
+                lines.append(f"  - 需求 {row['required']} · 实购 {proof['bought']} · 起始库存 {price(proof['stock'])}")
     lines += ["## 维度入口（任务检查）", ""]
     for dim, rule in audit.get("dimensions", {}).items():
         requirements = " + ".join(" / ".join(a) for a in rule["requirements"])

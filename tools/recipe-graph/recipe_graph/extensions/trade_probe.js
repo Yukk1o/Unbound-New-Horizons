@@ -100,3 +100,84 @@ function rgTrades(server, report) {
   } else pools(trader,Trades.WANDERING_TRADER_TRADES,null)
   scan.complete=true
 }
+
+// Disposable merchants only. Exercise the normal offer debit, XP and level timers.
+function rgTradeTrials(server, scan, plans) {
+  var R=Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+  var Id=Java.loadClass('net.minecraft.resources.ResourceLocation')
+  var world=server.overworld(), pos=world.getSharedSpawnPos()
+  scan.trials=[]
+  function find(v, cost, result) {
+    var it=v.getOffers().iterator()
+    while(it.hasNext()) {
+      var o=it.next()
+      if (String(o.getCostA().id)===cost && String(o.getResult().id)===result && o.getCostB().isEmpty()) return o
+    }
+    return null
+  }
+  function buy(v,o) {
+    var cost=[String(o.getCostA().id),Number(o.getCostA().getCount())]
+    var a=Item.of(cost[0],cost[1]).copy(), b=o.getCostB().copy(), result=o.assemble()
+    if(o.isOutOfStock()||!o.take(a,b)||!a.isEmpty()||!b.isEmpty()) throw Error('payment rejected')
+    v.notifyTrade(o)
+    return {cost:cost,result:[String(result.id),Number(result.getCount())],xp:Number(v.getVillagerXp())}
+  }
+  function run(plan,trial,seed) {
+    var v=world.createEntity('minecraft:villager')
+    v.setPos(pos.getX()+0.5,pos.getY()+3,pos.getZ()+0.5)
+    v.setNoGravity(true)
+    v.setVillagerData(v.getVillagerData().setProfession(R.VILLAGER_PROFESSION.get(Id.parse(plan.merchant)))
+      .setType(R.VILLAGER_TYPE.get(Id.parse(plan.variant))).setLevel(1))
+    v.getRandom().setSeed(seed)
+    var payments=[], stages=[]
+    for(var i=0;i<plan.steps.length;i++) {
+      var match=find(v,plan.steps[i][0],plan.steps[i][1])
+      if(!match) break
+      while(v.getVillagerXp()<scan.thresholds[i+1]&&!match.isOutOfStock()) payments.push(buy(v,match))
+      if(v.getVillagerXp()<scan.thresholds[i+1]) break
+      for(var tick=0;tick<60 && v.getVillagerData().getLevel()===i+1;tick++) v.tick()
+      if(v.getVillagerData().getLevel()!==i+2) throw Error('level timer '+i+' xp='+v.getVillagerXp())
+      stages.push(payments.length)
+      trial.reached[i]++
+    }
+    var hits=[], receipts=[]
+    for(var key in plan.targets) {
+      if(find(v,plan.currency,key)) {
+        trial.targets[key].matches++
+        hits.push(key)
+      }
+    }
+    var bundle=hits.length===Object.keys(plan.targets).length&&!trial.bundle
+    for(var h=0;h<hits.length;h++) {
+      var key=hits[h], target=trial.targets[key]
+      var better=!target.witness||target.witness.stages.length>stages.length
+      if(!bundle && (!better||receipts.length)) continue
+      var offer=find(v,plan.currency,key)
+      var sales=[], amount=0
+      while(amount<plan.targets[key]&&!offer.isOutOfStock()) {
+        var sale=buy(v,offer)
+        sales.push(sale)
+        amount+=sale.result[1]
+      }
+      if(amount<plan.targets[key]) return
+      if(better&&!receipts.length) target.witness={seed:seed,stages:stages,payments:payments,sales:sales}
+      receipts=receipts.concat(sales)
+    }
+    if(bundle) trial.bundle={seed:seed,stages:stages,payments:payments,sales:receipts}
+    var combo=hits.sort().join('+')||'none'
+    trial.combinations[combo]=(trial.combinations[combo]||0)+1
+  }
+  for(var p=0;p<plans.length;p++) {
+    var plan=plans[p]
+    var trial={merchant:plan.merchant,variant:plan.variant,steps:plan.steps,tested:0,reached:[],targets:{},combinations:{}}
+    scan.trials.push(trial)
+    for(var i=0;i<plan.steps.length;i++) trial.reached.push(0)
+    for(var key in plan.targets) trial.targets[key]={matches:0}
+    try {
+      for(var j=0;j<plan.samples;j++) {
+        run(plan,trial,9301+j*7919)
+        trial.tested++
+      }
+    } catch(e) {trial.error=String(e)+' '+e.stack}
+  }
+}

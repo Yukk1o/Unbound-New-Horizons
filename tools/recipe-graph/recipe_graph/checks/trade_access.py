@@ -72,3 +72,72 @@ def check_offer(scan, offer, villages, routes):
             costs[item] += int(count) * step["times"]
     row["costs"] = dict(costs)
     return row
+
+
+def opening_stock(receipts):
+    """Minimal starting stacks for this exact order, crediting only earlier payouts."""
+    stock, need = Counter(), Counter()
+    for step in receipts:
+        key, count = step["cost"]
+        stock[key] -= int(count)
+        if stock[key] < 0:
+            need[key] -= stock[key]
+            stock[key] = 0
+        out, amount = step["result"]
+        stock[out] += int(amount)
+    return dict(need)
+
+
+def purchase_proofs(scan, check, count, villages, routes):
+    """Match actual consecutive offers on one merchant, with no restock or level injection."""
+    offer = check["offer"]
+    item = offer["result"][0]
+    proofs = []
+    for trial in scan.get("trials", []):
+        if trial.get("error") or trial["merchant"] != offer["merchant"] or trial["variant"] not in offer["variants"]:
+            continue
+        target = trial["targets"].get(item, {})
+        sample = target.get("witness")
+        if not sample or len(sample["stages"]) < offer["tier"] - 1:
+            continue
+        sales, bought = [], 0
+        for step in sample["sales"]:
+            if step["result"] != offer["result"] or [step["cost"]] != offer["costs"]:
+                break
+            sales.append(step)
+            bought += int(step["result"][1])
+            if bought >= count:
+                break
+        if bought < count:
+            continue
+        stock = opening_stock(sample["payments"] + sales)
+        village = next((v for v in villages if v["variant"] == trial["variant"]
+                        and "@dim/" + v["dimension"] in routes), None)
+        proofs.append({"seed": sample["seed"], "tested": trial["tested"], "matches": target["matches"],
+                       "variant": trial["variant"], "bought": bought, "stock": stock,
+                       "missing": sorted(stock.keys() - routes.keys()), "village": village,
+                       "payments": sample["payments"], "sales": sales})
+    return proofs
+
+
+def trial_summary(scan):
+    results = []
+    for trial in scan.get("trials", []):
+        row = {k: trial[k] for k in ("merchant", "variant", "tested", "reached", "steps")}
+        row["error"] = trial.get("error")
+        if trial.get("bundle") and not row["error"]:
+            sample = trial["bundle"]
+            totals = Counter()
+            for sale in sample["sales"]:
+                key, n = sale["result"]
+                totals[key] += int(n)
+            row.update(seed=sample["seed"], purchased=dict(totals),
+                       stock=opening_stock(sample["payments"] + sample["sales"]))
+        results.append(row)
+    return results
+
+
+def coverage(tasks, available):
+    """Even granting purchases, what task types still lack any source?"""
+    return [t.get("item") or t.get("type", "?") for t in tasks
+            if t.get("components") or not available.intersection(t.get("members", []))]

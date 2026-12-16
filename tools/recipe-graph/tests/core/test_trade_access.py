@@ -1,7 +1,7 @@
 import unittest
 
 from recipe_graph.checks.progression import scan_progression
-from recipe_graph.checks.trade_access import check_offer, TRADER
+from recipe_graph.checks.trade_access import check_offer, opening_stock, purchase_proofs, TRADER
 
 
 class TradeAccessTests(unittest.TestCase):
@@ -57,6 +57,47 @@ class TradeAccessTests(unittest.TestCase):
         self.assertFalse(row["issues"])
         self.assertGreaterEqual(row["leveling"][-1]["xp"], 250)
         self.assertTrue(all(step["offer"]["tier"] <= step["level"] for step in row["leveling"]))
+
+    def test_credit_only_after_actual_payment(self):
+        spend = {"cost": ["gem", 2], "result": ["tool", 1]}
+        sell = {"cost": ["ore", 4], "result": ["gem", 5]}
+        self.assertEqual(opening_stock([spend, sell, spend]), {"gem": 2, "ore": 4})
+        self.assertEqual(opening_stock([sell, spend, spend]), {"ore": 4})
+
+    def test_purchase_counts_and_no_borrowing_from_other_variants(self):
+        self.offer["costs"] = [["emerald", 5]]
+        sale = {"cost": ["emerald", 5], "result": ["goal", 4]}
+        witness = {"seed": 123, "payments": [], "stages": [1, 2], "sales": [sale] * 3}
+        trial = {"merchant": "pack:researcher", "variant": "plains", "tested": 2,
+                 "targets": {"goal": {"matches": 1, "witness": witness}}}
+        self.scan["trials"] = [trial]
+        def proofs(n):
+            return purchase_proofs(self.scan, self.check(), n, self.villages, dict.fromkeys(self.routes))
+        self.assertEqual(proofs(5)[0]["stock"], {"emerald": 10})
+        self.assertFalse(proofs(13))
+        trial["variant"] = "desert"
+        self.assertFalse(proofs(4))
+        trial["variant"] = "plains"
+        trial["error"] = "incomplete"
+        self.assertFalse(proofs(4))
+
+    def test_buying_one_objective_does_not_complete_the_quest(self):
+        self.offer.update(tier=1, costs=[["emerald", 5]])
+        witness = {"seed": 7, "payments": [], "stages": [],
+                   "sales": [{"cost": ["emerald", 5], "result": ["goal", 4]}]}
+        self.scan["trials"] = [{"merchant": "pack:researcher", "variant": "plains", "tested": 1,
+                                "steps": [], "reached": [], "targets": {"goal": {"matches": 1, "witness": witness}}}]
+        book = {"pre": {"tasks": [{"item": "gate", "members": ["gate"]}], "parents": []},
+                "later": {"parents": ["pre"], "tasks": [{"item": i, "members": [i]} for i in ("goal", "gate")]}}
+        graph = {"health": {"interactions": {"server": {"trades": self.scan}}},
+                 "mining": {"villages": self.villages},
+                 "recipes": {"r": {"id": "r", "type": "pack:craft", "inputs": [{"alts": ["gate"]}],
+                                   "outputs": ["goal"]}}}
+        cfg = {"sources": ["emerald", "station"], "dimensions": {"world": {"start": True, "mobs": []}}}
+        _, stats = scan_progression(graph, book, cfg)
+        row = stats["tradeChecks"][0]
+        self.assertEqual(row["status"], "partial")
+        self.assertEqual(row["afterPurchases"]["missing"], ["gate"])
 
     def test_solve_without_gate_target_and_ancestor_assumptions(self):
         book = {k: {"tasks": [{"members": [k], "item": k}], "parents": ps}

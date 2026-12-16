@@ -90,8 +90,23 @@ function renderRoute(body,steps,openRecipe){
  }
 }
 function showTrades(head,checks,query){
- const names={candidate:'可能绕行',independent:'前置关联未证实',blocked:'条件未满足'}
- el('p',head,'排除目标和直接前置后，核对村庄、工作站、升级和付款。仅验证物品种类，报价随机性、补货和库存量仍需实测。')
+ const names={candidate:'可能绕行',partial:'单项可买够',independent:'前置关联未证实',blocked:'条件未满足'}
+ el('p',head,'排除目标和直接前置，核对村庄、工作站、升级和付款。实购使用临时村民和模拟付款，未验证世界储量与实际村庄生成。')
+ const price=costs=>costs.map(([id,n])=>label(id)+' × '+n).join(' + ')
+ const trials=(audit.stats.tradeTrials||[]).filter(t=>checks.some(r=>r.offer.merchant===t.merchant))
+ if(trials.length){
+  const box=el('details',head)
+  el('summary',box,'同一村民连续交易实测')
+  for(const trial of trials){
+   el('p',box,trial.merchant+' · '+trial.tested+' 名，逐级到达 '+trial.reached.join(' / ')+' 名')
+   if(trial.error)el('p',box,trial.error,'qWarn')
+   else if(trial.purchased){
+    el('strong',box,'起始库存 · '+price(Object.entries(trial.stock)))
+    el('p',box,'无补货实购 · '+price(Object.entries(trial.purchased)))
+   }else el('p',box,'该批次未验证整组购买')
+  }
+  for(const [id,m] of Object.entries(audit.stats.tradeMaterials||{}))el('p',box,'产量取样 · '+label(m.block)+' × '+m.samples+' → '+label(id)+' × '+m.output)
+ }
  const select=el('select',head)
  select.setAttribute('aria-label','交易判断')
  select.add(new Option('全部交易 · '+checks.length,''))
@@ -100,7 +115,6 @@ function showTrades(head,checks,query){
  input.placeholder='搜索任务、商人、工作站或物品'
  input.value=query
  const list=el('div',side)
- const price=costs=>costs.map(([id,n])=>label(id)+' × '+n).join(' + ')
  function render(){
   list.replaceChildren()
   const term=input.value.trim().toLowerCase()
@@ -122,7 +136,15 @@ function showTrades(head,checks,query){
    if(!trader)el('p',box,'工作站 · '+(r.station?label(r.station):r.stations.map(label).join(' / ')||'未知'))
    for(const s of r.leveling)el('p',box,'等级 '+s.level+' · '+price(s.offer.costs)+' → '+label(s.offer.result[0])+'，交易 '+s.times+' 次，累计 '+s.xp+' XP')
    el('strong',box,price(o.costs)+' → '+label(r.item)+' × '+o.result[1])
-   el('p',box,'含升级的总投入 · '+price(Object.entries(r.costs)))
+   el('p',box,'购买一次含升级的毛投入 · '+price(Object.entries(r.costs)))
+   if(r.proofs?.length){
+    el('strong',box,'任务需求 × '+r.required+' · 同一村民实购')
+    for(const proof of r.proofs){
+     el('p',box,'买到 '+proof.bought+' 件，抵扣升级所得后需备 '+price(Object.entries(proof.stock)))
+     if(proof.missing.length)el('p',box,'未推导出 · '+proof.missing.map(label).join('、'),'qWarn')
+    }
+   }
+   if(r.afterPurchases?.missing.length)el('p',box,'加入已验证的交易后，任务仍缺 · '+r.afterPurchases.missing.map(label).join('、'),'qWarn')
    if(r.issues.length)el('p',box,r.issues.join(' · ')+' '+r.missing.map(label).join('、'),'qWarn')
    for(const item of [r.station,...Object.keys(r.costs)].filter(x=>r.path[x])){
     const detail=el('details',box)

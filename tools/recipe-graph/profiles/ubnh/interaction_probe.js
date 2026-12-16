@@ -248,6 +248,37 @@ function rgSources(server, report) {
   } catch(e) { src.errors.push('materials '+e) }
 }
 
+function rgPaymentMaterials(server, scan) {
+  var level=server.overworld(), pos=level.getSharedSpawnPos()
+  var Fake=Java.loadClass('net.neoforged.neoforge.common.util.FakePlayerFactory')
+  var Block=Java.loadClass('net.minecraft.world.level.block.Block')
+  var Blocks=Java.loadClass('net.minecraft.world.level.block.Blocks')
+  var Input=Java.loadClass('net.minecraft.world.item.crafting.SingleRecipeInput')
+  var Type=Java.loadClass('net.minecraft.world.item.crafting.RecipeType')
+  var tool=Item.of('minecraft:iron_pickaxe')
+  var materials=scan.materials={}
+  function harvest(block, item, n) {
+    var state=block.defaultBlockState(), total=0
+    if(!tool.isCorrectToolForDrops(state)) throw Error('wrong tool '+block)
+    for(var i=0;i<n;i++) {
+      var drops=Block.getDrops(state,level,pos,null,Fake.getMinecraft(level),tool).iterator()
+      while(drops.hasNext()) {
+        var drop=drops.next()
+        if(String(drop.id)===item) total+=Number(drop.getCount())
+      }
+    }
+    return total
+  }
+  materials['minecraft:emerald']={block:'minecraft:deepslate_emerald_ore',samples:128,
+    output:harvest(Blocks.DEEPSLATE_EMERALD_ORE,'minecraft:emerald',128)}
+  var raw=harvest(Blocks.COPPER_ORE,'minecraft:raw_copper',24)
+  var input=new Input(Item.of('minecraft:raw_copper'))
+  var recipe=server.getRecipeManager().getRecipeFor(Type.SMELTING,input,level).orElseThrow()
+  var result=recipe.value().assemble(input,server.registryAccess())
+  materials['minecraft:copper_ingot']={block:'minecraft:copper_ore',samples:24,raw:raw,
+    recipe:String(recipe.id()),output:String(result.id)==='minecraft:copper_ingot'?raw*Number(result.getCount()):0}
+}
+
 ServerEvents.tick(function (event) {
   if (++rgProbeTicks !== 20) return
   var report = {clicks:[], crafts:[], errors:[], washing:__WASHING__,
@@ -272,6 +303,23 @@ ServerEvents.tick(function (event) {
   rgLtxi(server,report)
   rgConflicts(server,report)
   try { rgTrades(server,report) } catch(e) {report.tradeError=String(e)+' '+e.stack}
+  if (report.trades && report.trades.complete) {
+    try { rgPaymentMaterials(server,report.trades) } catch(e) {report.trades.materialError=String(e)}
+    try {
+      var plans=[]
+      var lastSteps=[['immersiveengineering:ingot_steel','minecraft:emerald'],
+        ['minecraft:emerald','immersiveengineering:component_steel']]
+      for(var i=0;i<lastSteps.length;i++) plans.push({
+        merchant:'immersiveengineering:machinist',variant:'minecraft:desert',samples:128,
+        currency:'minecraft:emerald',
+        steps:[['minecraft:emerald','immersiveengineering:hammer'],
+          ['minecraft:copper_ingot','minecraft:emerald'],lastSteps[i]],
+        targets:{'immersiveengineering:basic_engineering':5,'immersiveengineering:light_engineering':5,
+          'immersiveengineering:heavy_engineering':5,'immersiveengineering:conveyor_basic':4}
+      })
+      rgTradeTrials(server,report.trades,plans)
+    } catch(e) {report.trades.trialError=String(e)+' '+e.stack}
+  }
   report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-LTXI] ' + JSON.stringify(report.ltxi))
   console.info('[RG-PROBE] clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))
