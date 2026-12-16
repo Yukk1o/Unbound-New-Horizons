@@ -191,6 +191,13 @@ class QuestTests(unittest.TestCase):
         self.assertEqual(missing_mods({"neoforge:conditions": [
             {"type": "neoforge:mod_loaded", "modid": "create"}]}, ids), ["create"])
 
+    def test_optional_item_and_version(self):
+        conditions = [{"type": "neoforge:item_exists", "item": "tools:hammer"},
+                      {"type": "mekanism:mod_version_loaded", "modid": "woods", "version": "2.4.0"},
+                      {"type": "neoforge:not", "value": {"type": "neoforge:item_exists", "item": "other:x"}}]
+        self.assertEqual(missing_mods({"neoforge:conditions": conditions}, set()), ["tools", "woods"])
+        self.assertEqual(missing_mods({"neoforge:conditions": conditions}, {"tools", "woods"}), [])
+
     def test_gate_cycle_and_alternative(self):
         book = {"quests": {"a": {"parents": [], "tasks": [{"item": "brick"}]},
                             "b": {"parents": ["a"], "tasks": [{"item": "steel"}]}}}

@@ -21,6 +21,29 @@ def index(doc):
 CRAFT = {'kubejs:shaped': 'minecraft:crafting_shaped', 'kubejs:shapeless': 'minecraft:crafting_shapeless'}
 
 
+def ie_stack(value):
+    if isinstance(value, list):
+        return [ie_stack(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    if set(value) == {'basePredicate', 'count'} and value['count'] == 1:
+        return ie_stack(value['basePredicate'])
+    if set(value) == {'item', 'count'} and value['count'] == 1:
+        return {'item': value['item']}
+    return value
+
+
+def ie_secondary(value):
+    if not isinstance(value, dict) or 'output' not in value:
+        return value
+    entry = dict(value, output=ie_stack(value['output']))
+    if entry.get('conditions') == []:
+        del entry['conditions']
+    if set(entry) <= {'output', 'chance'} and entry.get('chance', 1) == 1:
+        return entry['output']
+    return entry
+
+
 def payload(row):
     raw = row.get('json')
     if not isinstance(raw, dict) or row.get('error') or 'fallback' in row:
@@ -39,6 +62,18 @@ def payload(row):
     result = body.get('result')
     if isinstance(result, dict) and 'id' in result and 'amount' not in result and 'count' not in result:
         body['result'] = dict(result, count=1)
+    if kind in ('immersiveengineering:crusher', 'immersiveengineering:metal_press',
+                'immersiveengineering:bottling_machine', 'immersiveengineering:blueprint'):
+        for field in ('input', 'inputs', 'result', 'results'):
+            if field in body:
+                body[field] = ie_stack(body[field])
+        if isinstance(body.get('secondaries'), list):
+            body['secondaries'] = [ie_secondary(v) for v in body['secondaries']]
+    if kind == 'enderio:sag_milling' and isinstance(body.get('outputs'), list):
+        body['outputs'] = [{k: v for k, v in out.items() if k != 'chance' or v != 1}
+                           if isinstance(out, dict) else out for out in body['outputs']]
+    if kind.startswith('new_horizoncore:') and isinstance(body.get('duration'), float) and body['duration'] > 0:
+        body['duration'] = int(body['duration'])
     if kind == 'mmcr:machine_recipe':
         if isinstance(body.get('tick_time'), float) and body['tick_time'] > 0:
             body['tick_time'] = int(body['tick_time'])

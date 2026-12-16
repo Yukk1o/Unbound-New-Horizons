@@ -85,9 +85,26 @@ def missing_mods(recipe, installed):
     if 'productivebees' not in installed and any(
             isinstance(c, dict) and c.get('type') == 'productivebees:bee_exists' for c in conditions):
         return ['productivebees']
-    return sorted({c["modid"] for c in conditions if isinstance(c, dict)
-                   and c.get("type") == "neoforge:mod_loaded" and isinstance(c.get("modid"), str)
-                   and c["modid"] not in installed})
+    missing = set()
+    for condition in conditions:
+        if not isinstance(condition, dict):
+            continue
+        kind = condition.get("type")
+        if kind in ("neoforge:mod_loaded", "mekanism:mod_version_loaded"):
+            # 仅判定缺少模组，已安装的版本约束交给服务端。
+            mod = condition.get("modid")
+        elif kind == "neoforge:item_exists":
+            item = condition.get("item")
+            if not isinstance(item, str) or ":" not in item:
+                continue
+            mod = item.partition(":")[0]
+            if mod in ("minecraft", "kubejs"):
+                continue
+        else:
+            continue
+        if isinstance(mod, str) and mod and mod not in installed:
+            missing.add(mod)
+    return sorted(missing)
 
 
 def log(msg):
@@ -768,7 +785,7 @@ def main():
         original[rid] = {"type": r["type"], "json": r["json"], "layer": "data"}
     log(f"[collect] L1 kubejs/data：{len(l1['recipes'])} 条配方（覆盖 L0 {l1_overrides} 条），旧版 recipes/ 目录文件 {l1_stats.get('legacy_plural_recipe_files', 0)} 个（1.21.1 不加载，已忽略）")
 
-    # 仅处理顶层 AND 列表中可确定的 mod_loaded。嵌套的 not/or 不做推断。
+    # 按顶层 AND 条件检查模组及物品所属命名空间。嵌套的 not/or 不做推断。
     installed = set(l0["mods"]) | {"minecraft", "neoforge", "c"}
     inactive = {rid: missing for rid, r in original.items()
                 if (missing := missing_mods(r["json"], installed))}

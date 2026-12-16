@@ -744,15 +744,22 @@
       var conditions = state.original[id].json?.['neoforge:conditions']
       if (!Array.isArray(conditions)) continue
       for (var c of conditions) {
+        var empty = c?.type === 'neoforge:tag_empty'
         if (c?.type === 'neoforge:not' && c.value?.type === 'neoforge:tag_empty') c = c.value
-        else if (c?.type !== 'hilt:tag_filled' && c?.type !== 'hilt:tag_combination_filled') continue
-        // 组合标签只判定 match 本身为空的情况，未知注册表和复杂表达式保留。
-        var name = c.type === 'hilt:tag_combination_filled' ? c.match : c.tag
+        else if (!empty && c?.type !== 'hilt:tag_filled' && c?.type !== 'hilt:tag_combination_filled') continue
         var registry = c.registry ?? 'minecraft:item'
-        if (typeof name !== 'string' || !name || !['minecraft:item', 'minecraft:fluid'].includes(registry)) continue
+        if (!['minecraft:item', 'minecraft:fluid'].includes(registry)) continue
         var kind = registry.slice(10)
-        if (!state.tags[kind][name]?.length) {
-          inactive[id] = ['empty ' + kind + ' tag: ' + name]
+        var table = state.tags[kind]
+        var combo = c.type === 'hilt:tag_combination_filled'
+        var names = combo ? [].concat(c.match) : [c.tag]
+        var ignore = combo && c.ignore != null ? [].concat(c.ignore) : []
+        if (!names.length || !names.concat(ignore).every(n => typeof n === 'string' && n)) continue
+        // Hilt 的 match 取交集，ignore 排除命中的成员。
+        var filled = (table[names[0]] || []).some(value =>
+          names.every(n => table[n]?.includes(value)) && !ignore.some(n => table[n]?.includes(value)))
+        if (empty === filled) {
+          inactive[id] = [kind + ' tag condition failed: ' + JSON.stringify(c)]
           delete state.original[id]
           break
         }

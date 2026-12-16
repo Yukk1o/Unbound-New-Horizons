@@ -18,6 +18,9 @@ class TagTests(unittest.TestCase):
             "fluid": {"type": "hilt:tag_filled", "tag": "c:added", "registry": "minecraft:fluid"},
             "nested": {"type": "neoforge:not", "value": {"type": "neoforge:tag_empty", "tag": "c:missing"}},
             "combo": {"type": "hilt:tag_combination_filled", "match": "c:missing"},
+            "positive": {"type": "neoforge:tag_empty", "tag": "c:added"},
+            "intersection": {"type": "hilt:tag_combination_filled", "match": ["c:added", "c:other"]},
+            "ignored": {"type": "hilt:tag_combination_filled", "match": "c:added", "ignore": "c:added"},
             "unknown": {"type": "other:condition", "tag": "c:missing"},
         }
         recipes = {"x:" + k: {"type": "x:test", "json": {"neoforge:conditions": [c]}}
@@ -29,7 +32,7 @@ class TagTests(unittest.TestCase):
                 ServerEvents.recipes(e => {
                     if (e.containsRecipe({id: 'x:empty'})) throw Error('inactive recipe')
                 })
-                ServerEvents.tags('item', e => e.add('c:added', 'x:a'))
+                ServerEvents.tags('item', e => { e.add('c:added', 'x:a'); e.add('c:other', 'x:b') })
             """, encoding="utf8")
             for key, obj in [("original_recipes", {"recipes": recipes}), ("tags_static", {}), ("mods", {})]:
                 (root / (key + ".json")).write_text(json.dumps(obj), encoding="utf8")
