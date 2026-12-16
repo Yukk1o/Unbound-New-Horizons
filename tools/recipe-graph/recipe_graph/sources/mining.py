@@ -234,6 +234,7 @@ def feature_biomes(data, unknown):
 
 def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, plants=None):
     placed, dims = feature_biomes(data, unknown)
+    audited = json.loads((DATA_DIR / 'vanilla_plants.json').read_text('utf8'))
     for key, biomes in sorted(placed.items()):
         placement = data.get('worldgen/placed_feature', {}).get(key, {})
         ref = placement.get('feature')
@@ -248,6 +249,21 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, pla
         if surfaces is not None and (state := surface_state(feature)) and state.get('Name'):
             for dim in sorted({d for b in biomes for d in dims[b]}):
                 surfaces.append((dim, key, state))
+        # Compare both layers, including the cane column's survival/water predicates.
+        # A configured feature alone (e.g. bonemeal vegetation) is not a spawn.
+        if rule := audited['placements'].get(key):
+            dim = rule['dimension']
+            if placement != rule['placement'] or feature != audited['features'][rule['placement']['feature']]:
+                unknown[key] = '植被生成配置已变化，需重新核对'
+            elif any(b in biomes and dim in dims[b] for b in rule['biomes']):
+                if feature['type'] == 'minecraft:nether_forest_vegetation':
+                    for entry in feature['config']['state_provider']['entries']:
+                        if entry['weight'] > 0:
+                            yield dim, entry['data']['Name'], key
+                elif feature['type'] == 'minecraft:kelp':
+                    yield dim, 'minecraft:kelp', key
+                else:
+                    yield dim, 'minecraft:sugar_cane', key
         # BambooFeature places the block in Java. Require the audited jungle placement;
         # the ordinary mining path still checks its loot table and tool requirements.
         if (key == "minecraft:bamboo" and "minecraft:bamboo_jungle" in biomes

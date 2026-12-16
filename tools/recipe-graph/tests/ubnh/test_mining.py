@@ -31,6 +31,29 @@ class MiningTests(unittest.TestCase):
         self.assertNotIn("minecraft:azalea", build_routes(
             self.recipes, self.consumers, [], (), (), ()))
 
+    def test_coastal_plants_and_nether_vegetation(self):
+        routes = self.solve()
+        for name in ("kelp", "sugar_cane"):
+            self.assertIn("minecraft:" + name, routes)
+        nether = self.solve("@dim/minecraft:the_nether")
+        for color in ("crimson", "warped"):
+            for plant in ("roots", "fungus"):
+                item = "minecraft:" + color + "_" + plant
+                self.assertNotIn(item, routes)
+                self.assertIn(item, nether)
+
+    def test_removed_or_modified_plants(self):
+        data = load()
+        data["worldgen/configured_feature"]["minecraft:patch_sugar_cane"]["config"]["tries"] = 0
+        data["neoforge/biome_modifier"]["test:remove"] = {
+            "type": "neoforge:remove_features", "biomes": list(data["features"]),
+            "features": ["minecraft:kelp_cold", "minecraft:kelp_warm"]}
+        data["loot_table/blocks"]["minecraft:crimson_fungus"] = {}
+        rows, meta = build(data, {"minecraft:overworld": {"start": True}}, {})
+        outputs = {item for row in rows for item in row["outputs"]}
+        self.assertFalse(outputs & {"minecraft:kelp", "minecraft:sugar_cane", "minecraft:crimson_fungus"})
+        self.assertIn("minecraft:patch_sugar_cane", meta["unresolved"])
+
     def test_inactive_vegetation(self):
         provider = {"type": "minecraft:weighted_state_provider",
                     "entries": [{"data": {"Name": "test"}, "weight": 0}]}

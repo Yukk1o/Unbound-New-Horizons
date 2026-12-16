@@ -17,6 +17,7 @@ REGISTRY = {
     "supplementaries": "supplementaries",
     "biomesoplenty": "biomesoplenty",
     "mekanism": "mekanism",
+    "mekanismelements": "mekanismelements",
     "immersiveengineering": "immersiveengineering",
 }
 
