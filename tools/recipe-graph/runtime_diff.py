@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from quantities import effective
+
 KINDS = ('item', 'fluid', 'chemical')
 
 
@@ -209,6 +211,19 @@ def mirror_permutations(left, right, changes):
     return pairs
 
 
+def quantity_warnings(static, runtime=None):
+    rows = []
+    for key, record in sorted(static.items()):
+        warnings = []
+        corrected = effective(record, warnings)
+        if not warnings:
+            continue
+        live = payload(runtime[key]) if runtime and key in runtime else None
+        verified = live == payload(dict(record, json=corrected)) if live is not None else None
+        rows.extend(dict(w, verified=verified) for w in warnings)
+    return rows
+
+
 def compare(static, runtime):
     meta = runtime.get('meta', {})
     if meta.get('source') == 'static-collect' or not meta.get('exportedAt'):
@@ -216,6 +231,7 @@ def compare(static, runtime):
     left, right = index(static), index(runtime)
     result = dict(status='compared', exportedAt=meta['exportedAt'], staticCount=len(left), runtimeCount=len(right),
                   unchanged=0, normalized=[], changed=[], matchedAuto=[], unverified=[], tags={}, skippedTags=[])
+    result["quantityWarnings"] = quantity_warnings(left, right if meta.get("format", 1) >= 2 else None)
     for key in sorted(left.keys() & right.keys()):
         a, b = payload(left[key]), payload(right[key])
         if a is None or b is None or meta.get('format', 1) < 2:
@@ -289,5 +305,11 @@ def report(static, kubejs, output, path=None):
             data['message'] += ' 部分本地文件比快照新，请在重载后复核。'
         if data['skippedTags']:
             data['message'] += ' 未比较的标签表 ' + '、'.join(data['skippedTags'])
+    if "quantityWarnings" not in data:
+        data["quantityWarnings"] = quantity_warnings({r["id"]: r for r in static.get("recipes", [])})
+    warnings = data["quantityWarnings"]
+    if warnings:
+        verified = sum(row["verified"] is True for row in warnings)
+        data["message"] += f" 数量告警 {len(warnings)} 项，其中 {verified} 项按计算值核对一致。"
     (output / 'runtime_diff.json').write_text(json.dumps(data, ensure_ascii=False, indent=1), 'utf8')
     return data['message']

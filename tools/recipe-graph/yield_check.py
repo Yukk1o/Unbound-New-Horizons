@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from math import gcd
 
+from quantities import effective
 from mobdrops import parse_slot, wood_ingredient
 
 
@@ -53,7 +54,7 @@ def stack(obj, tags, kind="item", probability=1):
 
 
 def balances(record, tags):
-    raw = record["json"]
+    raw = effective(record)
     typ = record["type"]
     inputs, outputs = Counter(), Counter()
     uncertain = False
@@ -102,7 +103,9 @@ def balances(record, tags):
         for key in ("template", "base", "addition"):
             add(raw[key])
         add(raw["result"], True)
-    elif typ == "mekanismelements:infinity_ore_reprocessing":
+    elif typ in ("mekanismelements:infinity_ore_reprocessing", "mekanism:metallurgic_infusing"):
+        if typ == "mekanism:metallurgic_infusing" and raw.get("per_tick_usage") is not False:
+            raise Unsupported
         add(raw["item_input"])
         chemical = raw["chemical_input"]
         if not isinstance(chemical.get("chemical"), str):

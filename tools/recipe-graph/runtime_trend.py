@@ -67,6 +67,14 @@ def main():
         counts = Counter(i.partition(':')[0] for i in entries(current, kind))
         if counts:
             lines.append(f"- {LABELS[kind]}主要来源 " + '、'.join(f"`{k}` × {v}" for k, v in counts.most_common(4)))
+    if current.get('quantityWarnings'):
+        lines.extend(['', '#### 数量告警', '', '保留原始内容差异。副产数量按每次触发计算。', '',
+                      '| 配方 | 资源 | 字段 | 声明 | 计算 | 触发概率 | 快照核对 |',
+                      '| --- | --- | --- | ---: | ---: | ---: | --- |'])
+        for w in current['quantityWarnings']:
+            status = {True: '一致', False: '不一致', None: '未核对'}[w['verified']]
+            lines.append(f"| `{w['id']}` | `{w['resource']}` | `{w['field']}` | {w['declared']} | "
+                         f"{w['effective']} | {w['chance']:.4g} | {status} |")
     groups = Counter((r['staticType'], tuple(r['fields'])) for r in current['changed'])
     if groups:
         lines.extend(['', '#### 内容差异按配方类型与字段分组', '',

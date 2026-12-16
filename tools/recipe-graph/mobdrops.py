@@ -20,6 +20,7 @@
   --strict 时，只要还有未忽略的生物掉落物依赖就以退出码 2 结束（供 CI 卡口）
 """
 import argparse
+from quantities import effective
 from structures import attach
 from machines import attach_machines, check_access
 import json
@@ -482,7 +483,7 @@ def normalize_all(records, tags):
     variants, issues = [], []
     for record in records:
         rid = record.get("id", "?")
-        raw = record.get("json")
+        raw = effective(record)
         kind = record.get("type", "unknown")
         for r in normalize_recipe(rid, kind, raw):
             r["source"] = rid

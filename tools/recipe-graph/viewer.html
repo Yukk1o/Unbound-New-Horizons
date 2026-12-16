@@ -130,6 +130,13 @@ $('view').value=cfg?'earlyafter':'graph'
 let focusId=cfg?.targets?.[0]||(all.has('minecraft:iron_ingot')?'minecraft:iron_ingot':resources[0]||'无资源'),tab=0,selected=null,stack=[],routes,mode,early
 function el(tag,parent,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;parent.append(n);return n}
 function btn(parent,txt,fn,cls){const n=el('button',parent,txt,cls);n.onclick=fn;return n}
+function quantityText(w){
+ const field=w.field==='count'?'切石产出':w.field==='item_input.amount'?'灌注消耗':'粉碎副产'
+ const name=w.resource.startsWith('#')?w.resource:label(w.resource)
+ const chance=w.chance===1?'':' · 概率 '+Number((w.chance*100).toFixed(3))+'%'
+ const status=w.verified==null?'静态推算':w.verified?'服务端已核对':'与快照不符，需复核'
+ return field+' · '+name+' · 声明 '+w.declared+' → 计算 '+w.effective+chance+' · '+status
+}
 function go(x,r=null){
  if(!x)return
  stack.push([focusId,tab,selected]);focusId=x
@@ -164,6 +171,18 @@ if(data.health){
    const diff=data.runtime
    const sectionDiff=section('运行时对账',true)
    el('p',sectionDiff,diff.message)
+   if(diff.quantityWarnings?.length){
+    const warnings=el('details',sectionDiff)
+    el('summary',warnings,'数量告警 · '+diff.quantityWarnings.length)
+    el('p',warnings,'副产数量按每次触发计算。点击条目查看配方。')
+    for(const w of diff.quantityWarnings){
+     const output=R[w.id]?.[2]?.[0]
+     const card=output?btn(warnings,quantityText(w),()=>{
+      dialog.close();$('view').value='graph';go(output,w.id)
+     },'entry'):el('p',warnings,quantityText(w))
+     el('code',card,w.id+' · '+w.field)
+    }
+   }
    if(diff.status==='compared'){
     const src=diff.graphSource
     el('p',sectionDiff,src?'当前图使用服务端配方 '+src.recipeCount+' 条，跳过编码失败 '+src.skipped.length+' 条。静态标签回退 · '+(src.staticTagFallback.join('、')||'无'):'当前图使用静态分析数据。')
@@ -386,6 +405,9 @@ function draw(){
   }
   else if(type==='recipe_graph:build')showStructure(detail,selected.slice(7))
   else {el('p',detail,selected);el('p',detail,type)}
+  for(const w of data.runtime?.quantityWarnings||[]){
+   if(w.id===selected)el('p',detail,quantityText(w),'bad')
+  }
   if(reason(selected)==='设备待核对')el('p',detail,'未配置该工艺的设备，当前仅按原料推导。','bad')
   for(const s of slotsOf(selected)){
    const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
