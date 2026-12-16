@@ -12,6 +12,9 @@ HERE = Path(__file__).resolve().parent
 def prepare(graph, cfg):
     recipes, gated, skipped = [], {}, []
     for r in graph["recipes"].values():
+        if r.get("blockedReason"):
+            skipped.append(r["id"])
+            continue
         required = list(cfg.get("machinesByType", {}).get(r["type"], []))
         for pattern, parts in cfg.get("machinesByRecipe", {}).items():
             if pat_match(r["id"], pattern):
@@ -103,7 +106,7 @@ def render(result):
         "", "开局额外物品 " + ("、".join(cfg["earlySources"]) or "无"),
         "遗迹拆取 " + ("禁用" if cfg.get("noSalvage") else "允许"),
         "仅计算来源和配方是否存在。采掘按已登记的生成位置和工具检查，未验证区块实际生成、燃料、供电、掉率或材料数量。",
-        f"已检查设备前置 {result['machineCount']} 条，跳过未声明来源的零输入配方 {len(result['skippedZeroInput'])} 条。"]
+        f"已检查设备前置 {result['machineCount']} 条，跳过缺少可靠前置的配方 {len(result['skippedZeroInput'])} 条。"]
     for stage, title in (("early", "开局"), ("full", "全部阶段")):
         data = result["stages"][stage]
         lines.extend(["", f"## {title} · 失去可达性 {len(data['lost'])} 项", "",

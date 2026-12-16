@@ -26,6 +26,7 @@
   collect_report.md/.json 采集报告
 """
 import argparse
+from source_rules import part_ids
 import gzip
 import hashlib
 import io
@@ -352,6 +353,16 @@ def scan_mods(mods_arg):
             for n in names:
                 if not n.endswith(".json"):
                     continue
+                definition = re.fullmatch(r"data/([^/]+)/tinkering/tool_definitions/(.+)\.json", n)
+                if definition:
+                    key = f"{definition[1]}:{definition[2]}"
+                    try:
+                        parts = part_ids(load_json_text(zf.read(n).decode("utf8")))
+                    except (ValueError, TypeError, AttributeError):
+                        parts = []
+                        st["tool_definition_bad_json"] += 1
+                    l0.setdefault("toolParts", {})[key] = parts
+                    continue
                 m = RECIPE_RE.match(n)
                 if m:
                     rid = f"{m.group(1)}:{m.group(2)}"
@@ -667,6 +678,9 @@ def load_l0_snapshot(path):
         for kind, tags in legacy.items():
             for key, removals in tags.items():
                 apply_tag_spec(l0["tags"][kind], key, {"remove": removals})
+    l0["toolParts"] = snap.get("toolParts", {})
+    if "toolParts" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
+        l0["toolParts"] = json.loads((TOOL_DIR / "data/tool_parts.json").read_text("utf8"))
     return l0, snap.get("source", str(path)), snap.get("stats", {})
 
 
@@ -680,6 +694,7 @@ def save_l0_snapshot(path, l0, source, stats):
         "mods": l0["mods"],
         "recipes": l0["recipes"],
         "tags": l0["tags"],
+        "toolParts": l0.get("toolParts", {}),
         "loot_tables": l0.get("loot_tables", {}),
     }
     with gzip.open(path, "wt", encoding="utf-8", compresslevel=9) as f:
@@ -1080,7 +1095,13 @@ def main():
             eff_doc["stats"]["effectiveCount"] = len(eff_recipes)
             (out_dir / "effective_recipes.json").write_text(
                 json.dumps(eff_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+        tool_parts = dict(l0.get("toolParts", {}))
+        for p in (kubejs_dir / "data").glob("*/tinkering/tool_definitions/**/*.json"):
+            name = p.relative_to(kubejs_dir / "data")
+            key = name.parts[0] + ":" + "/".join(name.parts[3:])[:-5]
+            tool_parts[key] = part_ids(load_json_text(p.read_text("utf8")))
         export_doc = {
+            "toolParts": tool_parts,
             "meta": {
                 "format": 1,
                 "source": "static-collect",

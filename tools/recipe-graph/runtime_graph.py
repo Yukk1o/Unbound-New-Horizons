@@ -4,13 +4,15 @@ import json
 from pathlib import Path
 import shutil
 
+from source_rules import MATERIAL_CRAFT
 from runtime_diff import CRAFT, KINDS, index, payload
 
 
 def live_document(static, runtime):
     if runtime['meta'].get('source') != 'runtime' or runtime['meta'].get('format') != 2:
         raise ValueError('需要格式 2 的服务端快照')
-    records, skipped = [], []
+    records, skipped, supplemented = [], [], []
+    baseline = index(static)
     for key, row in index(runtime).items():
         if payload(row) is None:
             skipped.append(key)
@@ -19,13 +21,23 @@ def live_document(static, runtime):
         # MBD2 stores the machine type inside the codec payload.
         kind = raw.get('type', row['type'])
         kind = CRAFT.get(kind, kind)
-        records.append({'id': key, 'type': kind, 'json': {**raw, 'type': kind}, 'layer': 'runtime'})
+        layer = 'runtime'
+        if kind in MATERIAL_CRAFT and raw == {}:
+            candidate = baseline.get(key, {})
+            template = candidate.get('json')
+            if (candidate.get('type') == kind and isinstance(template, dict)
+                    and template.get('type', kind) == kind and template.get('result')
+                    and (template.get('ingredients') if kind.endswith('shapeless_materials')
+                         else template.get('key') and template.get('pattern'))):
+                raw, layer = template, 'static-material-template'
+                supplemented.append(key)
+        records.append({'id': key, 'type': kind, 'json': {**raw, 'type': kind}, 'layer': layer})
     if not records:
         raise ValueError('未导出可分析配方')
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
     tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
-    return {'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
-            'meta': {'source': 'runtime', 'recipeCount': len(records), 'skipped': skipped,
+    return {'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
+            'meta': {'source': 'runtime', 'recipeCount': len(records), 'skipped': skipped, 'materialTemplates': sorted(supplemented),
                      'staticTagFallback': fallback, 'exportedAt': runtime['meta']['exportedAt']}}
 
 

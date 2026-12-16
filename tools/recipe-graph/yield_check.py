@@ -167,7 +167,21 @@ def balances(record, tags):
                 continue
             if req["type"] not in ("minecraft:item", "minecraft:fluid") or req.get("per_tick"):
                 raise Unsupported
-            add(req, req["io"] == "output", kind=req["type"].split(":")[1])
+            io = req.get("io", "input")
+            if io not in ("input", "output"):
+                raise Unsupported
+            kind = req["type"].split(":")[1]
+            if kind == "fluid" and isinstance(req.get("fluid"), dict):
+                # The quantity lives on the requirement, outside the fluid predicate.
+                fluid = req["fluid"]
+                if fluid.get("type") not in (None, "neoforge:single") or "amount" not in req:
+                    raise Unsupported
+                if "amount" in fluid and fluid["amount"] != req["amount"]:
+                    raise Unsupported
+                value = {k: v for k, v in fluid.items() if k != "type"}
+                add(dict(value, amount=req["amount"]), io == "output", kind=kind, chance=req.get("chance", 1))
+            else:
+                add(req, io == "output", kind=kind)
     elif typ in ("unbound:assembling", "unbound:advanced_assembling", "new_horizoncore:coking"):
         for group in ("inputs", "outputs"):
             for kind, stacks in raw[group].items():

@@ -1,0 +1,123 @@
+{
+  "modernfoundry:arrow": [
+    "modernfoundry:arrow_head",
+    "modernfoundry:arrow_shaft",
+    "modernfoundry:fletching"
+  ],
+  "modernfoundry:broad_axe": [
+    "modernfoundry:broad_axe_head",
+    "modernfoundry:tough_handle",
+    "modernfoundry:pick_head",
+    "modernfoundry:tough_binding"
+  ],
+  "modernfoundry:cleaver": [
+    "modernfoundry:broad_blade",
+    "modernfoundry:tough_handle",
+    "modernfoundry:tough_handle",
+    "modernfoundry:large_plate"
+  ],
+  "modernfoundry:crossbow": [
+    "modernfoundry:bow_limb",
+    "modernfoundry:bow_grip",
+    "modernfoundry:bowstring"
+  ],
+  "modernfoundry:dagger": [
+    "modernfoundry:small_blade",
+    "modernfoundry:tool_handle"
+  ],
+  "modernfoundry:excavator": [
+    "modernfoundry:large_plate",
+    "modernfoundry:tough_handle",
+    "modernfoundry:tough_binding",
+    "modernfoundry:tough_handle"
+  ],
+  "modernfoundry:fishing_rod": [
+    "modernfoundry:bow_limb",
+    "modernfoundry:bowstring",
+    "modernfoundry:arrow_head"
+  ],
+  "modernfoundry:hand_axe": [
+    "modernfoundry:small_axe_head",
+    "modernfoundry:tool_handle",
+    "modernfoundry:tool_binding"
+  ],
+  "modernfoundry:javelin": [
+    "modernfoundry:small_blade",
+    "modernfoundry:tool_handle",
+    "modernfoundry:bow_limb",
+    "modernfoundry:bow_grip"
+  ],
+  "modernfoundry:kama": [
+    "modernfoundry:small_blade",
+    "modernfoundry:tool_handle",
+    "modernfoundry:tool_binding"
+  ],
+  "modernfoundry:longbow": [
+    "modernfoundry:bow_limb",
+    "modernfoundry:bow_limb",
+    "modernfoundry:bow_grip",
+    "modernfoundry:bowstring"
+  ],
+  "modernfoundry:mattock": [
+    "modernfoundry:small_axe_head",
+    "modernfoundry:tool_handle",
+    "modernfoundry:adze_head"
+  ],
+  "modernfoundry:pickadze": [
+    "modernfoundry:pick_head",
+    "modernfoundry:tool_handle",
+    "modernfoundry:adze_head"
+  ],
+  "modernfoundry:pickaxe": [
+    "modernfoundry:pick_head",
+    "modernfoundry:tool_handle",
+    "modernfoundry:tool_binding"
+  ],
+  "modernfoundry:plate_boots": [
+    "modernfoundry:boots_plating",
+    "modernfoundry:maille"
+  ],
+  "modernfoundry:plate_chestplate": [
+    "modernfoundry:chestplate_plating",
+    "modernfoundry:maille"
+  ],
+  "modernfoundry:plate_helmet": [
+    "modernfoundry:helmet_plating",
+    "modernfoundry:maille"
+  ],
+  "modernfoundry:plate_leggings": [
+    "modernfoundry:leggings_plating",
+    "modernfoundry:maille"
+  ],
+  "modernfoundry:scythe": [
+    "modernfoundry:broad_blade",
+    "modernfoundry:tough_handle",
+    "modernfoundry:tough_binding",
+    "modernfoundry:tough_handle"
+  ],
+  "modernfoundry:shuriken": [
+    "modernfoundry:arrow_head",
+    "modernfoundry:arrow_head"
+  ],
+  "modernfoundry:sledge_hammer": [
+    "modernfoundry:hammer_head",
+    "modernfoundry:tough_handle",
+    "modernfoundry:large_plate",
+    "modernfoundry:large_plate"
+  ],
+  "modernfoundry:sword": [
+    "modernfoundry:small_blade",
+    "modernfoundry:tool_handle",
+    "modernfoundry:tool_handle"
+  ],
+  "modernfoundry:throwing_axe": [
+    "modernfoundry:arrow_head",
+    "modernfoundry:arrow_shaft"
+  ],
+  "modernfoundry:vein_hammer": [
+    "modernfoundry:hammer_head",
+    "modernfoundry:tough_handle",
+    "modernfoundry:tough_binding",
+    "modernfoundry:large_plate"
+  ]
+}

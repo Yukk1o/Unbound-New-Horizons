@@ -186,6 +186,14 @@ if(data.health){
    if(diff.status==='compared'){
     const src=diff.graphSource
     el('p',sectionDiff,src?'当前图使用服务端配方 '+src.recipeCount+' 条，跳过编码失败 '+src.skipped.length+' 条。静态标签回退 · '+(src.staticTagFallback.join('、')||'无'):'当前图使用静态分析数据。')
+    if(src?.materialTemplates?.length){
+     const d=el('details',sectionDiff)
+     el('summary',d,'匠魂静态模板 · '+src.materialTemplates.length+' · 材料条件待核对')
+     for(const rid of src.materialTemplates){
+      const out=R[rid]?.[2]?.[0]
+      if(out)btn(d,label(out)+' · '+rid,()=>{dialog.close();$('view').value='graph';go(out,rid)},'entry')
+     }
+    }
     el('p',sectionDiff,'按归一化内容对账。序列化差异仍需核实。')
     const groups=[['仅静态',diff.staticOnly],['仅运行时',diff.runtimeOnly],['内容变化',diff.changed.map(x=>x.id+' · '+x.fields.join(' / '))],['无法比较',diff.unverified]]
     for(const [kind,tags] of Object.entries(diff.tags))groups.push([kind+' 标签',Object.entries(tags).map(([k,v])=>k+'　+'+v.added.length+' / −'+v.removed.length)])
@@ -229,7 +237,24 @@ if(data.health){
   }
   const unknown=section('来源未确认的流体与化学品 · '+h.unknownFluids.length)
   for(const id of h.unknownFluids)jump(unknown,id,label(id))
-  el('p',box,'已排除 '+h.skippedZeroInput+' 条无输入配方。')
+  const zero=h.zeroInputDecisions
+  if(zero){
+   const group=section('无原料配方 · '+Object.keys(zero.recipes).length)
+   const reasons=new Map()
+   for(const [rid,row] of Object.entries(zero.recipes)){
+    if(!reasons.has(row.reason))reasons.set(row.reason,[])
+    reasons.get(row.reason).push(rid)
+   }
+   el('p',group,'待核对 '+(zero.counts.blocked||0)+' · 需完整结构 '+(zero.counts.structure||0)+' · 明确放行 '+(zero.counts.explicit||0))
+   for(const [reason,ids] of reasons){
+    const d=el('details',group)
+    el('summary',d,reason+' · '+ids.length)
+    for(const rid of ids){
+     const out=R[rid]?.[2]?.[0]
+     if(out)btn(d,label(out)+' · '+rid,()=>{dialog.close();$('view').value='graph';go(out,rid)},'entry')
+    }
+   }
+  }
   if(h.solidifier)el('p',box,'基础固化机 · '+h.solidifier)
   dialog.showModal()
   dialog.scrollTop=0
@@ -241,6 +266,7 @@ function slotsOf(id){
  return mode==='graph'?slots:slots.concat((checks[mode]?.gates||data.gates)?.[id]||[])
 }
 function reason(id){
+ if(data.health?.blockedRecipes?.[id])return '条件待核对'
  if(checks[mode]&&!checks[mode].allowed.has(id))return '场景外'
  if(!checks[mode]&&mode!=='graph'&&skipped.has(id))return '未建模'
  if(mode!=='graph'&&!checks[mode]&&cfg?.noSalvage&&id.startsWith('@salvage/'))return '已禁用'
@@ -405,6 +431,19 @@ function draw(){
   }
   else if(type==='recipe_graph:build')showStructure(detail,selected.slice(7))
   else {el('p',detail,selected);el('p',detail,type)}
+  const blockedReason=data.health?.blockedRecipes?.[selected]
+  if(blockedReason)el('p',detail,blockedReason+'。仅供查看，不参与可达性推导。','bad')
+  function predicate(p){
+   if(typeof p==='string')return p
+   if(Array.isArray(p?.predicates))return '('+p.predicates.map(predicate).join(p.type==='hilt:or'?' 或 ':' 且 ')+')'
+   return p?.stat_type||p?.part||(p?.tag?'#'+p.tag:p?.type)||'未知属性'
+  }
+  for(const slot of data.health?.materialParts?.[selected]||[]){
+   el('p',detail,'材料槽 '+slot.symbol+' × '+slot.count+' · '+slot.alternatives.map(predicate).join(' 或 '))
+  }
+  const decision=data.health?.zeroInputDecisions?.recipes?.[selected]
+  if(decision&&!blockedReason)el('p',detail,decision.reason)
+  if(data.runtime?.graphSource?.materialTemplates?.includes(selected))el('p',detail,'服务端编码为空，形状和产物取自同 ID 的静态材料配方。')
   for(const w of data.runtime?.quantityWarnings||[]){
    if(w.id===selected)el('p',detail,quantityText(w),'bad')
   }

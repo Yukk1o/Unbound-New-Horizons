@@ -45,6 +45,8 @@ def attach_machines(recipes, records, rules=None):
         if typ == "recipe_graph:build":
             continue
         required = list(rules.get("machinesByType", {}).get(typ, []))
+        if r.get("toolStations") and not required:
+            required.append(r["toolStations"])
         if typ == "immersiveengineering:no_container_item" and record:
             base = record["json"].get("baseRecipe", {})
             record = {"json": base, "type": base.get("type")}

@@ -21,6 +21,7 @@
 """
 import argparse
 from quantities import effective
+from source_rules import classify, tool_slots, material_requirements, MATERIAL_CRAFT
 from structures import attach
 from machines import attach_machines, check_access
 import json
@@ -267,7 +268,7 @@ def parse_slots(value, hint, is_out):
     return slots
 
 
-def _walk_requirements(reqs, slots, outs):
+def _walk_requirements(reqs, slots, outs, chances):
     for req in reqs:
         if not isinstance(req, dict):
             continue
@@ -290,12 +291,16 @@ def _walk_requirements(reqs, slots, outs):
         alts = _dedupe(alts)
         if is_out:
             outs.extend(alts)
+            chance = req.get("chance", 1)
+            if isinstance(chance, (int, float)) and 0 < chance <= 1:
+                for alt in alts:
+                    chances[alt] = max(chances.get(alt, 0), chance)
         else:
-            slots.append({"raw": alts, "alts": [], "count": _count_of(req)})
+            slots.append({"raw": alts, "alts": [], "count": _count_of(req) or _count_of(sub)})
 
 
 def normalize_recipe(rid, type_, raw):
-    slots, outs = [], []
+    slots, outs, chances = [], [], {}
     if not isinstance(raw, dict):
         return [{"id": rid, "type": type_, "inputs": [], "outputs": [], "ok": False}]
 
@@ -336,7 +341,7 @@ def normalize_recipe(rid, type_, raw):
                 slots.extend(parse_slots(v, "item" if kl == "box" else "fluid", False))
                 continue
             if kl == "requirements" and isinstance(v, list):
-                _walk_requirements(v, slots, outs)
+                _walk_requirements(v, slots, outs, chances)
                 continue
             if kl == "pattern" and (isinstance(v, str) or (isinstance(v, dict) and "key" not in v and "pattern" not in v)):
                 # modernfoundry：pattern 是部件/模具物品（builder 里是 id，molding_table 里是 {type, item}）；
@@ -388,6 +393,12 @@ def normalize_recipe(rid, type_, raw):
                             walk(el, depth + 1)
 
     walk(raw)
+    if type_ == "unbound:electrolysis" and isinstance(raw.get("items"), list):
+        choices = parse_slot(raw["items"], "item")
+        if choices:
+            slots.append({"raw": _dedupe(choices), "alts": [], "count": 1})
+        if isinstance(raw.get("chance"), (float, int)):
+            chances.update({o: raw["chance"] for o in outs})
     out = {
         "id": rid,
         "type": type_,
@@ -395,6 +406,8 @@ def normalize_recipe(rid, type_, raw):
         "outputs": _dedupe(outs),
         "ok": True,
     }
+    if any(p < 1 for p in chances.values()):
+        out["outputChances"] = {k: p for k, p in chances.items() if p < 1}
     if type_ in ("immersiveengineering:fermenter", "immersiveengineering:squeezer"):
         fluid = raw.get("fluid", {})
         if isinstance(fluid, dict) and fluid.get("id") and fluid.get("amount"):
@@ -479,7 +492,7 @@ def resolve_tags(recipes, tags):
 # 图与可达性
 # ----------------------------------------------------------------------
 
-def normalize_all(records, tags):
+def normalize_all(records, tags, tool_parts=None):
     variants, issues = [], []
     for record in records:
         rid = record.get("id", "?")
@@ -487,6 +500,13 @@ def normalize_all(records, tags):
         kind = record.get("type", "unknown")
         for r in normalize_recipe(rid, kind, raw):
             r["source"] = rid
+            if kind == "modernfoundry:tool_building" and isinstance(raw, dict):
+                tool_slots(r, raw, tool_parts or {}, parse_slot)
+            if kind in MATERIAL_CRAFT and isinstance(raw, dict):
+                r["materialTemplate"] = record.get("layer") == "static-material-template"
+                r["materialParts"] = material_requirements(raw)
+                if isinstance(raw.get("result"), dict):
+                    r["outputCount"] = raw["result"].get("count", 1)
             if not r["outputs"]:
                 issues.append({"id": rid, "type": kind, "layer": record.get("layer"),
                                "reason": "NO_OUTPUT" if r["ok"] else "INVALID_JSON",
@@ -522,6 +542,8 @@ def index_graph(recipes):
     for r in sorted(recipes, key=lambda r: r["id"]):
         for o in r["outputs"]:
             producers[o].append(r)
+        if r.get("blockedReason"):
+            continue
         for i, slot in enumerate(r["inputs"]):
             for alt in slot["alts"]:
                 consumers[alt].append((r, i))
@@ -565,7 +587,7 @@ def build_routes(recipes, consumers, explicit, ordinary, accepted, pending, gate
                     waiting[dim].append(res)
         if phase == 0:
             for r in sorted(recipes, key=lambda r: r["id"]):
-                if not r["inputs"]:
+                if not r["inputs"] and not r.get("blockedReason"):
                     for o in r["outputs"]:
                         discover(o, r["id"])
         while queue:
@@ -802,7 +824,7 @@ def main():
         for name in blocks:
             if name not in tags.setdefault("block", {}):
                 tags["block"][name] = sorted(world.expand_block_tag(blocks, name))
-    recipes, tag_stats, unresolved_tags, coverage = normalize_all(recipes_raw, tags)
+    recipes, tag_stats, unresolved_tags, coverage = normalize_all(recipes_raw, tags, doc.get("toolParts"))
     if len({r["id"] for r in recipes}) != len(recipes):
         ap.error("归一化配方 ID 重复，请先合并同 ID 配方")
 
@@ -851,13 +873,17 @@ def main():
         explicit_sources.update(mining["starts"])
     if len({r["id"] for r in graph_recipes}) != len(graph_recipes):
         ap.error("合成步骤与已有配方 ID 冲突")
+    allowed_zero = set(config.get("allowZeroInputTypes", []))
+    decisions = classify(graph_recipes, recipes_raw, allowed_zero)
+    coverage["zeroInputDecisions"] = decisions
+    coverage["materialTemplates"] = sorted(r["id"] for r in graph_recipes if r.get("materialTemplate"))
     producers, consumers = index_graph(graph_recipes)
     all_ids = set(producers) | set(consumers)
     all_ids.update(mob_items)
     all_ids.update(explicit_sources)
     no_recipe = {x for x in all_ids if x not in producers}
 
-    zero_input = [r for r in graph_recipes if not r["inputs"]]
+    zero_input = [r for r in graph_recipes if r["id"] in decisions["recipes"]]
     zero_input_types = Counter(r["type"] for r in zero_input)
 
     drops = {item for item, mobs in mob_items.items() if mobs}
@@ -886,8 +912,7 @@ def main():
         ordinary.difference_update(mining["skippedBlocks"])
         ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/"))
                     and not x.endswith(("_pickaxe", "_ore"))}
-    allowed_zero = set(config.get("allowZeroInputTypes", []))
-    active = [r for r in graph_recipes if r["inputs"] or r["type"] in allowed_zero]
+    active = [r for r in graph_recipes if not r.get("blockedReason") and (r["inputs"] or r["type"] in allowed_zero)]
     routes = build_routes(active, consumers, explicit_sources, ordinary, accepted, drops - accepted,
                           drop_gates(mob_items, mob_dimensions))
     if machines:
@@ -995,7 +1020,10 @@ def main():
                             targets, config.get("startupProbes", []))
     health["solidifier"] = java_source
     health["unknownFluids"] = sorted(unknown_fluids)
-    health["skippedZeroInput"] = len(graph_recipes) - len(active)
+    health["skippedZeroInput"] = decisions["counts"].get("blocked", 0)
+    health["zeroInputDecisions"] = decisions
+    health["materialParts"] = {r["id"]: r["materialParts"] for r in graph_recipes if r.get("materialParts")}
+    health["blockedRecipes"] = {r["id"]: r["blockedReason"] for r in graph_recipes if r.get("blockedReason")}
     graph = {
         "health": health,
         "mining": mining,
@@ -1162,6 +1190,10 @@ def main():
     L.append(f"- 解析出 {len(recipes)} 条有产出的配方；其中零输入配方 {len(zero_input)} 条（未放行的配方不参与推导，按类型 Top：" + "、".join(f"`{k}`×{v}" for k, v in zero_input_types.most_common(6)) + "）")
     if unresolved_tags:
         L.append("- 未解析标签（Top 12，其余见 `mob_drops_report.json`）：" + "、".join(f"`{k}`×{v}" for k, v in unresolved_tags.most_common(12)))
+    L.append(f"- 设备前无原料的配方中，待核对 {health['skippedZeroInput']} 条，"
+             f"需完整结构 {decisions['counts'].get('structure', 0)} 条，"
+             f"配置放行 {decisions['counts'].get('explicit', 0)} 条。详见 normalization_coverage.json 的 zeroInputDecisions。")
+    L.append(f"- 匠魂材料配方使用静态模板补充 {len(coverage['materialTemplates'])} 条，材料条件待核对。")
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:
         L.extend(["", f"### 空标签阻塞的输入槽（{len(missing_inputs)} 处）", "",

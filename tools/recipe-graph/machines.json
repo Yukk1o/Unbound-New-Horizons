@@ -240,6 +240,9 @@
     "minecraft:stonecutting": [
       "minecraft:stonecutter"
     ],
+    "unbound:electrolysis": [
+      ["unbound:electrolyzer_mk1", "unbound:electrolyzer_mk2", "unbound:electrolyzer_mk3", "unbound:electrolyzer_mk4"]
+    ],
     "modernfoundry:alloy": [
       "modernfoundry:smeltery_controller"
     ],

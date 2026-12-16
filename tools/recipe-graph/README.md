@@ -5,6 +5,14 @@
 
 独立部署可参考 [Docker CI](docker-ci/README.md)，并行运行静态采集和真实服务端，生成两份可离线查看的配方图。
 
+## 机器配方、动态材料和无原料来源
+
+- MMCR 省略 `io` 时按输入处理，倍率检查与多方块流体输入仓使用同一规则。流体数量取外层 `amount`。只发电或只消耗能量的配方不能计算物品往返倍率。
+- 匠魂工具组装读取 `tinkering/tool_definitions` 的 `part_stats`，再应用 `parts_override` 和 `extra_requirements`。相同部件占多个槽，属性权重不改变用量。内置旧快照使用 TEST-0.2.2 的 `data/tool_parts.json`。设备按槽位估计，三槽以内且非板甲可用工匠站或砧，其余要求砧。材料品质和设备限制仍需游戏内核实。
+- 匠魂材料合成的服务端记录仅有空对象时，运行时图只补充同 ID、同类型的静态有序或无序模板。原始快照和对账差异保留。模板 ID 列在 `graphSource.materialTemplates`。尚不能证明材料属性匹配的配方保留在图中，排除在路径和旁路推导之外。
+- 在「主线检查 → 无原料配方」查看分类。分类在添加机器和多方块条件后排除设备槽，只统计没有原料槽的配方。虚空采矿要求已建造结构且配方仅消耗能量，尚未模拟供电能力。矿脉、杂交、世界交互和未解析的浇铸条件均保留待核对。详见 `normalization_coverage.json` 中的 `zeroInputDecisions`。
+- Unbound 电解的 `items` 作为同一槽的候选物品，按四档电解机任选其一估计。只评估物品产出，未把设备内部水量和氧气当作可提取流体。
+
 ## 数量告警
 
 在配方图的「主线检查 → 运行时对账 → 数量告警」查看声明值、计算值和核对状态。原始导出和内容差异保留声明值。静态图和倍率检查按 Minecraft 1.21.1 的切石结果栈、沉浸工程粉碎机的普通物品副产、Mekanism 灌注物品输入规则取值。带 `basePredicate` 的有数量副产仍按原数量计算。逐刻消耗的灌注配方不推断整次用量。
@@ -278,8 +286,8 @@ tools/recipe-graph/
 - 过滤器匹配（`remove({output})` / `replaceInput`）按通用形状从配方 JSON 提取资源 id（键名含 output/result 视为产出，含 input/ingredient/key/mold/catalyst 等视为输入）；个别模组特殊形状可能漏配，`collect_report.md` 的「命中 0 条的过滤器」与脚本自检日志可用于核对；
 - 自动 id 与 KubeJS 运行时生成的真实 id 不同（仅影响按 id 对账，不影响可达性）；
 - 旧版复数目录 `kubejs/data/**/recipes/`（如 `unbound/recipes/assembling/*.json`）在 1.21.1 不被加载，已忽略并在报告里列出；复数 `loot_tables/` 同理未收；
-- 原版底表（标签 / 生物掉落）取自本机 1.21.4 客户端 jar 并剔除已知 1.21.2+ 新增项；靠代码而非战利品表掉落的物品（如 wither 的下界之星已补，其它零散项）可能缺失，可在 `data/` 两个 `vanilla_*` 文件里补；
-- 零输入配方默认跳过，可用 allowZeroInputTypes 放行（如 `immersiveengineering:mineral_mix` 矿脉、`forestry:bee_mutation` 育蜂）；`mobdrops_report.md` 第 5 节列出零输入类型 Top，便于核对是否有漏解析的形状；
+- 原版标签取自 1.21.1 服务端，生物掉落底表取自本机 1.21.4 客户端 jar 并剔除已知 1.21.2+ 新增项；靠代码而非战利品表掉落的物品（如 wither 的下界之星已补，其它零散项）可能缺失，可在 `data/` 两个 `vanilla_*` 文件里补；
+- 无原料配方默认跳过，allowZeroInputTypes 仅放行明确声明且没有已知缺失条件的类型；`mobdrops_report.md` 第 5 节列出零输入类型 Top，便于核对是否有漏解析的形状；
 - 运行时对账只比较 RecipeManager 和已导出的标签，Java 内置加工逻辑需要独立适配。
 
 ## 主线检查

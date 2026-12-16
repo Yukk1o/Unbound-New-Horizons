@@ -146,7 +146,7 @@ def attach(recipes, records):
     items = {x for r in recipes for x in r["outputs"]}
     pools = {r["id"]: r["json"].get("recipe_pool") for r in records if r.get("type") == "mmcr:machine_recipe"}
     fluid_inputs = {r["id"] for r in records if r["id"] in pools
-                    and any(s.get("type") == "minecraft:fluid" and s.get("io") == "input"
+                    and any(s.get("type") == "minecraft:fluid" and s.get("io", "input") == "input"
                             for s in r["json"].get("requirements", []))}
 
     def candidates(port):
