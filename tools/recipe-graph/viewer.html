@@ -452,6 +452,8 @@ function draw(){
    if(Array.isArray(p?.predicates))return '('+p.predicates.map(predicate).join(p.type==='hilt:or'?' 或 ':' 且 ')+')'
    return p?.stat_type||p?.part||(p?.tag?'#'+p.tag:p?.type)||'未知属性'
   }
+  const points=data.health?.materialCosts?.[selected]
+  if(points)el('p',detail,'材料需求 '+points+' 点 · 实际用量取决于材料，图中仅检查来源')
   for(const slot of data.health?.materialParts?.[selected]||[]){
    el('p',detail,'材料槽 '+slot.symbol+' × '+slot.count+' · '+slot.alternatives.map(predicate).join(' 或 '))
   }

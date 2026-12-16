@@ -22,6 +22,7 @@
 import argparse
 from quantities import effective
 from fire_crafting import attach_fire
+from source_rules import PART_TYPES, material_options, material_stats, part_slots
 from source_rules import classify, tool_slots, material_requirements, MATERIAL_CRAFT
 from structures import attach
 from machines import attach_machines, check_access
@@ -394,6 +395,11 @@ def normalize_recipe(rid, type_, raw):
                             walk(el, depth + 1)
 
     walk(raw)
+    if type_ == "enderio:vat_fermenting":
+        for key in ("left_reagent", "right_reagent"):
+            tag = raw.get(key)
+            if isinstance(tag, str) and tag:
+                slots.append({"raw": [make_tag(tag.lstrip("#"), "item")], "alts": [], "count": 1})
     if type_ == "unbound:electrolysis" and isinstance(raw.get("items"), list):
         choices = parse_slot(raw["items"], "item")
         if choices:
@@ -493,7 +499,8 @@ def resolve_tags(recipes, tags):
 # 图与可达性
 # ----------------------------------------------------------------------
 
-def normalize_all(records, tags, tool_parts=None):
+def normalize_all(records, tags, tool_parts=None, stats_by_material=None):
+    options = material_options(records, stats_by_material or {}, parse_slot)
     variants, issues = [], []
     for record in records:
         rid = record.get("id", "?")
@@ -501,6 +508,10 @@ def normalize_all(records, tags, tool_parts=None):
         kind = record.get("type", "unknown")
         for r in normalize_recipe(rid, kind, raw):
             r["source"] = rid
+            if kind in PART_TYPES and isinstance(raw, dict):
+                part_slots(r, raw, options, parse_slot)
+            if kind == "modernfoundry:material_fluid":
+                r["blockedReason"] = "材料流体映射仅用于匹配浇铸配方"
             if kind == "modernfoundry:tool_building" and isinstance(raw, dict):
                 tool_slots(r, raw, tool_parts or {}, parse_slot)
             if kind in MATERIAL_CRAFT and isinstance(raw, dict):
@@ -825,7 +836,8 @@ def main():
         for name in blocks:
             if name not in tags.setdefault("block", {}):
                 tags["block"][name] = sorted(world.expand_block_tag(blocks, name))
-    recipes, tag_stats, unresolved_tags, coverage = normalize_all(recipes_raw, tags, doc.get("toolParts"))
+    recipes, tag_stats, unresolved_tags, coverage = normalize_all(
+        recipes_raw, tags, doc.get("toolParts"), material_stats(input_path.parent))
     if len({r["id"] for r in recipes}) != len(recipes):
         ap.error("归一化配方 ID 重复，请先合并同 ID 配方")
 
@@ -1027,6 +1039,7 @@ def main():
     health["unknownFluids"] = sorted(unknown_fluids)
     health["skippedZeroInput"] = decisions["counts"].get("blocked", 0)
     health["zeroInputDecisions"] = decisions
+    health["materialCosts"] = {r["id"]: r["materialCost"] for r in graph_recipes if r.get("materialCost")}
     health["materialParts"] = {r["id"]: r["materialParts"] for r in graph_recipes if r.get("materialParts")}
     health["blockedRecipes"] = {r["id"]: r["blockedReason"] for r in graph_recipes if r.get("blockedReason")}
     graph = {

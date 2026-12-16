@@ -1,5 +1,7 @@
 """Distinguish missing inputs from machine-only sources before equipment is attached."""
-from collections import Counter
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
 
 MATERIAL_CRAFT = {"modernfoundry:crafting_shaped_materials", "modernfoundry:crafting_shapeless_materials"}
 BLOCKED = {
@@ -59,6 +61,76 @@ def tool_slots(row, raw, definitions, parse_slot):
     if len(entries) <= 3 and raw.get("slot_layout") != "modernfoundry:plate_armor":
         stations.insert(0, "modernfoundry:tinker_station")
     row["toolStations"] = stations
+
+
+PART_TYPES = {"modernfoundry:item_part_builder", "modernfoundry:part_builder", "modernfoundry:table_casting_material"}
+PART_STATS = {
+    **dict.fromkeys(("adze_head", "broad_axe_head", "broad_blade", "hammer_head",
+                     "large_plate", "pick_head", "small_axe_head", "small_blade"), "head"),
+    "tool_handle": "handle", "tough_handle": "handle",
+    "tool_binding": "binding", "tough_binding": "binding",
+    "bow_grip": "grip", "bow_limb": "limb",
+    **{k + "_plating": "plating_" + k for k in ("helmet", "chestplate", "leggings", "boots")},
+}
+
+
+def material_stats(folder):
+    mods = folder / "mods.json"
+    if not mods.exists():
+        return {}
+    jar = json.loads(mods.read_text("utf8")).get("modernfoundry", {}).get("jar")
+    snapshot = json.loads(Path(__file__).with_name("data").joinpath("material_stats.json").read_text("utf8"))
+    return snapshot["materials"] if jar == snapshot["jar"] else {}
+
+
+def material_options(records, stats, parse_slot):
+    options = defaultdict(set)
+    for record in records:
+        raw = record.get("json")
+        if not isinstance(raw, dict):
+            continue
+        if record.get("type") == "modernfoundry:material":
+            material, source, kind = raw.get("material"), raw.get("ingredient"), "item"
+        elif record.get("type") == "modernfoundry:material_fluid" and "input" not in raw:
+            material, source, kind = raw.get("output"), raw.get("fluid"), "fluid"
+        else:
+            continue
+        if not isinstance(material, str) or not isinstance(source, dict) or "type" in source:
+            continue
+        definition = stats.get(material, {})
+        values = parse_slot(source, kind) or []
+        if kind == "item":
+            options["fixed", material].update(values)
+        for stat in definition.get("stats", []):
+            options[kind, stat].update(values)
+            if kind == "item" and definition.get("craftable"):
+                options["craftable", stat].update(values)
+    return options
+
+
+def part_slots(row, raw, options, parse_slot):
+    result = raw.get("result")
+    part = result.get("item") if isinstance(result, dict) else result
+    name = part.split(":", 1)[1] if isinstance(part, str) and part.startswith("modernfoundry:") else ""
+    stat = "modernfoundry:" + PART_STATS.get(name, name)
+    if row["type"] != "modernfoundry:table_casting_material":
+        # pattern identifies the part layout. Only pattern_item is an ingredient.
+        tool = raw.get("pattern_item", {"tag": "modernfoundry:patterns/default"})
+        kind = "item" if raw.get("allow_uncraftable") else "craftable"
+    else:
+        tool, kind = raw.get("cast"), "fluid"
+    inputs = [parse_slot(tool, "item")]
+    if row["type"] == "modernfoundry:item_part_builder":
+        if isinstance(result, dict):
+            row["outputCount"] = result.get("count", 1)
+        if "material" in raw:
+            inputs.append(sorted(options.get(("fixed", raw["material"]), ())))
+    else:
+        inputs.append(sorted(options.get((kind, stat), ())))
+    row["inputs"] = [{"raw": values, "alts": [], "count": 1} for values in inputs if values]
+    row["materialCost"] = raw.get("cost", raw.get("item_cost"))
+    if not all(inputs):
+        row["blockedReason"] = "缺少图案、铸模或匹配的材料属性"
 
 
 def void_miner(raw):

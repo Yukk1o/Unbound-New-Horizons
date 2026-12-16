@@ -23,6 +23,44 @@ def graph(entry, parts=None):
 
 
 class SourceRulesTests(unittest.TestCase):
+    def test_part_builder_requires_matching_material_and_pattern(self):
+        part = record("modernfoundry:part_builder", pattern="modernfoundry:pick_head",
+                      result={"item": "modernfoundry:pick_head"}, cost=2)
+        wood = dict(record("modernfoundry:material", material="m:wood",
+                           ingredient={"item": "minecraft:oak_planks"}), id="m:wood")
+        stats = {"m:wood": {"craftable": True, "stats": ["modernfoundry:head"]}}
+        rows, *_ = normalize_all([part, wood], {}, stats_by_material=stats)
+        self.assertEqual([s["raw"] for s in rows[0]["inputs"]],
+                         [["#item:modernfoundry:patterns/default"], ["minecraft:oak_planks"]])
+        self.assertEqual(rows[0]["materialCost"], 2)
+        stats["m:wood"]["craftable"] = False
+        self.assertIn("blockedReason", normalize_all([part, wood], {}, stats_by_material=stats)[0][0])
+
+    def test_sand_pattern_uses_sand(self):
+        part = record("modernfoundry:item_part_builder", pattern="modernfoundry:pick_head",
+                      pattern_item={"tag": "c:sands/red"}, result={"item": "m:cast", "count": 4})
+        row = normalize_all([part], {})[0][0]
+        self.assertEqual([s["raw"] for s in row["inputs"]], [["#item:c:sands/red"]])
+        self.assertEqual(row["outputCount"], 4)
+
+    def test_cast_needs_non_composite_fluid(self):
+        part = record("modernfoundry:table_casting_material", cast={"item": "m:cast"},
+                      result="modernfoundry:pick_head", item_cost=2)
+        iron = dict(record("modernfoundry:material_fluid", output="m:iron",
+                           fluid={"tag": "c:molten_iron", "amount": 90}), id="m:iron")
+        stats = {"m:iron": {"stats": ["modernfoundry:head"]}}
+        rows, *_ = normalize_all([part, iron], {}, stats_by_material=stats)
+        self.assertEqual([s["raw"] for s in rows[0]["inputs"]], [["m:cast"], ["#fluid:c:molten_iron"]])
+        iron["json"]["input"] = "m:other"
+        self.assertIn("blockedReason", normalize_all([part, iron], {}, stats_by_material=stats)[0][0])
+
+    def test_vat_needs_both_reagents(self):
+        vat = record("enderio:vat_fermenting", left_reagent="enderio:blaze_powder",
+                     right_reagent="c:dusts/redstone", input={"fluid": "m:base", "amount": 1000},
+                     output={"id": "m:result", "amount": 1000})
+        self.assertEqual([s["raw"] for s in graph(vat)[0]["inputs"] if not s.get("machine")],
+                         [["fluid:m:base"], ["#item:enderio:blaze_powder"], ["#item:c:dusts/redstone"]])
+
     def test_mmcr_implicit_direction_and_fluid_amount(self):
         fluid = {"type": "minecraft:fluid", "fluid": {"type": "neoforge:single", "fluid": "x:water"}, "amount": 500}
         out = {"type": "minecraft:item", "io": "output", "stack": {"id": "x:out"}, "chance": .5}
