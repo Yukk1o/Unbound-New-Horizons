@@ -457,18 +457,8 @@ BlockEvents.rightClicked(event => {
 	const out = CAULDRON_WASH[event.item.id]
 	if (!out) return
 
-	let lvl = 3
-	try {
-		const p = block.properties
-		const v = (p && p.get) ? p.get('level') : (p ? p.level : null)
-		if (v) lvl = parseInt(String(v))
-	} catch (e) { lvl = 3 }
-	if (!lvl || lvl < 1) return
-
-	event.cancel()
-	const held = event.item
-	if (held.shrink) held.shrink(1)
-	else held.setCount(held.count - 1)
+	const lvl = Number(block.properties.level)
+	if (lvl !== 1 && lvl !== 2 && lvl !== 3) return
 
 	const nl = lvl - 1
 	try {
@@ -476,7 +466,13 @@ BlockEvents.rightClicked(event => {
 		else block.set('minecraft:water_cauldron', { level: String(nl) })
 	} catch (e) {
 		console.error('[矿链] 炼药锅水位更新失败：' + e)
+		return
 	}
+	const held = event.item
+	if (held.shrink) held.shrink(1)
+	else held.setCount(held.count - 1)
 	event.player.give(Item.of(out))
+	// KubeJS 的 cancel() 会立即退出回调，必须在洗矿完成后调用。
+	event.cancel()
 })
 console.info('[矿链] 炼药锅洗净已挂载：水锅右键污浊粉 → 干净粉（每次耗 1 格水）')
