@@ -29,6 +29,15 @@ class CycleTests(unittest.TestCase):
         g["recipes"]["a"]["inputs"][0]["alts"].append("other")
         self.assertFalse(list(dependencies(g)))
 
+    def test_required_loop_needs_every_alternative(self):
+        g = graph(("a", "A", ["B", "C"]), ("b", "B", ["A"]), ("c", "C", ["A"]))
+        g["health"] = {"cycleProbes": ["A"], "targets": {"B": False}}
+        loop, = inspect(g, quests(), [])["active"][0]["requiredLoops"]
+        self.assertEqual(loop["targets"], ["B"])
+        self.assertEqual([s["recipe"] for s in loop["steps"]], ["a", "b", "c"])
+        g["recipes"]["c"]["inputs"][0]["alts"].append("C")
+        self.assertFalse(inspect(g, quests(), [])["active"][0]["requiredLoops"])
+
     def test_nested_alternatives_and_external_sources(self):
         rows = (("a", "A", ["B", "C"]), ("b", "B", ["A"]), ("c", "C", ["A"]))
         g = graph(*rows)

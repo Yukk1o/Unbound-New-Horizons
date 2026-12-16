@@ -83,7 +83,22 @@ if __name__ == '__main__':
     args = parser.parse_args()
     snapshot(args.client, args.mods)
 
-def ore_sources(data, unknown, patch_blocks=()):
+def column_variants(features, key, seen=()):
+    if not isinstance(key, str) or key in seen:
+        return
+    obj = features.get(key, {})
+    if obj.get("type") == "minecraft:block_column":
+        yield key
+    elif obj.get("type") == "minecraft:random_selector":
+        for choice in obj["config"]["features"]:
+            if choice["chance"] > 0:
+                yield from column_variants(features, choice["feature"].get("feature"), seen + (key,))
+            if choice["chance"] >= 1:
+                return
+        yield from column_variants(features, obj["config"]["default"].get("feature"), seen + (key,))
+
+
+def ore_sources(data, unknown, patch_blocks=(), columns=None):
     placed = defaultdict(set)
     for biome, features in data.get('features', {}).items():
         for key in features:
@@ -132,6 +147,11 @@ def ore_sources(data, unknown, patch_blocks=()):
             if not isinstance(nested, dict) or cfg.get('tries', 128) <= 0:
                 continue
             child = nested.get('feature')
+            if columns is not None and isinstance(child, str):
+                for variant in column_variants(data['worldgen/configured_feature'], child):
+                    if variant in data.get('interactions', {}).get('columns', {}):
+                        for dim in {d for b in biomes for d in dims[b]}:
+                            columns.add((dim, key, variant))
             if not isinstance(child, dict) or child.get('type') != 'minecraft:simple_block':
                 continue
             provider = child['config']['to_place']
@@ -139,7 +159,21 @@ def ore_sources(data, unknown, patch_blocks=()):
             if provider.get('type') == 'minecraft:simple_state_provider' and block in patch_blocks:
                 for dim in sorted({d for b in biomes for d in dims[b]}):
                     yield dim, block, key
-        if feature.get('type') not in ('minecraft:ore', 'minecraft:scattered_ore'):
+        kind = feature.get('type')
+        if kind in ('immersiveengineering:ie_ore', 'mekanism:ore'):
+            settings = data.get('worldLoot', {}).get('oreSettings', {})
+            if kind == 'immersiveengineering:ie_ore':
+                vein = feature['config']['type']['veinType'].lower()
+                setting = 'immersiveengineering:' + vein
+            else:
+                setting = key.split(':', 1)[1]
+                if not setting.startswith('ore_' + feature['config']['ore_type']['type'] + '_'):
+                    setting = key
+            if setting not in settings:
+                unknown[key] = '矿脉配置未核实'
+            if not settings.get(setting):
+                continue
+        elif kind not in ('minecraft:ore', 'minecraft:scattered_ore'):
             continue
         for dim in sorted({d for b in biomes for d in dims[b]}):
             for target in feature['config']['targets']:
@@ -280,7 +314,8 @@ def build(data, cfg, terrain):
     extra = defaultdict(list)
     for name, (block, item, chance, notes) in modifiers(data.get('worldLoot', {}), unknown):
         extra[block].append((name, item, chance, notes))
-    for dim, block, source in ore_sources(data, unknown, extra):
+    columns = set()
+    for dim, block, source in ore_sources(data, unknown, extra, columns):
         locations[dim, block, 'mine'][source] = ''
     for dim, block, source, template in structure_sources(data, unknown):
         locations[dim, block, 'salvage'].setdefault(source, template)
@@ -299,6 +334,18 @@ def build(data, cfg, terrain):
             starts.append('@dim/' + dim)
         elif rule.get('requires'):
             recipe('@travel/' + dim, 'travel', [slot([x]) for x in rule['requires']], '@dim/' + dim)
+    events = data.get('interactions', {})
+    for dim, key, variant in sorted(columns):
+        probe = events['columns'][variant]
+        root = probe['states'][0]
+        for item, high in sorted(probe['high'].items()):
+            low = probe['low'].get(item, 0)
+            notes = [f'整株破坏 · 抽样掉落 {low}–{high} · 需实际生成植株']
+            if 'age' in root.get('Properties', {}):
+                notes.append('生长阶段 ' + str(root['Properties']['age']))
+            recipe(f'@mine/{dim}/{key}/{variant}/{item}', 'mine', [slot(['@dim/' + dim])], item,
+                   mining={'dimension': dim, 'block': root['Name'], 'sources': {key: variant},
+                           'conditions': notes + [probe['file']]})
     for (dim, block, kind), evidence in sorted(locations.items()):
         if block in ('minecraft:air', 'minecraft:structure_void', 'minecraft:jigsaw', 'minecraft:structure_block',
                      'minecraft:water', 'minecraft:lava', 'minecraft:bedrock', 'minecraft:barrier'):
@@ -319,7 +366,7 @@ def build(data, cfg, terrain):
             inputs = [slot(['@dim/' + dim])]
             if block in tools:
                 inputs.append(slot(tools[block], tool=True))
-            elif block.endswith('_ore'):
+            elif block.endswith('_ore') or block.split(':')[-1].startswith(('ore_', 'deepslate_ore_')):
                 unknown[block] = '缺少矿石采掘等级，未放行'
                 inputs.append(slot(['@ability/mine/' + block], tool=True))
             inputs.extend(slot([x], tool=True) for x in conditions)
@@ -327,6 +374,14 @@ def build(data, cfg, terrain):
                    mining={'dimension': dim, 'block': block, 'sources': evidence,
                            'conditions': ['不使用精准采集'] if block == 'ae2:mysterious_cube'
                            and '@ability/silk_touch' not in conditions else []})
+    for r in recipes:
+        block = r.get('mining', {}).get('block')
+        if block in events.get('tools', {}):
+            choices = events['tools'][block]
+            if choices:
+                r['inputs'].append(slot(choices, tool=True))
+            else:
+                r['blockedReason'] = '破坏事件清除了掉落，未发现可用工具'
     return recipes, {'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

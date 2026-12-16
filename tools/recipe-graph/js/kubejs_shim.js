@@ -217,13 +217,21 @@
   globalThis.StartupEvents = noopEventGroup()
   globalThis.ClientEvents = noopEventGroup()
   globalThis.PlayerEvents = noopEventGroup()
-  const clicks = [], washing = []
+  const clicks = [], washing = [], exits = [], handlers = []
+  const interactions = { registrations: [], exits, tools: {}, columns: {} }
+  const eventExit = {}
+
   globalThis.BlockEvents = new Proxy(noopEventGroup(), {
     get(target, key) {
-      if (key !== 'rightClicked') return target[key]
-      return fn => {
-        if (typeof fn === 'function' && String(fn).includes('minecraft:water_cauldron'))
-          clicks.push({ file: state.currentFile, fn })
+      return (...args) => {
+        const fn = args.pop(), file = state.currentFile
+        const row = { file, event: key, block: args[0], status: '未模拟' }
+        interactions.registrations.push(row)
+        if (typeof fn !== 'function') return
+        if (key === 'rightClicked' && !args.length && String(fn).includes('minecraft:water_cauldron'))
+          clicks.push({ file, fn, row })
+        if ((key === 'drops' && typeof row.block === 'string') || (key === 'broken' && !args.length))
+          handlers.push({ file, fn, row })
       }
     }
   })
@@ -240,10 +248,39 @@
           : name === block.id && Number(props.level) === level - 1
       }
     }
-    fn({ hand: 'MAIN_HAND', block, item, cancel() { cancelled = true },
-         player: { give(stack) { given.push(stack) } } })
+    try {
+      fn({ hand: 'MAIN_HAND', block, item, cancel() { cancelled = true; throw eventExit },
+           player: { give(stack) { given.push(stack) } } })
+    } catch (e) {
+      if (e !== eventExit) throw e
+      if (item.count === 1 && !drained && !given.length) return eventExit
+    }
     if (cancelled && drained && item.count === 0 && given.length === 1 && given[0].count === 1)
       return given[0].id
+  }
+
+  function breakColumn(fn, states, random) {
+    const drops = {}, blocks = states.slice()
+    const pos = y => ({ y, getY: () => y, offset: (_, dy) => pos(y + dy), toShortString: () => String(y) })
+    const popItem = item => { drops[item.id] = (drops[item.id] || 0) + item.count }
+    const level = {
+      getBlockState(p) {
+        const entry = blocks[p.y] || { Name: 'minecraft:air' }
+        const block = {
+          builtInRegistryHolder: () => ({ key: () => ({ location: () => entry.Name }) }),
+          getStateDefinition: () => ({ getProperty: name => name })
+        }
+        return { getBlock: () => block, getValue: name => entry.Properties?.[name] }
+      },
+      removeBlock(p) { blocks[p.y] = null },
+      getBlock() { return { popItem } }
+    }
+    const original = Math.random
+    try {
+      Math.random = () => random
+      fn({ level, block: { id: states[0].Name, pos: pos(0), popItem } })
+    } finally { Math.random = original }
+    return drops
   }
 
   globalThis.ItemEvents = noopEventGroup()
@@ -905,12 +942,37 @@
     setFile: function (f) { state.currentFile = f },
     noteLoaded: function (rel, kind) { state.loadedScripts.push({ file: rel, kind: kind }) },
     recordError: function (file, phase, error) { state.errors.push({ file: file, phase: phase, error: error }); flushPending() },
-    probeCauldrons(file, ids) {
+    probeBlocks(file, ids, columns) {
       for (const click of clicks.filter(c => c.file === file)) {
+        click.row.status = '水锅三档水位'
+        const stopped = []
         for (const input of ids) {
           const output = probeWash(click.fn, input, 1)
-          if (output && [2, 3].every(level => probeWash(click.fn, input, level) === output))
+          if (output === eventExit) stopped.push(input)
+          else if (output && [2, 3].every(level => probeWash(click.fn, input, level) === output))
             washing.push({ file, input, output })
+        }
+        if (stopped.length) exits.push({ file, inputs: stopped })
+      }
+      for (const { fn, row } of handlers.filter(h => h.file === file)) {
+        if (row.event === 'drops') {
+          const keeps = id => {
+            const drops = { clear() { this.cleared = true } }
+            fn({ getTool: () => makeStack(id), getItemEntities: () => drops, getItems: () => drops })
+            return !drops.cleared
+          }
+          if (!keeps('minecraft:air')) {
+            interactions.tools[row.block] = ids.filter(keeps)
+            row.status = '保留掉落的工具候选'
+          }
+        } else {
+          for (const [name, states] of Object.entries(columns)) {
+            const low = breakColumn(fn, states, 0), high = breakColumn(fn, states, 0.999999)
+            if (Object.keys(high).length) {
+              interactions.columns[name] = { file, low, high, states }
+              row.status = '自然植株分段破坏'
+            }
+          }
         }
       }
     },
@@ -948,7 +1010,7 @@
         recipes[aid] = { type: a.type, json: a.json, layer: 'script', file: a.file, auto_id: a.auto_id }
       }
       return {
-        washing,
+        washing, interactions,
         stats: {
           originalCount: Object.keys(state.original).length + Object.keys(inactive).length,
           inactiveCount: Object.keys(inactive).length,

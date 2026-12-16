@@ -70,6 +70,13 @@ def prepare(archive, base):
     for folder in ('config', 'defaultconfigs'):
         if (ROOT / folder).is_dir():
             shutil.copytree(ROOT / folder, base / folder)
+    # Use the shipped world generation settings unless overridden by the repository.
+    with zipfile.ZipFile(archive) as pack:
+        for name in ("config/immersiveengineering-server.toml", "config/Mekanism/world.toml"):
+            target = base / name
+            if not target.exists() and "overrides/" + name in pack.namelist():
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_bytes(pack.read("overrides/" + name))
     (base / 'server.properties').write_text(
         'server-ip=127.0.0.1\nserver-port=25565\nwhite-list=true\nonline-mode=true\n'
         'view-distance=3\nsimulation-distance=3\nmax-players=1\n', 'utf8')

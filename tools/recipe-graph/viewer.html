@@ -214,10 +214,35 @@ if(data.health){
   const goals=Object.entries(h.targets)
   const group=section('目标不可达 · '+goals.filter(([,ok])=>!ok).length+' / '+goals.length,true)
   for(const [id,ok] of goals)jump(group,id,(ok?'✓ ':'○ ')+label(id))
+  const events=h.interactions
+  if(events?.registrations?.length){
+   const probes=section('KubeJS 方块交互 · '+events.registrations.length)
+   for(const stop of events.exits||[]){
+    const d=el('details',probes)
+    el('summary',d,'水锅交互中断 · '+stop.inputs.length+' 种输入','bad')
+    el('p',d,stop.file+' · event.cancel() 先于消耗和发放，未计入可达路线。')
+    for(const item of stop.inputs)jump(d,item,label(item))
+   }
+   for(const entry of events.registrations){
+    el('p',probes,entry.event+' · '+entry.status)
+    el('code',probes,entry.file+(entry.block?' · '+entry.block:''))
+   }
+  }
   const gate=data.questReport?.cycleGate
   if(gate){
    const panel=section('CI · 缺少首件来源的闭环 · '+gate.length,false)
    el('p',panel,'首件来源待核实。图谱缺少入口，游戏中可能还有其他途径。每组展示一条回路，点击步骤查看配方。完整证据见 cycle_report.json。')
+   for(const row of gate)for(const loop of row.requiredLoops||[]){
+    const check=el('details',panel)
+    el('summary',check,'首件核对 · '+label(loop.anchor)+' · '+loop.steps.length+' 条配方','bad')
+    el('p',check,'假如没有首件，每条配方至少有一个槽位无法满足。受影响目标 · '+loop.targets.map(label).join('、'))
+    for(const step of loop.steps){
+     const b=btn(check,label(step.output)+' 需要 '+step.choices.map(label).join(' 或 ')+' ↗',()=>{
+      dialog.close();$('view').value='graph';go(step.output,step.recipe)
+     },'entry')
+     el('code',b,step.recipe)
+    }
+   }
    for(const row of gate){
     const d=el('details',panel)
     el('summary',d,label(row.item)+' · '+row.steps.length+' 步')

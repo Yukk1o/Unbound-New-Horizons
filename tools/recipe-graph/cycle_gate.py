@@ -102,6 +102,45 @@ def dependencies(graph):
                        recipes=sorted({r["recipe"] for rows in evidence.values() for r in rows}))
 
 
+def required_loop(evidence, anchor, targets):
+    """Propagate the absence of a first copy, not the presence of a free seed."""
+    if anchor not in evidence:
+        return
+    depth, proof = {anchor: 0}, {}
+    while True:
+        added = {}
+        for item, rows in evidence.items():
+            if item in proof:
+                continue
+            checks = []
+            for row in rows:
+                choices = [s for s in row["slots"] if all(x in depth for x in s["choices"])]
+                if not choices:
+                    break
+                slot = min(choices, key=lambda s: (max(depth[x] for x in s["choices"]),
+                                                    len(s["choices"]), s["choices"]))
+                checks.append({"output": item, "recipe": row["recipe"], **slot})
+            else:
+                proof[item] = checks
+                if item != anchor:
+                    added[item] = 1 + max(depth[x] for s in checks for x in s["choices"])
+        if not added:
+            break
+        depth.update(added)
+    if anchor not in proof:
+        return
+    # Keep the mandatory slots for every producer, including every tag choice.
+    todo, seen, steps = deque([anchor]), set(), []
+    while todo:
+        item = todo.popleft()
+        if item not in seen:
+            seen.add(item)
+            steps.extend(proof[item])
+            for s in proof[item]:
+                todo.extend(s["choices"])
+    return {"anchor": anchor, "steps": steps, "targets": sorted(set(targets) & depth.keys())}
+
+
 def dependency_key(identity, aliases):
     # Preserve original recipe IDs and slot numbers in the proof and links.
     # Only the whitelist key uses the canonical ID and unordered mandatory slots.
@@ -116,6 +155,10 @@ def inspect(graph, quests, rules, aliases=None):
         return dependency_key(identity, aliases or {}) if row["kind"] == "dependency" else identity
 
     rows = list(dependencies(graph))
+    health = graph.get("health", {})
+    for row in rows:
+        row["requiredLoops"] = [loop for anchor in health.get("cycleProbes", [])
+                                if (loop := required_loop(row["inputs"], anchor, health.get("targets", {})))]
     book = quests["book"]["quests"]
     edges = {x: set(q["parents"]).intersection(book) for x, q in book.items()}
     for group in components(edges):
@@ -133,7 +176,7 @@ def inspect(graph, quests, rules, aliases=None):
             row["verification"] = "任务配置存在回路"
         else:
             row["verification"] = "期望产量待核实" if row.get("uncertain") else "配方收支存在增殖"
-    return {"active": active, "ignored": ignored}
+    return {"active": active, "ignored": ignored, "interactions": health.get("interactions", {})}
 
 TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环", "cycle": "往返净增殖"}
 
@@ -143,6 +186,15 @@ def markdown(report, name, limit=None):
     lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
              "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
+    events = report.get("interactions", {})
+    for stop in events.get("exits", []):
+        lines.extend([f"**水锅交互中断** · `{stop['file']}` · {len(stop['inputs'])} 种输入在消耗及产出前执行 "
+                      "`event.cancel()`，未计为可用路线。", ""])
+    if not limit and events.get("registrations"):
+        lines.extend(["### KubeJS 方块交互覆盖", ""])
+        for entry in events["registrations"]:
+            lines.append(f"- `{entry['file']}` · {entry['event']} {entry.get('block', '')} · {entry['status']}")
+        lines.append("")
     for kind, title in TITLES.items():
         group = [r for r in rows if r["kind"] == kind]
         lines.extend([f"### {title}（{len(group)}）", ""])
@@ -150,6 +202,13 @@ def markdown(report, name, limit=None):
             lines.append(f"- `{r['id']}` · {r['verification']}")
             if kind == "dependency":
                 lines[-1] += f" · {len(r['inputs'])} 种资源 · {len(r['recipes'])} 条配方"
+                for loop in r.get("requiredLoops", []):
+                    lines.append(f"  - 首件核对 `{loop['anchor']}`，以下每条配方至少有一个槽位无法从组外满足。"
+                                 "受影响目标 " + "、".join(loop["targets"]))
+                    for slot in loop["steps"]:
+                        lines.append(f"    - `{slot['output']}` → " + " 或 ".join(slot["choices"]) +
+                                     f" · `{slot['recipe']}`")
+                lines.append("  - 组内回路示例")
                 for step in r["steps"]:
                     tag = "机器" if step["machine"] else "原料"
                     lines.append(f"  - `{step['output']}` → `{step['input']}` · {tag}槽 {step['slot']} · `{step['recipe']}`")

@@ -45,6 +45,7 @@
     "modernfoundry:molten_ender",
     "unbound:rocket_fuel"
   ],
+  "cycleProbes": ["unbound:advanced_assembler", "kubejs:chip_die"],
   "startupProbes": ["ltxi:t2_circuit", "mekanism:alloy_infused", "fluid:kubejs:liquid_solder", "kubejs:flawless_diamond"],
   "terrain": {
     "minecraft:overworld": ["minecraft:oak_log", "minecraft:stone", "minecraft:deepslate", "minecraft:sand", "minecraft:gravel", "minecraft:dirt", "minecraft:clay"],

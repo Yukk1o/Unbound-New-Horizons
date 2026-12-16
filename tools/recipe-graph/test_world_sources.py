@@ -51,6 +51,32 @@ class WorldTests(unittest.TestCase):
             l0["mods"]["ae2"]["jar"] = "other.jar"
             self.assertNotIn("meteorite", prepare(l0, p, p))
 
+    def test_mod_ores_respect_configs(self):
+        mods = {"mekanism": {"jar": "Mekanism-1.21.1-10.7.19.85.jar"},
+                "immersiveengineering": {"jar": "ImmersiveEngineering-1.21.1-12.4.2-194.jar"}}
+        d = mining.load()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            d["worldLoot"] = prepare({"mods": mods}, path, path)
+            blocks = {b for _, b, _ in mining.ore_sources(d, {})}
+            self.assertIn("immersiveengineering:ore_aluminum", blocks)
+            self.assertNotIn("immersiveengineering:ore_lead", blocks)
+            self.assertIn("mekanism:fluorite_ore", blocks)
+            (path / "Mekanism").mkdir()
+            (path / "Mekanism/world.toml").write_text("[fluorite]\nshouldGenerate=false")
+            d["worldLoot"] = prepare({"mods": mods}, path, path)
+            self.assertNotIn("mekanism:fluorite_ore", {b for _, b, _ in mining.ore_sources(d, {})})
+
+    def test_plant_needs_moon_and_stage(self):
+        d = mining.load()
+        key = "kubejs:moondew_stage3"
+        d["interactions"] = {"columns": {key: {"file": "test", "states": [{"Name": "kubejs:moondew_seg0",
+            "Properties": {"age": "3"}}], "low": {"x:fruit": 2}, "high": {"x:fruit": 3}}}}
+        rows, _ = mining.build(d, {}, {})
+        row, = [r for r in rows if r["outputs"] == ["x:fruit"]]
+        self.assertEqual(row["inputs"][0]["alts"], ["@dim/unbound:moon"])
+        self.assertIn("生长阶段 3", row["mining"]["conditions"])
+
     def test_sandbox_water_level_and_consumption(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -60,16 +86,23 @@ class WorldTests(unittest.TestCase):
             (root / "server_scripts/test.js").write_text("""
             BlockEvents.rightClicked(e => {
               if(e.block.id !== 'minecraft:water_cauldron')return
+              if(e.item.id === 'x:interrupted')e.cancel()
               const n = Number(e.block.properties.level)
-              if(e.item.id === 'x:dirty' || (n === 1 && e.item.id === 'x:partial'))e.item.shrink(1)
-              e.cancel()
+              if(e.item.id === 'x:dirty' || e.item.id === 'x:interrupted' || (n === 1 && e.item.id === 'x:partial'))e.item.shrink(1)
               if(n===1)e.block.set('minecraft:cauldron')
               else e.block.set('minecraft:water_cauldron',{level:n-1})
               e.player.give(Item.of('x:clean'))
+              e.cancel()
+            })
+            BlockEvents.drops('x:cable', e => {
+              if(e.getTool().id !== 'x:cutter')e.getItemEntities().clear()
             })""")
             subprocess.run(["node", mining.HERE / "js/harness.mjs", "--out", tmp, "--kubejs", tmp],
                            check=True, capture_output=True)
-            events = json.loads((root / "harness_result.json").read_text("utf8"))["washing"]
+            result = json.loads((root / "harness_result.json").read_text("utf8"))
+            self.assertEqual(result["interactions"]["exits"][0]["inputs"], ["x:interrupted"])
+            self.assertEqual(result["interactions"]["tools"]["x:cable"], ["x:cutter"])
+            events = result["washing"]
             row, = washing_recipes(events)
             self.assertEqual(row["outputs"], ["x:clean"])
             self.assertEqual([s["alts"][0] for s in row["inputs"]],

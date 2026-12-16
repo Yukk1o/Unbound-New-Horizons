@@ -1111,9 +1111,10 @@ def main():
             tool_parts[key] = part_ids(load_json_text(p.read_text("utf8")))
         import world_sources
         config = kubejs_dir.parent / "config"
-        if args.mods and (Path(args.mods).parent / "config/ae2-common.toml").is_file():
+        if args.mods and (Path(args.mods).parent / "config").is_dir():
             config = Path(args.mods).parent / "config"
         export_doc = {
+            "interactions": hr.get("interactions", {}),
             "washing": hr.get("washing", []),
             "worldLoot": world_sources.prepare(l0, kubejs_dir, config),
             "toolParts": tool_parts,

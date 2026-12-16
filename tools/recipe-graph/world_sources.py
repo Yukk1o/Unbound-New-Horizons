@@ -24,10 +24,40 @@ def bundled(mods):
     return state
 
 
+def ore_settings(mods, config):
+    snapshot = json.loads((Path(__file__).with_name("data") / "ore_settings.json").read_text("utf8"))
+    rules = {}
+    for mod, jar, filename in (
+        ("immersiveengineering", "ImmersiveEngineering-1.21.1-12.4.2-194.jar", "immersiveengineering-server.toml"),
+        ("mekanism", "Mekanism-1.21.1-10.7.19.85.jar", "Mekanism/world.toml"),
+    ):
+        if mods.get(mod, {}).get("jar") != jar:
+            continue
+        path = config / filename
+        cfg = snapshot[mod]
+        if path.is_file():
+            raw = tomllib.loads(path.read_text("utf-8-sig"))
+            cfg = raw.get("ores", {}) if mod == "immersiveengineering" else raw
+        for name, spec in cfg.items():
+            if not isinstance(spec, dict):
+                continue
+            if mod == "immersiveengineering":
+                rules[mod + ":" + name] = (spec.get("vein_size", 0) > 0 and spec.get("attempts_per_chunk", 0) > 0
+                                            and spec.get("min_y", 1) <= spec.get("max_y", 0))
+            else:
+                for variant, vein in spec.items():
+                    if isinstance(vein, dict):
+                        rules["ore_" + name + "_" + variant] = bool(
+                            spec.get("shouldGenerate") and vein.get("shouldGenerate")
+                            and vein.get("perChunk", 0) > 0 and vein.get("maxVeinSize", 0) > 0)
+    return rules
+
+
 def prepare(l0, kubejs, config):
     from copy import deepcopy
     from collect import load_json_text
     state = deepcopy(l0.get("worldLoot", {}))
+    state["oreSettings"] = ore_settings(l0["mods"], config)
     data = kubejs / "data"
     for path in sorted(data.glob("*/loot_modifiers/**/*.json")):
         ingest(state, "data/" + path.relative_to(data).as_posix(), load_json_text(path.read_text("utf-8-sig")))

@@ -832,6 +832,7 @@ def main():
     if "terrain" in config:
         import mining as world
         terrain_data = world.load()
+        terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
         terrain_data["itemTags"] = tags.get("item", {})
         blocks = terrain_data.get("tags/block", {})
@@ -1039,6 +1040,8 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    health["cycleProbes"] = config.get("cycleProbes", [])
+    health["interactions"] = doc.get("interactions", {})
     health["washing"] = {r["id"]: r["eventFile"] for r in washing}
     health["fireCrafting"] = fire
     health["solidifier"] = java_source

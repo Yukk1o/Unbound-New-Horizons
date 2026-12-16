@@ -83,6 +83,18 @@ for (const f of startupGlobals) {
 // ---------- 2. server_scripts ----------
 const serverDir = path.join(kubejsDir, 'server_scripts')
 const serverFiles = listJs(serverDir)
+// Use only explicit single-block layers. Randomized states need separate probes.
+const columns = {}
+const featureDir = path.join(kubejsDir, 'data/kubejs/worldgen/configured_feature')
+if (fs.existsSync(featureDir)) for (const file of fs.readdirSync(featureDir).filter(x => x.endsWith('.json'))) {
+  let feature
+  try { feature = JSON.parse(fs.readFileSync(path.join(featureDir, file), 'utf8')) } catch { continue }
+  const layers = feature?.config?.layers
+  if (feature.type === 'minecraft:block_column' && feature.config.direction === 'up' && layers?.length &&
+      layers.every(x => (x.height === 1 || (x.height.type === 'minecraft:constant' && x.height.value === 1)) &&
+        x.provider.type === 'minecraft:simple_state_provider'))
+    columns['kubejs:' + file.slice(0, -5)] = layers.map(x => x.provider.state)
+}
 let serverLoaded = 0
 for (const f of serverFiles) {
   const rel = 'server_scripts/' + f
@@ -92,9 +104,9 @@ for (const f of serverFiles) {
     vm.runInContext('(function () {\n' + code + '\n})()', ctx, { filename: rel, timeout: SCRIPT_LOAD_TIMEOUT })
     vm.runInContext(`__harness.noteLoaded(${ctxJson(rel)}, 'server')`, ctx)
     serverLoaded++
-    if (code.includes('minecraft:water_cauldron')) {
+    if (code.includes('BlockEvents.')) {
       const ids = [...new Set(code.match(/[a-z0-9_.-]+:[a-z0-9_./-]+/g) || [])]
-      vm.runInContext(`__harness.probeCauldrons(${ctxJson(rel)}, ${ctxJson(ids)})`, ctx, { timeout: HANDLER_TIMEOUT })
+      vm.runInContext(`__harness.probeBlocks(${ctxJson(rel)}, ${ctxJson(ids)}, ${ctxJson(columns)})`, ctx, { timeout: HANDLER_TIMEOUT })
     }
   } catch (e) {
     recordError(rel, 'script load', e)
@@ -135,6 +147,7 @@ fs.writeFileSync(path.join(outDir, 'harness_result.json'), JSON.stringify({
   meta,
   stats: result.stats,
   washing: result.washing,
+  interactions: result.interactions,
   inactive: result.inactive,
   handlers: result.handlers,
   loadedScripts: result.loadedScripts,
