@@ -1,0 +1,33 @@
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from recipe_graph.paths import TOOL_DIR
+
+
+@unittest.skipUnless(importlib.util.find_spec("mcp"), "optional MCP SDK")
+class McpTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stdio(self):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        data = {"recipes": {"demo": ["craft", [], ["target"], {}, {}, 1]},
+                "views": {"graph": {"target": "demo"}},
+                "diagnostics": {"solver": {"roots": [[], [], [], []], "gates": {}, "inactive": []},
+                                "phases": {"target": 0}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "index.html").write_text('<script id="data" type="application/json">'
+                                              + json.dumps(data) + '</script>', "utf8")
+            params = StdioServerParameters(command=sys.executable,
+                                           args=[str(TOOL_DIR / "ci.py"), "run", "mcp", "--out", tmp])
+            async with stdio_client(params) as pipes, ClientSession(*pipes) as client:
+                await client.initialize()
+                tools = await client.list_tools()
+                self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact"})
+                result = await client.call_tool("simulate_impact", {"changes": [{"op": "disable", "recipe": "demo"}]})
+                self.assertFalse(result.isError, result.content)
+                self.assertEqual(result.structuredContent["result"]["lost"]["rows"], ["target"])
+                result = await client.call_tool("diagnose", {"action": "item", "key": "target"})
+                self.assertTrue(result.structuredContent["result"]["reachable"])

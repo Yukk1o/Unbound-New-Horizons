@@ -1,0 +1,30 @@
+[
+  {
+    "op": "alternative",
+    "output": "new_horizoncore:basic_laser_cutter",
+    "type": "unbound:advanced_assembling",
+    "from": "unbound:advanced_assembler",
+    "to": "unbound:basic_assembler"
+  },
+  {
+    "op": "alternative",
+    "output": "mekanism:basic_infusing_factory",
+    "type": "minecraft:crafting_shaped",
+    "from": "#item:c:circuits/mv",
+    "to": "#item:c:circuits/lv"
+  },
+  {
+    "op": "alternative",
+    "output": "mekanism:basic_crushing_factory",
+    "type": "minecraft:crafting_shaped",
+    "from": "#item:c:circuits/mv",
+    "to": "#item:c:circuits/lv"
+  },
+  {
+    "op": "alternative",
+    "output": "mekanism:basic_injecting_factory",
+    "type": "minecraft:crafting_shaped",
+    "from": "#item:c:circuits/mv",
+    "to": "#item:c:circuits/lv"
+  }
+]

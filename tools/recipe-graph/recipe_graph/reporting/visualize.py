@@ -17,6 +17,7 @@ def build(graph, scenario=None, quests=None, coverage=None):
     if "origins" in graph:
         data["diagnostics"] = {
             "snapshot": graph["snapshot"],
+            "solver": graph.get("solver"),
             "origins": graph["origins"],
             "sources": {key: row["source"] for key, row in graph["recipes"].items()
                         if row.get("source", key) != key},

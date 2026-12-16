@@ -1099,6 +1099,8 @@ def main():
     health["blockedRecipes"] = {r["id"]: r["blockedReason"] for r in graph_recipes if r.get("blockedReason")}
     meta = doc.get("meta", {})
     graph = {
+        "solver": {"roots": [sorted(group) for group in seeds[:4]], "gates": seeds[4],
+                   "inactive": sorted(set(r["id"] for r in graph_recipes) - {r["id"] for r in active})},
         "snapshot": {k: meta[k] for k in ("source", "generatedAt", "exportedAt") if k in meta},
         "origins": {row["id"]: {k: row[k] for k in ("file", "jar", "layer") if row.get(k)}
                     for row in recipes_raw if row.get("id")},

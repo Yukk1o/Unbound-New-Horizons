@@ -181,17 +181,18 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
+    parser.add_argument("action", choices=("summary", "impact", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
+    parser.add_argument("--changes", help="impact 专用的 JSON 文件，- 表示从 stdin 读取")
     parser.add_argument("--limit", type=int, default=6)
     parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
     path = args.out / "index.html" if args.out.is_dir() else args.out
     result = {"schema": SCHEMA, "report": str(path), "action": args.action, "key": args.key}
     try:
-        if (args.action in ("summary", "trial")) != (args.key is None):
-            raise ValueError("summary 和 trial 无需 ID，其他命令需要查询词或 ID")
+        if (args.action in ("summary", "trial", "impact")) != (args.key is None):
+            raise ValueError("summary、trial 和 impact 无需 ID，其他命令需要查询词或 ID")
         if not 1 <= args.limit <= 50 or args.offset < 0:
             raise ValueError("limit 应为 1 到 50，offset 应为非负数")
         data = read_report(path)
@@ -200,7 +201,16 @@ def main():
                       warnings=[] if report.info else ["旧报告缺少来源、可达阶段和完整循环成员，空结果不能排除遗漏"])
         if not report.quests:
             result["warnings"].append("缺少任务与循环报告")
-        result["result"] = report.query(args.action, args.key)
+        if args.action == "impact":
+            from recipe_graph.graph.impact import impact
+            if not args.changes:
+                raise ValueError("impact 需要 --changes 文件路径或 -")
+            raw = sys.stdin.buffer.read() if args.changes == "-" else Path(args.changes).read_bytes()
+            result["result"] = impact(report, json.loads(raw))
+        elif args.changes is not None:
+            raise ValueError("--changes 仅用于 impact")
+        else:
+            result["result"] = report.query(args.action, args.key)
     except (KeyError, ValueError, OSError, TypeError, IndexError) as exc:
         result["error"] = {"type": type(exc).__name__, "message": str(exc)}
         if isinstance(exc, KeyError):

@@ -33,6 +33,42 @@ python ci.py run diagnose trial
 5. 取 `item` 返回的 ID，使用 `python ci.py run diagnose cycle 循环ID` 查看必需槽位和成员，使用 `python ci.py run diagnose audit 异常ID` 查看任务旁路、倍率或增殖证据。编号会随图谱变化。用 `quest` 逐级核对任务的 `parents`，任务依赖本身不保证游戏内锁定。
 6. `trial` 读取当前配置已计算的候选组合和逐项排除结果。没有配置时返回 null。试算不会修改配方，不能代替服内交互验证。
 
+## 自定义影响试算
+
+新版 HTML 保存求解时的四组来源、掉落维度门槛和停用配方。旧版报告可继续查询，缺少求解快照时请重新运行 `python ci.py static`。先通过 `item` 和 `recipe` 核对 ID、槽位的 `raw` 和设备条件。用以下命令重放[主线四项假设](../profiles/ubnh/impact-example.json)。
+
+```sh
+python ci.py run diagnose impact --out out --changes profiles/ubnh/impact-example.json
+```
+
+`--changes -` 从标准输入读取 UTF-8 JSON。传入 1 到 32 项变更，按数组顺序在内存里应用。以下各行是单项示例，使用时放入数组。
+
+| 操作 | JSON |
+| --- | --- |
+| 临时停用 | `{"op":"disable","recipe":"unbound:machine/advanced_assembler"}` |
+| 替换单个输入或设备 | `{"op":"replace","recipe":"unbound:advanced_assembling/basic_laser_cutter","from":"unbound:advanced_assembler","to":"unbound:basic_assembler"}` |
+| 保留原配方并增加选择 | `{"op":"alternative","output":"mekanism:basic_infusing_factory","type":"minecraft:crafting_shaped","from":"#item:c:circuits/mv","to":"#item:c:circuits/lv"}` |
+| 假设额外生产途径 | `{"op":"add","inputs":["minecraft:diamond","unbound:basic_assembler"],"output":"kubejs:flawless_diamond"}` |
+
+- 可以用单一产物 `output` 和配方类型 `type` 代替 `recipe`。配方和被替换槽位都必须唯一。替换使用原始 ID 或完整标签，新增路线的输入必须包括所有假设前置。只支持报告中已知资源和能从现有配方中唯一展开的标签。
+- 先复算原始可达集合及阶段，出现偏差则停止。每次调用都从同一报告开始，保留既有来源。删除唯一配方不会自动把产物视为天然资源。增加配方也不会删除已有的宽松来源。
+- 查看 `gained`、`lost`、`targets`、`phaseChanges` 和 `questItemChanges`。阶段 0 到 3 依次为严格、探索或假设、认可掉落、待核对掉落。任务按单项物品条件计数，标签有其他可达成员就仍然满足。不会推断任务完成、数量、产率、机器容量、供电、自动镜像或游戏内实际可执行性。模拟不会改写报告、游戏脚本和 CI 判定。
+
+## 本地 MCP 服务
+
+服务使用 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)，通过标准输入输出与本地客户端通信。仅在启动服务的环境安装可选依赖。普通 CI 和 JSON CLI 无需安装。以下为在工具目录内执行的 PowerShell 示例。
+
+```powershell
+python -m venv out/mcp-env
+out/mcp-env/Scripts/python.exe -m pip install -r requirements-mcp.txt
+out/mcp-env/Scripts/python.exe ci.py run mcp --out out
+```
+
+在客户端中将上述 Python 的绝对路径作为 `command`，把 `ci.py` 的绝对路径、`run`、`mcp`、`--out` 和报告绝对路径作为独立参数。由客户端启动时无需提前运行服务。进程启动时只读取固定报告一次，报告刷新后重新启动进程。工具调用不能指定其他文件或启动游戏。
+
+- `diagnose` 接受 `action`、可选的 `key` 以及分页参数。先调用 `{"action":"summary"}` 核对快照和 `canSimulate`。然后用 `{"action":"item","key":"unbound:advanced_assembler"}` 查看前置。
+- `simulate_impact` 接受 `changes` 数组和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
+
 ## 交付结论
 
 给出快照、物品和配方 ID、来源文件、必需槽位、已核对的替代途径、未覆盖机制和验证方法。分别说明扫描遗漏、图上闭环、临时服配方导出、玩家行为实测。若未找到生产者，继续核对脚本移除、交易、生成、战利品、任务奖励和机器交互。先定位原因，再决定是否改扫描器或另开游戏修复分支。
