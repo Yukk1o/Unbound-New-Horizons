@@ -1,4 +1,5 @@
 """Read IE structure templates and the pack's literal MMCR builders."""
+from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import DATA_DIR, REPO_ROOT
 import argparse
 import ast
@@ -170,7 +171,7 @@ def attach(recipes, records):
                 structures[k]["uses"].append(r["id"])
         r["inputs"].append({"raw": alts, "alts": alts, "machine": True})
         r["structure"] = key
-        if key == "unboundmm:assembly_foundry" and r["id"] in fluid_inputs:
+        if key in ACTIVE.fluid_ports and r["id"] in fluid_inputs:
             r["inputs"].append({"raw": ["@port/fluid_input_hatch"], "alts": candidates("fluid_input_hatch"),
                                 "count": 1, "machine": True})
             structures[key].setdefault("fluidInputRecipes", []).append(r["id"])

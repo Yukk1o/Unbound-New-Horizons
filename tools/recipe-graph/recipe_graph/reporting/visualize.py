@@ -1,5 +1,5 @@
 """Build one offline HTML file from the recipe graph and an optional simulation."""
-from recipe_graph.paths import OUT_DIR, WEB_DIR
+from recipe_graph.paths import OUT_DIR, WEB_DIR, SETTINGS, PROFILE_DIR
 import argparse
 import json
 from pathlib import Path
@@ -59,6 +59,7 @@ def build(graph, scenario=None, quests=None, coverage=None):
         for lang, labels in data["names"].items():
             missing = sorted(nodes - labels.keys())
             coverage[lang] = {"named": len(nodes) - len(missing), "missing": missing}
+    data["pack"] = SETTINGS.get("name", PROFILE_DIR.name)
     template = (WEB_DIR / "viewer.html").read_text(encoding="utf8")
     template = template.replace("__STRUCTURE_JS__", (WEB_DIR / "structure_view.js").read_text(encoding="utf8"))
     for ext in ("css", "html", "js"):

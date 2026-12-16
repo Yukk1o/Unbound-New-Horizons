@@ -2,10 +2,11 @@
 from collections import defaultdict, deque
 from datetime import datetime
 import json
-import re
+from recipe_graph.adapters import ACTIVE
 import struct
 from pathlib import Path
 
+from recipe_graph.paths import EXPORT_FILE, OUT_DIR, REPO_ROOT
 from recipe_graph.graph.quantities import effective
 
 KINDS = ('item', 'fluid', 'chemical')
@@ -62,9 +63,7 @@ def tool_predicate(value):
 
 # Defaults omitted by the respective MapCodecs when encoding.
 DEFAULTS = {
-    'unbound:separating': {'oil': 125, 'time': 200},
-    'unbound:electrolysis': {'rate': 2, 'energy': 32},
-    'unbound:zero_g_forging': {'time': 240},
+    **ACTIVE.defaults,
     'supplementaries:weathered_map': {'set_antique': False},
     'supplementaries:add_charges': {'charges_per_item': 1},
     'supplementaries:soap_clearing': {'dyed_items_amount': 1},
@@ -169,12 +168,6 @@ def codec_defaults(kind, body):
         if isinstance(texture, str) and isinstance(key, dict) and texture in key:
             body['texture'] = key[texture]
         body.setdefault('match_all', False)
-    if kind.startswith('new_horizoncore:'):
-        if body.get('isXEIHidden') is False:
-            del body['isXEIHidden']
-        if kind in ('new_horizoncore:corridor_life', 'new_horizoncore:habitat_life',
-                    'new_horizoncore:oxygen_field') and body.get('outputs') == {}:
-            del body['outputs']
     if kind == 'farmersdelight:cooking':
         body.setdefault('cookingtime', 200)
     if kind == 'farmersdelight:cutting':
@@ -224,12 +217,7 @@ def payload(row):
     if kind == 'enderio:sag_milling' and isinstance(body.get('outputs'), list):
         body['outputs'] = [{k: v for k, v in out.items() if k != 'chance' or v != 1}
                            if isinstance(out, dict) else out for out in body['outputs']]
-    if kind.startswith('new_horizoncore:') and isinstance(body.get('duration'), float) and body['duration'] > 0:
-        body['duration'] = int(body['duration'])
-    if kind in ('unbound:zero_g_forging', 'unbound:separating'):
-        field = 'ingredients' if kind == 'unbound:zero_g_forging' else 'choices'
-        if isinstance(body.get(field), list):
-            body[field] = [dict({'count': 1}, **v) if isinstance(v, dict) else v for v in body[field]]
+    ACTIVE.normalize(kind, body)
     if kind == 'mmcr:machine_recipe':
         if isinstance(body.get('tick_time'), float) and body['tick_time'] > 0:
             body['tick_time'] = int(body['tick_time'])
@@ -271,7 +259,7 @@ def mirror_permutations(left, right, changes):
     groups = defaultdict(list)
     for row in changes:
         key = row['id']
-        match = re.fullmatch(r'kubejs:series_mirror/((?:basic|adv)_unboundmm_plate_roller)_([0-9]+)', key)
+        match = ACTIVE.mirror and ACTIVE.mirror.fullmatch(key)
         if match:
             groups[match[1]].append(key)
     pairs = []
@@ -378,7 +366,7 @@ def compare(static, runtime):
 
 
 def report(static, kubejs, output, path=None):
-    source = path or kubejs / 'exported/ubnh_recipes.json'
+    source = path or kubejs / 'exported' / EXPORT_FILE
     try:
         runtime = json.loads(source.read_text('utf-8-sig'))
         data = compare(static, runtime)
@@ -410,3 +398,20 @@ def report(static, kubejs, output, path=None):
         data["message"] += f" 数量告警 {len(warnings)} 项，其中 {verified} 项按计算值核对一致。"
     (output / 'runtime_diff.json').write_text(json.dumps(data, ensure_ascii=False, indent=1), 'utf8')
     return data['message']
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshot", type=Path)
+    parser.add_argument("--out", type=Path, default=OUT_DIR)
+    parser.add_argument("--summary", type=Path)
+    args = parser.parse_args()
+    static = json.loads((args.out / EXPORT_FILE).read_text("utf8"))
+    message = report(static, REPO_ROOT / "kubejs", args.out, args.snapshot)
+    print(message)
+    if args.summary:
+        with args.summary.open("a", encoding="utf8") as stream:
+            print(message, file=stream)
+    if json.loads((args.out / "runtime_diff.json").read_text("utf8"))["status"] != "compared":
+        raise SystemExit(1)

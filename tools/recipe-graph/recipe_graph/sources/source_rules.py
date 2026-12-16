@@ -1,4 +1,5 @@
 """Distinguish missing inputs from machine-only sources before equipment is attached."""
+from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import DATA_DIR
 from collections import Counter, defaultdict
 import json
@@ -80,6 +81,8 @@ def material_stats(folder):
     if not mods.exists():
         return {}
     jar = json.loads(mods.read_text("utf8")).get("modernfoundry", {}).get("jar")
+    if not jar:
+        return {}
     snapshot = json.loads(DATA_DIR.joinpath("material_stats.json").read_text("utf8"))
     return snapshot["materials"] if jar == snapshot["jar"] else {}
 
@@ -135,7 +138,7 @@ def part_slots(row, raw, options, parse_slot):
 
 
 def void_miner(raw):
-    if raw.get("recipe_pool") != "unboundmm:void_miner":
+    if raw.get("recipe_pool") not in ACTIVE.energy_pools:
         return False
     reqs = raw.get("requirements")
     if not isinstance(reqs, list) or not all(isinstance(q, dict) for q in reqs):

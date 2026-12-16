@@ -1,6 +1,6 @@
 # 配方图 Docker CI
 
-宿主机每分钟检查一次 Yukk1o/Unbound-New-Horizons 的 `codex/recipe-graph` 分支。一次只运行一个任务，忙时的多次提交合并到下一次检查的最新提交。GitHub Actions 仍按工作流中的路径规则独立运行。
+示例配置让宿主机每分钟检查一次 Yukk1o/Unbound-New-Horizons 的 `codex/recipe-graph` 分支。一次只运行一个任务，忙时的多次提交合并到下一次检查的最新提交。GitHub Actions 仍按工作流中的路径规则独立运行。
 
 ## 查看结果
 
@@ -28,7 +28,9 @@ scp -r host:/data/ubnh-recipe-ci/last-good/. out/docker
 
 ## 部署
 
-在 Linux 宿主机上准备 Git、Python 3.11+、cron 和 Docker，使用有 Docker 权限的专用部署账户。在独立目录中放置经过审阅的 `watch.py` 和 `worker.sh`。分支提交不会自动更新宿主机脚本。更新脚本时须重新部署，保持 LF 换行。切换到使用 Python 包的版本时，须同步更新宿主机的 `worker.sh`，旧版仍调用已迁移的顶层脚本。
+在 Linux 宿主机上准备 Git、Python 3.11+、cron 和 Docker，使用有 Docker 权限的专用部署账户。在独立目录中放置经过审阅的 `watch.py` 和 `worker.sh`。分支提交不会自动更新宿主机脚本。更新脚本时须重新部署，保持 LF 换行。升级时一起更新 `watch.py` 和 `worker.sh`，并准备宿主机配置。旧版仍调用已迁移的顶层脚本。
+
+将 [host.example.json](host.example.json) 复制到部署目录的 `host.json`，核对仓库 URL、完整分支引用、镜像、容器名和配置路径。`profile` 相对于容器内的工具目录。宿主机只读取部署目录的配置，容器按选中的项目配置输出 `export-name.txt` 和对应的服务端快照。切换项目时使用独立部署目录，避免混用缓存和历史基线。
 
 1. 运行 `git init --bare repo.git` 和 `docker pull node:22-bookworm-slim`。
 2. 准备与 Debian 12 容器兼容的 `runtime/java/bin/java`、`javac`（JDK 21）、`runtime/bin/python`（3.11+）及 `runtime/lib` 中的标准库和动态依赖。

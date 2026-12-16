@@ -1,4 +1,22 @@
 {
+  "craftingTypes": {
+    "shaped": [
+      "enderio:shaped_entity_storage",
+      "excessive_utilities:keep_paintbrush",
+      "excessive_utilities:shaped_unstable",
+      "hilt:crafting_shaped_retextured",
+      "immersiveengineering:shaped_fluid",
+      "immersiveengineering:turn_and_copy",
+      "mekanism:mek_data",
+      "minecraft:crafting_shaped",
+      "modernfoundry:crafting_shaped_materials"
+    ],
+    "shapeless": [
+      "immersiveengineering:shapeless_fluid",
+      "minecraft:crafting_shapeless",
+      "modernfoundry:crafting_shapeless_materials"
+    ]
+  },
   "disabledPools": [
     "unboundmm:arc_alloy_furnace",
     "unboundmm:basic_laser_engraver",

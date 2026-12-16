@@ -5,9 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from recipe_graph.server.ci_server import install_probe
+from recipe_graph.adapters.ubnh.probe import install_probe
 from recipe_graph.checks.cycle_gate import enforce
-from recipe_graph.checks.interaction_check import classify_click, summarize
+from recipe_graph.adapters.ubnh.probe import classify_click, summarize
 
 
 def click(item, level):

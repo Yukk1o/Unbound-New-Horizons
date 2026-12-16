@@ -1,3 +1,7 @@
+"""UBNH cauldron and simulated player checks."""
+import json
+import re
+from recipe_graph.paths import PROFILE_DIR
 """Interpret the disposable server's interaction observations without granting items."""
 from collections import Counter
 
@@ -69,3 +73,37 @@ def lines(probe):
                    f"任务物品奖励命中 {len(result['rewards'])} 条。",
                    "- 只核对表内物品、物品标签和直接任务奖励。动态生成、交易和自定义脚本仍需另查。", ""])
     return output
+
+
+def install_probe(base):
+    """Install in the disposable copy only. Parse literal input/output pairs, never execute source here."""
+    scripts = base / 'kubejs/server_scripts'
+    source = (scripts / 'unbound_ore_chain.js').read_text('utf8')
+    table = re.search(r'(?ms)^\s*const\s+CAULDRON_WASH\s*=\s*\{(.*?)^\s*\}', source)
+    if not table:
+        raise ValueError('未找到炼药锅输入表，请核对测试用例')
+    cases = {}
+    for line in table[1].splitlines():
+        line = line.split('//', 1)[0].strip()
+        if not line:
+            continue
+        pair = re.fullmatch(r"""['"]([a-z0-9_.:/-]+)['"]\s*:\s*['"]([a-z0-9_.:/-]+)['"],?""", line)
+        if not pair or pair[1] in cases:
+            raise ValueError('炼药锅测试无法识别 ' + line)
+        cases[pair[1]] = pair[2]
+    if not cases:
+        raise ValueError('炼药锅测试用例为空')
+    template = (PROFILE_DIR / 'interaction_probe.js').read_text('utf8')
+    with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
+        f.write(template.replace('__WASHING__', json.dumps(cases)))
+
+
+def verify(results):
+    if results['errors'] or not results['loot']['checked']:
+        raise ValueError(f"交互测试导出失败 {results['errors']}")
+    print('Interaction probes:', len(results['clicks']), 'crafts:', len(results['crafts']))
+
+
+def failure(result):
+    if result and result["states"].get("washed", 0) != result["cases"]:
+        return "服务端洗粉未全部产生预期结果，详见 cycle_report.json"

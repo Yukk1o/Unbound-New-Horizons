@@ -78,6 +78,7 @@ jobs:
         run: |
           SERVER_DIR="$RUNNER_TEMP/mc-server"
           echo "SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
+          echo "EXPORT_FILE=$(python "$TOOL/ci.py" run ci_profile export)" >> "$GITHUB_ENV"
           mkdir "$SERVER_DIR"
           curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "$(python "$TOOL/ci.py" run ci_profile release)"
           python "$TOOL/ci.py" run ci_server "$SERVER_DIR" --prepare "$RUNNER_TEMP/$PACK"
@@ -106,7 +107,7 @@ jobs:
           python "$TOOL/ci.py" collect --server "$SERVER_DIR" --compare
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
-          python "$TOOL/ci.py" run runtime_graph "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python "$TOOL/ci.py" run runtime_graph "$SERVER_DIR/kubejs/exported/$EXPORT_FILE"
           python "$TOOL/ci.py" render --out "$live"
       - name: 跟踪同分支的配方差异
         env:
@@ -137,7 +138,7 @@ jobs:
             tools/recipe-graph/out/live/normalization_coverage.json
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
-            ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json
+            ${{ runner.temp }}/mc-server/kubejs/exported/${{ env.EXPORT_FILE }}
             ${{ runner.temp }}/mc-server/kubejs/exported/interaction_probe.json
             ${{ runner.temp }}/mc-server/compat.json
             ${{ runner.temp }}/mc-server/installer.log

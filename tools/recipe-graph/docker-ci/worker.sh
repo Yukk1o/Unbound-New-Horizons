@@ -9,6 +9,7 @@ cd /work/src
 tar xf /source.tar
 tool=$PWD/tools/recipe-graph
 server=/work/server
+export_file=$(python "$tool/ci.py" run ci_profile export)
 out=$tool/out
 live=$out/live
 ln -s /libraries "$server/libraries"
@@ -17,7 +18,7 @@ stage() { printf '\n[%s] %s\n' "$(date -u +%T)" "$*"; }
 finish() {
   local status=$?
   set +e
-  for f in "$server"/{logs/latest.log,logs/kubejs/server.log,compat.json,kubejs/exported/ubnh_recipes.json,kubejs/exported/interaction_probe.json} \
+  for f in "$server"/{logs/latest.log,logs/kubejs/server.log,compat.json,kubejs/exported/$export_file,kubejs/exported/interaction_probe.json} \
            "$out"/{runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md}; do
     if [[ -f "$f" ]]; then cp "$f" /result/; fi
   done
@@ -30,7 +31,7 @@ finish() {
 }
 trap finish EXIT
 stage "tests"
-python -m unittest discover -s "$tool"
+env -u RECIPE_CI_PROFILE python -m unittest discover -s "$tool"
 stage "prepare"
 python "$tool/ci.py" run ci_server "$server" --prepare /release.zip
 python "$tool/ci.py" run server_compat "$server"
@@ -46,23 +47,12 @@ fi
 python "$tool/ci.py" run server_log "$server" "$out"
 stage "runtime comparison"
 cd "$tool"
-python - <<'PY'
-import json
-from pathlib import Path
-from recipe_graph.runtime.runtime_diff import report
-out = Path("out")
-message = report(json.loads((out / "ubnh_recipes.json").read_text()), Path("../../kubejs"),
-                 out, Path("/work/server/kubejs/exported/ubnh_recipes.json"))
-print(message)
-with open("/result/summary.md", "a") as f:
-    print(message, file=f)
-if json.loads((out / "runtime_diff.json").read_text())["status"] != "compared":
-    raise SystemExit(1)
-PY
+snapshot="$server/kubejs/exported/$export_file"
+python ci.py run runtime_diff "$snapshot" --summary "$GITHUB_STEP_SUMMARY"
 previous=()
 if [[ -f /previous.json ]]; then previous=(--previous /previous.json --run "$BASELINE"); fi
 python ci.py run runtime_trend out/runtime_diff.json "${previous[@]}" --summary "$GITHUB_STEP_SUMMARY"
-python ci.py run runtime_graph "$server/kubejs/exported/ubnh_recipes.json"
+python ci.py run runtime_graph "$snapshot"
 stage "static and live graphs"
 python ci.py render > /result/static/check.log 2>&1 &
 graph_pid=$!
@@ -73,6 +63,7 @@ wait "$graph_pid" || static_status=$?
 if (( static_status )); then tail -40 /result/static/check.log; fi
 if (( static_status && static_status != 2 )); then exit "$static_status"; fi
 if (( live_status && live_status != 2 )); then exit "$live_status"; fi
+printf '%s\n' "$export_file" > /result/export-name.txt
 stage "cycle gate"
 python ci.py run cycle_gate "$out" "$live" --summary "$GITHUB_STEP_SUMMARY"
 exit "$(( static_status || live_status ? 2 : 0 ))"

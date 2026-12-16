@@ -1,0 +1,7 @@
+{
+  "remote": "https://github.com/Yukk1o/Unbound-New-Horizons.git",
+  "branch": "refs/heads/codex/recipe-graph",
+  "image": "node:22-bookworm-slim",
+  "container": "ubnh-recipe-ci",
+  "profile": "profiles/ubnh/ci_profile.json"
+}

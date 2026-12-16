@@ -1,5 +1,13 @@
 {
   "name": "UBNH",
+  "adapter": "ubnh",
+  "platform": "neoforge-1.21.1",
+  "projectRoot": "../../../..",
+  "snapshots": "../../data",
+  "exportFile": "ubnh_recipes.json",
+  "machines": "machines.json",
+  "serverFolders": ["config", "defaultconfigs"],
+  "patches": "patched-mods",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "release": {

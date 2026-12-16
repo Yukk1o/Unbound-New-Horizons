@@ -1,23 +1,28 @@
 """Attach reusable workstations to normalized recipes before indexing."""
-from recipe_graph.paths import PROFILE_DIR
+from recipe_graph.paths import MACHINES
 from collections import Counter, defaultdict
 from fnmatch import fnmatchcase
 import json
-from pathlib import Path
-
-SHAPED = {"minecraft:crafting_shaped", "immersiveengineering:shaped_fluid",
-          "mekanism:mek_data", "hilt:crafting_shaped_retextured", "excessive_utilities:shaped_unstable",
-          "excessive_utilities:keep_paintbrush", "modernfoundry:crafting_shaped_materials",
-          "immersiveengineering:turn_and_copy", "enderio:shaped_entity_storage"}
-SHAPELESS = {"minecraft:crafting_shapeless", "immersiveengineering:shapeless_fluid",
-             "modernfoundry:crafting_shapeless_materials"}
+from functools import lru_cache
 
 
-def needs_table(record):
+@lru_cache(maxsize=1)
+def default_types():
+    return crafting_types(json.loads(MACHINES.read_text("utf8")))
+
+
+def crafting_types(rules):
+    types = rules.get("craftingTypes", {})
+    return (set(types.get("shaped", ["minecraft:crafting_shaped"])),
+            set(types.get("shapeless", ["minecraft:crafting_shapeless"])))
+
+
+def needs_table(record, types=None):
+    shaped, shapeless = types or default_types()
     raw = record["json"]
-    if record["type"] in SHAPELESS:
+    if record["type"] in shapeless:
         return len(raw.get("ingredients", [])) > 4
-    if record["type"] not in SHAPED:
+    if record["type"] not in shaped:
         return False
     pattern = raw.get("pattern", [])
     if isinstance(pattern, dict):
@@ -30,7 +35,9 @@ def needs_table(record):
 
 def attach_machines(recipes, records, rules=None):
     if rules is None:
-        rules = json.loads((PROFILE_DIR / "machines.json").read_text("utf8"))
+        rules = json.loads(MACHINES.read_text("utf8"))
+    types = crafting_types(rules)
+    crafting = types[0] | types[1]
     raw = {r["id"]: r for r in records if isinstance(r.get("json"), dict)}
     disabled = {rid: r["json"]["recipe_pool"] for rid, r in raw.items()
                 if r.get("type") == "mmcr:machine_recipe"
@@ -51,8 +58,8 @@ def attach_machines(recipes, records, rules=None):
         if typ == "immersiveengineering:no_container_item" and record:
             base = record["json"].get("baseRecipe", {})
             record = {"json": base, "type": base.get("type")}
-        craft = bool(record and record["type"] in SHAPED | SHAPELESS)
-        if craft and record and needs_table(record):
+        craft = bool(record and record["type"] in crafting)
+        if craft and record and needs_table(record, types):
             required.append("minecraft:crafting_table")
         for pattern, parts in rules.get("machinesByRecipe", {}).items():
             if fnmatchcase(rid, pattern):

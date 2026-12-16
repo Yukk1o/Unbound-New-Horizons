@@ -326,7 +326,7 @@ class NormalizationTests(unittest.TestCase):
             self.assertEqual(result['absent'], ['unknown'])
 
     def test_compat_only_removes_unavailable_entries(self):
-        from recipe_graph.server.server_compat import omit
+        from recipe_graph.adapters.ubnh.compat import omit
         for name, mod in [
             ('data/mmcr/loot_table/blocks/create_stress_input_interface.json', 'create'),
             ('data/mmcr/loot_table/blocks/eae_me_extended_input_interface.json', 'extendedae'),

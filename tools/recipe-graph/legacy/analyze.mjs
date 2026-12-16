@@ -26,11 +26,14 @@ function parseArgs(argv) {
   return args;
 }
 const args = parseArgs(process.argv);
-const CONFIG_PATH = path.resolve(ROOT, args.config || path.join('tools', 'recipe-graph', 'profiles', 'ubnh', 'config.json'));
+const profilePath = path.resolve(process.env.RECIPE_CI_PROFILE || path.join(__dirname, '../profiles/ubnh/ci_profile.json'));
+const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8').replace(/^\uFEFF/, ''));
+const project = path.resolve(path.dirname(profilePath), profile.projectRoot || '.');
+const CONFIG_PATH = args.config ? path.resolve(ROOT, args.config) : path.resolve(path.dirname(profilePath), profile.graph);
 const OUT_DIR = path.resolve(ROOT, args.out || path.join('tools', 'recipe-graph', 'out'));
-let INPUT_PATH = args.input ? path.resolve(ROOT, String(args.input)) : path.resolve(ROOT, 'kubejs', 'exported', 'ubnh_recipes.json');
+let INPUT_PATH = args.input ? path.resolve(ROOT, String(args.input)) : path.resolve(project, 'kubejs', 'exported', profile.exportFile || 'recipes.json');
 if (!args.input && !fs.existsSync(INPUT_PATH)) {
-  const alt = path.resolve(ROOT, 'kubejs', 'exported', 'recipes');
+  const alt = path.resolve(project, 'kubejs', 'exported', 'recipes');
   if (fs.existsSync(alt)) INPUT_PATH = alt;
 }
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
@@ -366,7 +369,7 @@ for (let ri = 0; ri < rawRecipes.length; ri++) {
 }
 
 // ---------- 限制清单（从 KubeJS 脚本静态模拟得出）----------
-const restrictions = extractRestrictions(ROOT, {});
+const restrictions = extractRestrictions(project, {});
 const bannedOutputs = restrictions.bannedOutputs || {};
 const bannedIds = restrictions.bannedIds || {};
 const bannedTypes = restrictions.bannedTypes || {};

@@ -1,4 +1,5 @@
 """Extract static biome spawn evidence, keeping unresolved rules out of reachability."""
+from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import DATA_DIR, REPO_ROOT
 import argparse
 import gzip
@@ -89,7 +90,7 @@ def biome_index(data):
             for biome in expand(tag):
                 dims[biome].add(dim)
     for dim, src in data.get("dimension", {}).items():
-        if src.get("type") == "new_horizoncore:radial_rings":
+        if src.get("type") in ACTIVE.rings:
             for key in ("ice_biome", "ring_biome"):
                 dims[src[key]].add(dim)
             src = src["base"]
@@ -142,9 +143,11 @@ def resolve(data):
             for dim in sorted(dims[biome]):
                 evidence[mob][dim].append({"biome": biome, "source": source})
     for mob, world in data.get("creatureWorlds", {}).items():
-        dim = {"nether": "minecraft:the_nether", "end": "minecraft:the_end"}.get(world, "unbound:" + world)
+        if not ACTIVE.creatures:
+            continue
+        dim = {"nether": "minecraft:the_nether", "end": "minecraft:the_end"}.get(world, ACTIVE.creatures + ":" + world)
         if dim in data.get("dimension", {}) or dim in BASE:
-            evidence[mob][dim].append({"source": "assets/unbound/creatures.json", "biome": None})
+            evidence[mob][dim].append({"source": f"assets/{ACTIVE.creatures}/creatures.json", "biome": None})
     return {"lootHints": {m: h for m, h in data.get("loot_table/entities", {}).items() if h},
             "dimensionBiomes": {d: sorted(b for b in dims if d in dims[b]) for d in set().union(*dims.values())},
             "evidence": dict(evidence), "unresolved": unknown, "biomes": len(biomes)}
@@ -163,11 +166,11 @@ def load_spawns(cache=CACHE, overrides=REPO_ROOT / "kubejs/data"):
 def scan_jar(data, jar):
     from recipe_graph.collection.collect import load_json_text
     for name in sorted(jar.namelist()):
-        if name == "assets/unbound/creatures.json":
+        if ACTIVE.creatures and name == f"assets/{ACTIVE.creatures}/creatures.json":
             for row in json.loads(jar.read(name))["creatures"]:
                 world = row.get("world")
                 if world and row.get("id"):
-                    data.setdefault("creatureWorlds", {})["unbound:" + row["id"]] = world
+                    data.setdefault("creatureWorlds", {})[ACTIVE.creatures + ":" + row["id"]] = world
         elif PATH.fullmatch(name):
             ingest(data, name, load_json_text(jar.read(name).decode("utf-8-sig")))
 

@@ -1,4 +1,5 @@
 """Conservative item/fluids yield comparisons for explicitly supported recipe shapes."""
+from recipe_graph.adapters import ACTIVE
 from collections import Counter, defaultdict
 from fractions import Fraction
 from math import gcd
@@ -182,7 +183,7 @@ def balances(record, tags):
                 add(dict(value, amount=req["amount"]), io == "output", kind=kind, chance=req.get("chance", 1))
             else:
                 add(req, io == "output", kind=kind)
-    elif typ in ("unbound:assembling", "unbound:advanced_assembling", "new_horizoncore:coking"):
+    elif typ in ACTIVE.assembly_types:
         for group in ("inputs", "outputs"):
             for kind, stacks in raw[group].items():
                 if "energy" in kind:

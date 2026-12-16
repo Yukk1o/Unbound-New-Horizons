@@ -6,7 +6,7 @@ import unittest
 from recipe_graph.graph.health import bucket_recipes, startup_report
 from recipe_graph.graph.mobdrops import index_graph, build_routes, normalize_all, parse_source_specs
 from recipe_graph.checks.progression import scan_progression
-from recipe_graph.sources.solidifier import supplement, SNAPSHOT
+from recipe_graph.adapters.ubnh.solidifier import supplement, SNAPSHOT
 
 
 class HealthTests(unittest.TestCase):

@@ -25,7 +25,7 @@
   harness_result.json     沙箱日志 / 错误 / 统计
   collect_report.md/.json 采集报告
 """
-from recipe_graph.paths import DATA_DIR, OUT_DIR, REPO_ROOT, TOOL_DIR
+from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, REPO_ROOT, TOOL_DIR
 import argparse
 from recipe_graph.sources.source_rules import part_ids
 import gzip
@@ -956,7 +956,7 @@ def main():
     ap.add_argument("--skip-harness", action="store_true", help="只做静态扫描，不跑 Node 沙箱")
     ap.add_argument("--strict", action="store_true", help="沙箱有错误 / 脚本加载失败 / 回调中止时以退出码 2 结束（CI 用）")
     ap.add_argument("--github-summary", help="把摘要追加写入该文件（GitHub Actions 的 $GITHUB_STEP_SUMMARY）")
-    ap.add_argument("--runtime", type=Path, help="服务端快照，默认自动检测 kubejs/exported/ubnh_recipes.json")
+    ap.add_argument("--runtime", type=Path, help="服务端快照，默认自动检测 kubejs/exported/ 下配置的文件")
     ap.add_argument("--node", default="node", help="node 可执行文件")
     args = ap.parse_args()
 
@@ -1103,7 +1103,7 @@ def main():
         if st.get("errors"):
             for e in hr.get("errors", [])[:8]:
                 log(f"    ! {e.get('file')} [{e.get('phase')}] {str(e.get('error', ''))[:200]}")
-        # 兼容运行时导出格式（与 /ubnh_export_recipes 的 ubnh_recipes.json 同形，analyze.mjs --input 可直接读）
+        # 兼容运行时导出格式（与服务端导出同形，analyze.mjs --input 可直接读）
         eff_doc = json.loads((out_dir / "effective_recipes.json").read_text(encoding="utf-8"))
         tags_final = json.loads((out_dir / "tags_final.json").read_text(encoding="utf-8"))
         tags_final["chemical"] = resolved_tags.get("chemical", {})  # 化学品标签不经脚本事件，直接用静态展开结果
@@ -1148,8 +1148,8 @@ def main():
             },
             "recipes": [dict({"id": k}, **v) for k, v in sorted(eff_recipes.items())],
         }
-        (out_dir / "ubnh_recipes.json").write_text(json.dumps(export_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        log(f"[collect] 运行时同形导出：{out_dir / 'ubnh_recipes.json'}")
+        (out_dir / EXPORT_FILE).write_text(json.dumps(export_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        log(f"[collect] 运行时同形导出：{out_dir / EXPORT_FILE}")
         from recipe_graph.runtime.runtime_diff import report as runtime_report
         comparison = runtime_report(export_doc, kubejs_dir, out_dir, args.runtime)
         log("[runtime] " + comparison)

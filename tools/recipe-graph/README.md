@@ -34,6 +34,7 @@ python ci.py run cycle_gate out/debug
 | 目录 | 内容 |
 | --- | --- |
 | [profiles/ubnh](profiles/ubnh/) | 发布包、版本、机器、任务、白名单、模拟场景和服务端交互探针 |
+| [recipe_graph/adapters](recipe_graph/adapters/) | 显式注册包专用的解析规则、交互测试和服务端补丁 |
 | [recipe_graph/collection](recipe_graph/collection/) 和 [js](js/) | 采集数据包、任务和本地化名称，执行 KubeJS 沙箱 |
 | [recipe_graph/sources](recipe_graph/sources/) | 采掘、世界生成、生物生成和特殊获取方式 |
 | [recipe_graph/graph](recipe_graph/graph/) | 归一化、建图、设备与结构前置、可达性模拟 |
@@ -45,6 +46,6 @@ python ci.py run cycle_gate out/debug
 | [legacy](legacy/) | 保留的旧版 Node.js 分析工具 |
 | `out/` | 本地报告与中间文件，Git 忽略 |
 
-默认配置见 [ci_profile.json](profiles/ubnh/ci_profile.json)。环境变量 `RECIPE_CI_PROFILE` 可指定其他配置，配置引用的规则文件路径相对该配置解析。目前只验证 UBNH，机器规则、快照和交互探针仍与本包绑定。路径常量集中在 [paths.py](recipe_graph/paths.py)。
+默认配置见 [ci_profile.json](profiles/ubnh/ci_profile.json)。环境变量 `RECIPE_CI_PROFILE` 可指定其他配置，配置引用的规则文件路径相对该配置解析。完整流程目前只验证过 UBNH。新项目可从 [适配指南](docs/adapters.md) 和 [最小隔离测试](tests/core/test_profile.py) 开始。路径常量集中在 [paths.py](recipe_graph/paths.py)。
 
-具体规则、快照刷新和报告格式见 [检查参考](docs/reference.md)。部署见 [Docker CI](docker-ci/README.md)。升级到此目录结构时，请同步更新独立部署的 `worker.sh`。
+具体规则、快照刷新和报告格式见 [检查参考](docs/reference.md)。部署见 [Docker CI](docker-ci/README.md)。升级到此目录结构时，请同步更新独立部署的 `watch.py` 和 `worker.sh`，根据示例创建 `host.json`。

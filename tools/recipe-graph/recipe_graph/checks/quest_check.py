@@ -1,5 +1,5 @@
 """Cross-check FTB Quests against constrained recipe reachability."""
-from recipe_graph.paths import DATA_DIR, OUT_DIR, PROFILE_DIR, REPO_ROOT
+from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, rule_path, REPO_ROOT
 import argparse
 import json
 from pathlib import Path
@@ -255,10 +255,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     local = REPO_ROOT / "config/ftbquests/quests"
     p.add_argument("--quests", type=Path, default=local if (local / "chapters").is_dir() else DATA_DIR / "quests.json")
-    p.add_argument("--rules", type=Path, default=PROFILE_DIR / "quest_rules.json")
+    p.add_argument("--rules", type=Path, default=rule_path("questRules"))
     p.add_argument("--out", type=Path, default=OUT_DIR)
-    p.add_argument("--audit-config", type=Path, default=PROFILE_DIR / "audit_config.json")
-    p.add_argument("--whitelist", type=Path, default=PROFILE_DIR / "whitelist.json")
+    p.add_argument("--audit-config", type=Path, default=rule_path("audit"))
+    p.add_argument("--whitelist", type=Path, default=rule_path("whitelist"))
     p.add_argument("--strict", action="store_true")
     args = p.parse_args()
     book = load(args.quests) if args.quests.suffix == ".json" else load_book(args.quests)
@@ -267,15 +267,15 @@ def main():
     graph = load(out / "recipe_graph.json")
     tags = load(out / "tags_final.json")
     result = audit(graph, tags["item"], book, load(args.rules))
-    records = load(out / "ubnh_recipes.json")["recipes"]
+    records = load(out / EXPORT_FILE)["recipes"]
     if isinstance(records, dict):
         records = [{"id": k, **v} for k, v in records.items()]
     rules = load(args.whitelist)
     run_audit(result, graph, records, tags, load(args.audit_config), rules)
     probe = graph.get("health", {}).get("interactions", {}).get("server")
-    if probe:
-        from recipe_graph.checks.interaction_check import summarize
-        probe["result"] = summarize(probe, tags["item"], result["book"]["quests"])
+    from recipe_graph.adapters import PROBE
+    if probe and PROBE:
+        probe["result"] = PROBE.summarize(probe, tags["item"], result["book"]["quests"])
         result["serverProbe"] = probe
     cycles = write_reports(out, graph, result, rules)
     print("CI 循环检查待处理", len(cycles["active"]), "组")

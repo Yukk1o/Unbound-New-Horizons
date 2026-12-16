@@ -124,7 +124,8 @@ def variant(table, rid, lang):
 
 def lookup(names, resources, entities=()):
     result = {}
-    fallback = json.loads((DATA_DIR / "zh_cn_fallback.json").read_text(encoding="utf8"))
+    file = DATA_DIR / "zh_cn_fallback.json"
+    fallback = json.loads(file.read_text(encoding="utf8")) if file.is_file() else {}
     for lang, table in names.items():
         rows = {x: name for x in sorted(resources) if (name := translate(table, x) or variant(table, x, lang))}
         if lang == "zh_cn":

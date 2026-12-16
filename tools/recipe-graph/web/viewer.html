@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>配方图谱 · UBNH</title>
+<title>配方图谱</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#1a3536;background:#f6f8f7;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;--ink:#143b38;--green:#007963;--line:#dbe4e1}
 button,select,input{color:inherit;font:inherit;border:1px solid var(--line);border-radius:8px;background:white;min-height:40px;padding:0 12px;cursor:pointer}
@@ -58,7 +58,7 @@ __QUEST_CSS__
 #options p{font-size:13px;margin:6px 0;color:#506665}
 #options code{overflow-wrap:anywhere}
 </style>
-<header><div class="row"><svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12 18 5 31 12 18 19Z M5 12V25L18 32 31 25V12 M18 19V32 M11 9 24 16V22"/></svg><strong>配方图谱</strong><small>UBNH</small></div>
+<header><div class="row"><svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12 18 5 31 12 18 19Z M5 12V25L18 32 31 25V12 M18 19V32 M11 9 24 16V22"/></svg><strong>配方图谱</strong><small id="packName"></small></div>
 <div id="searchbox"><input id="search" type="search" placeholder="搜索名称、ID 或流体标签" aria-label="搜索资源或配方" autocomplete="off"><div id="hits"></div></div>
 <button hidden id="health" style="color:#103833">主线检查</button><button hidden id="buildings" style="color:#103833">多方块</button><button hidden id="quests" style="color:#103833">任务图</button><select id="view" aria-label="分析口径"></select></header>
 <main><article><div class="bar"><button id="back" aria-label="返回上一步">←</button><div class="fill"><h1 id="title"></h1><code id="resource"></code></div><select id="locale" aria-label="物品名称语言" title="物品名称语言"><option value="zh_cn">中文名</option><option value="en_us">English</option><option value="id">原始 ID</option></select><span id="state"></span></div>
@@ -72,6 +72,9 @@ __QUEST_HTML__
 'use strict'
 const $=id=>document.getElementById(id)
 const data=JSON.parse($('data').textContent), R=data.recipes, cfg=data.config
+$('packName').textContent=data.pack
+document.title+=' · '+data.pack
+const packKey=data.pack.toLowerCase()
 $('data').remove()
 const aliases={'immersiveengineering:creosote':'杂酚油','immersiveengineering:coke_oven':'焦炉','immersiveengineering:shaped_fluid':'有序流体合成','immersiveengineering:shapeless_fluid':'无序流体合成','cyber_ware_port:engineering':'逆向拆解','immersiveengineering:ingot_steel':'IE 钢锭','modernfoundry:steel_shard':'钢碎片','modernfoundry:steel_nugget':'匠魂钢粒','modernfoundry:steel_ingot':'匠魂钢锭','modernfoundry:molten_steel':'熔融钢','modernfoundry:melting':'匠魂熔化','modernfoundry:casting_table':'浇铸台','immersiveengineering:blastbrick':'高炉砖','new_horizoncore:steel_wrench':'钢扳手','minecraft:iron_ingot':'铁锭','minecraft:raw_iron':'粗铁','minecraft:furnace':'熔炉','minecraft:blast_furnace':'高炉','minecraft:iron_golem':'铁傀儡','minecraft:iron_ore':'铁矿石','minecraft:zombie':'僵尸','minecraft:husk':'尸壳','minecraft:zombie_villager':'僵尸村民','minecraft:iron_nugget':'铁粒','minecraft:smelting':'熔炉烧炼','minecraft:blasting':'高炉烧炼','minecraft:crafting_shaped':'有序合成','minecraft:crafting_shapeless':'无序合成','mmcr:void_miner_controller':'虚空矿机控制器','kubejs:void_miner_casing':'虚空矿机机壳','unbound:lunar_rocket':'月球火箭','unbound:ship_core':'飞船核心','unbound:optical_glass':'光学玻璃','unbound:hull_plate':'船体板','ltxi:t3_circuit':'三级电路','kubejs:advanced_electric_motor':'高级电动马达'}
 const dict=data.names
@@ -83,7 +86,7 @@ aliases['recipe_graph:drain']='倒出并返还空桶'
 aliases['recipe_graph:build']='多方块建造'
 for(const [key,s] of Object.entries(data.structures||{}))aliases['@built/'+key]='多方块 · '+s.name
 const locale=$('locale')
-try{const prev=localStorage.getItem('ubnh-name-language');if(['zh_cn','en_us','id'].includes(prev))locale.value=prev}catch{}
+try{const prev=localStorage.getItem(packKey+'-name-language');if(['zh_cn','en_us','id'].includes(prev))locale.value=prev}catch{}
 const pretty=x=>x.split(':').pop().replaceAll('_',' ')
 function label(x){
  if(locale.value==='id')return x
@@ -107,7 +110,7 @@ const mobLabel=x=>locale.value==='id'?x:dict[locale.value]['@'+x]||label(x)
 const named=x=>label(x)===x?x:label(x)+' · '+x
 const terms=x=>[x,dict.zh_cn[x],dict.en_us[x],aliases[x],pretty(x)].filter(Boolean).map(v=>v.toLowerCase())
 locale.onchange=()=>{
- try{localStorage.setItem('ubnh-name-language',locale.value)}catch{}
+ try{localStorage.setItem(packKey+'-name-language',locale.value)}catch{}
  clearSearch();render()
 }
 const P=new Map(),C=new Map(),all=new Set(Object.keys(data.drops)),skipped=new Set(data.skipped)

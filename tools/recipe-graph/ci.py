@@ -19,12 +19,13 @@ COMMANDS = {
     "quest_check": "recipe_graph.checks.quest_check",
     "quests": "recipe_graph.collection.quests",
     "resource_names": "recipe_graph.collection.resource_names",
+    "runtime_diff": "recipe_graph.runtime.runtime_diff",
     "runtime_graph": "recipe_graph.runtime.runtime_graph",
     "runtime_trend": "recipe_graph.runtime.runtime_trend",
     "server_compat": "recipe_graph.server.server_compat",
     "server_log": "recipe_graph.server.server_log",
     "simulate": "recipe_graph.graph.simulate",
-    "solidifier": "recipe_graph.sources.solidifier",
+    "solidifier": "recipe_graph.adapters.ubnh.solidifier",
     "spawns": "recipe_graph.sources.spawns",
     "structures": "recipe_graph.graph.structures",
     "visualize": "recipe_graph.reporting.visualize",
@@ -46,7 +47,7 @@ def collect(cfg, out, server, summary, compare):
         jar = server / library(cfg) / f"neoforge-{cfg['neoforge']}-universal.jar"
         args.extend(["--mods", server / "mods", "--neoforge", jar])
         if compare:
-            args.extend(["--runtime", server / "kubejs/exported/ubnh_recipes.json"])
+            args.extend(["--runtime", server / "kubejs/exported" / cfg["exportFile"]])
     elif compare:
         raise ValueError("--compare 需要 --server")
     if summary:
@@ -56,7 +57,7 @@ def collect(cfg, out, server, summary, compare):
 
 def render(cfg, out, summary=None):
     graph = out / "recipe_graph.json"
-    args = ["--input", out / "ubnh_recipes.json", "--config", cfg["graph"], "--audit-config", cfg["audit"], "--out", out, "--strict"]
+    args = ["--input", out / cfg["exportFile"], "--config", cfg["graph"], "--audit-config", cfg["audit"], "--out", out, "--strict"]
     if summary:
         args.extend(["--github-summary", summary])
     # A drop dependency is a gate failure. Still produce diagnostics before exiting.

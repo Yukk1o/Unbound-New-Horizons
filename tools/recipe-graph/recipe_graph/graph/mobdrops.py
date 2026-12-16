@@ -3,7 +3,7 @@
 """生物掉落物依赖表（并处理矿辞/标签）
 
 读取：
-  out/ubnh_recipes.json    配方集（静态采集产物，或游戏内 /ubnh_export_recipes 导出）
+  out/<exportFile>    配方集（静态采集产物，或服务端导出）
   out/mob_drops.json       生物→掉落物表（collect.py 生成；优先使用显式路径，其次内嵌表，最后同目录表）
   config.json              targets / sources / ignoreMobDrops
 
@@ -19,7 +19,8 @@
   out/mob_drops_report.md / out/mob_drops_report.json
   --strict 时，只要还有未忽略的生物掉落物依赖就以退出码 2 结束（供 CI 卡口）
 """
-from recipe_graph.paths import OUT_DIR, PROFILE_DIR
+from recipe_graph.adapters import ACTIVE
+from recipe_graph.paths import EXPORT_FILE, OUT_DIR, rule_path
 import argparse
 from recipe_graph.graph.quantities import effective
 from recipe_graph.sources.fire_crafting import attach_fire
@@ -35,8 +36,8 @@ from collections import Counter, defaultdict, deque
 from pathlib import Path
 
 DEFAULT_OUT = OUT_DIR
-DEFAULT_INPUT = DEFAULT_OUT / "ubnh_recipes.json"
-DEFAULT_CONFIG = PROFILE_DIR / "config.json"
+DEFAULT_INPUT = DEFAULT_OUT / EXPORT_FILE
+DEFAULT_CONFIG = rule_path("graph")
 
 # ----------------------------------------------------------------------
 # 配方归一化（JSON 形状 → 统一模型）
@@ -400,7 +401,7 @@ def normalize_recipe(rid, type_, raw):
             tag = raw.get(key)
             if isinstance(tag, str) and tag:
                 slots.append({"raw": [make_tag(tag.lstrip("#"), "item")], "alts": [], "count": 1})
-    if type_ == "unbound:electrolysis" and isinstance(raw.get("items"), list):
+    if type_ in ACTIVE.electrolysis and isinstance(raw.get("items"), list):
         choices = parse_slot(raw["items"], "item")
         if choices:
             slots.append({"raw": _dedupe(choices), "alts": [], "count": 1})
@@ -425,7 +426,7 @@ def normalize_recipe(rid, type_, raw):
             fluid = "fluid:immersiveengineering:creosote"
             out["outputs"] = _dedupe(outs + [fluid])
             out["fluidOutputs"] = {fluid: amount}
-    if type_ == "new_horizoncore:coking":
+    if type_ in ACTIVE.coking:
         for entry in raw.get("outputs", {}).get("fluid", []):
             content = entry.get("content", {})
             if isinstance(content.get("fluid"), str) and type(content.get("amount")) is int:
@@ -785,11 +786,11 @@ def main():
         pass
 
     ap = argparse.ArgumentParser(description="生物掉落物依赖表")
-    ap.add_argument("--input", default=str(DEFAULT_INPUT), help="ubnh_recipes.json 路径")
+    ap.add_argument("--input", default=str(DEFAULT_INPUT), help="配方集路径")
     ap.add_argument("--mob-drops", default=None, help="mob_drops.json 路径")
     ap.add_argument("--config", default=str(DEFAULT_CONFIG), help="config.json 路径")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录")
-    ap.add_argument("--audit-config", type=Path, default=PROFILE_DIR / "audit_config.json")
+    ap.add_argument("--audit-config", type=Path, default=rule_path("audit"))
     ap.add_argument("--targets", help="覆盖 config.targets（逗号分隔）")
     ap.add_argument("--strict", action="store_true", help="存在未忽略的生物掉落物依赖时退出码 2")
     ap.add_argument("--fail-unreachable", action="store_true", help="存在宽松口径不可达目标时退出码 3")
@@ -800,7 +801,7 @@ def main():
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     if not input_path.exists():
-        raise SystemExit(f"找不到配方输入：{input_path}（先跑 python ci.py run collect，或在游戏内 /ubnh_export_recipes）")
+        raise SystemExit(f"找不到配方输入：{input_path}（先跑 python ci.py run collect，或从服务端导出）")
 
     doc = json.loads(input_path.read_text(encoding="utf-8"))
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -885,8 +886,9 @@ def main():
     builds = attach(graph_recipes, recipes_raw) if config.get("multiblocks") else {"structures": {}}
     java_source = None
     if config.get("solidifierSnapshot"):
-        from recipe_graph.sources.solidifier import supplement
-        extra, java_source = supplement(input_path.parent)
+        if not ACTIVE.solidifier:
+            ap.error("当前适配器不支持固化机快照")
+        extra, java_source = ACTIVE.solidifier(input_path.parent)
         graph_recipes.extend(extra)
     fire = attach_fire(graph_recipes, recipes_raw, config.get("fireSurfaces", {}))
     machines = attach_machines(graph_recipes, recipes_raw) if config.get("checkMachines") else {}

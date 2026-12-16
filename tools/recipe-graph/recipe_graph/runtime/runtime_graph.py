@@ -1,5 +1,5 @@
 """Prepare graph input from a fresh runtime export, keeping the static baseline intact."""
-from recipe_graph.paths import OUT_DIR
+from recipe_graph.paths import EXPORT_FILE, OUT_DIR
 import argparse
 import json
 from pathlib import Path
@@ -47,9 +47,10 @@ def live_document(static, runtime):
 def prepare(folder, snapshot):
     def read(path):
         return json.loads(path.read_text('utf-8-sig'))
-    data = live_document(read(folder / 'ubnh_recipes.json'), read(snapshot))
+    data = live_document(read(folder / EXPORT_FILE), read(snapshot))
     probe = snapshot.with_name('interaction_probe.json')
-    if probe.is_file():
+    from recipe_graph.adapters import PROBE
+    if PROBE and probe.is_file():
         data.setdefault('interactions', {})['server'] = read(probe)
     live = folder / 'live'
     live.mkdir(exist_ok=True)
@@ -58,7 +59,7 @@ def prepare(folder, snapshot):
         raise ValueError('快照与对账报告时间不一致')
     diff['graphSource'] = data['meta']
     shutil.copyfile(folder / 'mods.json', live / 'mods.json')
-    for key, obj in [('ubnh_recipes', data), ('tags_final', data['tags']), ('runtime_diff', diff)]:
+    for key, obj in [(Path(EXPORT_FILE).stem, data), ('tags_final', data['tags']), ('runtime_diff', diff)]:
         (live / (key + '.json')).write_text(json.dumps(obj, ensure_ascii=False), 'utf8')
     print(data['meta'])
 

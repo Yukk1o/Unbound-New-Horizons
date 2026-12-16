@@ -57,4 +57,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path)
     args = parser.parse_args()
+    from recipe_graph.adapters import ACTIVE
+    if not ACTIVE.solidifier:
+        parser.error("当前适配器不支持固化机快照")
     SNAPSHOT.write_text(json.dumps(extract(args.jar), indent=2), encoding="utf8")

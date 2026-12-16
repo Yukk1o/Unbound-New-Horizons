@@ -9,7 +9,7 @@ const questItems=q=>q.tasks.map(t=>t.item?label(t.item):t.value||({checkmark:'�
 let current,localView=false,historyQ=[],positions=new Map(),qZ=1,qX=0,qY=0,bounds,mini
 const audit=qr?.audit
 const kinds={bypass:'疑似绕行',review:'待核对',cycle:'往返增殖',ratio:'倍率差异',scenario:'专项检查',ignored:'白名单'}
-const storedKey='ubnh-audit-v1:'+location.pathname
+const storedKey=packKey+'-audit-v1:'+location.pathname
 let localRules={},auditPage=null,gateFilter='all'
 try{localRules=JSON.parse(localStorage.getItem(storedKey)||'{}')}catch{}
 function updateFlags(){
@@ -101,7 +101,7 @@ function showAudit(filter,kind,query=''){
   btn(tabs,text+' '+counts[k],()=>showAudit(filter,k),k===kind?'active':'')
  }
  const advice={bypass:'常规路线用到前置物品，排除它后仍能凑齐任务物品种类。未验证数量和实际获取条件。',review:'这些路线证据不足，不标记在任务图上，也不计入严格检查。可按原因筛选。',
- cycle:'按一轮往返的期望值计算，不计燃料、能源及其他副产物。',ratio:'投入按比例归一化，显示单位产出相差至少 '+audit.threshold+' 倍的配方。',scenario:'按专项规则指定的设备和原料推导。',ignored:'本地标记仅影响当前浏览器。导出后替换 tools/recipe-graph/profiles/ubnh/whitelist.json，重新检查即可同步到 CI。'}
+ cycle:'按一轮往返的期望值计算，不计燃料、能源及其他副产物。',ratio:'投入按比例归一化，显示单位产出相差至少 '+audit.threshold+' 倍的配方。',scenario:'按专项规则指定的设备和原料推导。',ignored:'本地标记仅影响当前浏览器。导出后替换当前配置的 whitelist 文件，重新检查即可同步到 CI。'}
  el('p',head,advice[kind])
  if(kind==='review'){
   const gate=el('select',head)

@@ -13,11 +13,16 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
-REMOTE = "https://github.com/Yukk1o/Unbound-New-Horizons.git"
-BRANCH = "refs/heads/codex/recipe-graph"
-IMAGE = "node:22-bookworm-slim"
+# Deployment settings are owned by the host, never read from the checked-out commit.
+HOST = json.loads((ROOT / "host.json").read_text("utf8"))
+REMOTE = HOST["remote"]
+BRANCH = HOST["branch"]
+IMAGE = HOST["image"]
+NAME = HOST["container"]
+PROFILE = HOST["profile"]
+if not re.fullmatch(r"profiles/[\w-]+/[\w.-]+\.json", PROFILE):
+    raise ValueError("Invalid profile path")
 GIT = ["git", "--git-dir=" + str(ROOT / "repo.git")]
-NAME = "ubnh-recipe-ci"
 
 
 def publish(path, data):
@@ -61,7 +66,8 @@ def run(commit):
                        "--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                        "--user", f"{os.getuid()}:{os.getgid()}", "--memory=12g", "--cpus=6", "--pids-limit=1024",
                        "--tmpfs", "/tmp:exec,size=1g", "--tmpfs", "/work:exec,size=4g,mode=1777",
-                       "--log-driver=none", "--env", "MINECRAFT_EULA=true"]
+                       "--log-driver=none", "--env", "MINECRAFT_EULA=true",
+                       "--env", "RECIPE_CI_PROFILE=/work/src/tools/recipe-graph/" + PROFILE]
             for path, target in [(ROOT / "runtime", "/opt/ci"), (ROOT / "cache/release.zip", "/release.zip"),
                                  (ROOT / "cache/base/libraries", "/libraries"), (archive, "/source.tar"),
                                  (ROOT / "worker.sh", "/worker.sh")]:
@@ -79,8 +85,10 @@ def run(commit):
                 subprocess.run(["docker", "stop", "-t", "10", NAME], timeout=45)
                 raise
             state["exitCode"] = code
-            if code == 0 and all((result / f).is_file() for f in
-                                 ["runtime_diff.json", "live/index.html", "static/index.html", "ubnh_recipes.json"]):
+            manifest = result / "export-name.txt"
+            export = manifest.read_text().strip() if manifest.is_file() else ""
+            if code == 0 and re.fullmatch(r"[A-Za-z0-9_-]+\.json", export) and all((result / f).is_file() for f in
+                                 ["runtime_diff.json", "live/index.html", "static/index.html", export]):
                 state["status"] = "success"
                 point("last-good", result)
     finally:

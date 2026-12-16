@@ -1,5 +1,5 @@
 """对同一份 recipe_graph.json 做掉落移除前后对照，不修改游戏或原图。"""
-from recipe_graph.paths import OUT_DIR, PROFILE_DIR
+from recipe_graph.paths import OUT_DIR, rule_path
 import argparse
 import json
 import sys
@@ -126,12 +126,14 @@ def render(result):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--graph", type=Path, default=OUT_DIR / "recipe_graph.json")
-    p.add_argument("--scenario", type=Path, default=PROFILE_DIR / "iron_scenario.json")
+    p.add_argument("--scenario", type=Path, default=rule_path("scenario"))
     p.add_argument("--out", type=Path, default=OUT_DIR)
     p.add_argument("--no-salvage", action="store_true")
     p.add_argument("--without-source", action="append", default=[])
     p.add_argument("--disable", action="append", help="覆盖配置，可重复传 mob=item")
     args = p.parse_args()
+    if not args.scenario:
+        p.error("当前配置未启用模拟场景，请指定 --scenario")
     cfg = json.loads(args.scenario.read_text(encoding="utf8"))
     if args.no_salvage:
         cfg["noSalvage"] = True

@@ -1,11 +1,11 @@
 """Prepare an isolated CI instance, then wait for the live recipe export."""
-from recipe_graph.paths import PROFILE_DIR, REPO_ROOT
+from recipe_graph.paths import EXPORT_FILE, REPO_ROOT
+from recipe_graph.adapters import PROBE
 import argparse
 import hashlib
 import io
 import json
 import os
-import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -59,29 +59,6 @@ def install_mods(pack, patches, dest, client_only=None):
     print(len(list(dest.glob('*.jar'))), 'server jars')
 
 
-def install_probe(base):
-    """Install in the disposable copy only. Parse literal input/output pairs, never execute source here."""
-    scripts = base / 'kubejs/server_scripts'
-    source = (scripts / 'unbound_ore_chain.js').read_text('utf8')
-    table = re.search(r'(?ms)^\s*const\s+CAULDRON_WASH\s*=\s*\{(.*?)^\s*\}', source)
-    if not table:
-        raise ValueError('未找到炼药锅输入表，请核对测试用例')
-    cases = {}
-    for line in table[1].splitlines():
-        line = line.split('//', 1)[0].strip()
-        if not line:
-            continue
-        pair = re.fullmatch(r"""['"]([a-z0-9_.:/-]+)['"]\s*:\s*['"]([a-z0-9_.:/-]+)['"],?""", line)
-        if not pair or pair[1] in cases:
-            raise ValueError('炼药锅测试无法识别 ' + line)
-        cases[pair[1]] = pair[2]
-    if not cases:
-        raise ValueError('炼药锅测试用例为空')
-    template = (PROFILE_DIR / 'interaction_probe.js').read_text('utf8')
-    with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
-        f.write(template.replace('__WASHING__', json.dumps(cases)))
-
-
 def prepare(archive, base):
     cfg = load()
     with archive.open('rb') as f:
@@ -91,11 +68,11 @@ def prepare(archive, base):
         deps = json.loads(pack.read('modrinth.index.json'))['dependencies']
         if deps['neoforge'] != cfg['neoforge'] or deps['minecraft'] != cfg['minecraft']:
             raise ValueError('加载器版本不匹配')
-        install_mods(pack, ROOT / 'patched-mods', base / 'mods', cfg['clientOnly'])
+        install_mods(pack, ROOT / cfg.get('patches', 'patched-mods'), base / 'mods', cfg['clientOnly'])
     shutil.copytree(ROOT / 'kubejs', base / 'kubejs', ignore=shutil.ignore_patterns('exported', 'logs'))
-    if cfg['interactionProbe'] == 'ubnh':
-        install_probe(base)
-    for folder in ('config', 'defaultconfigs'):
+    if PROBE:
+        PROBE.install_probe(base)
+    for folder in cfg.get('serverFolders', []):
         if (ROOT / folder).is_dir():
             shutil.copytree(ROOT / folder, base / folder)
     # Use the shipped world generation settings unless overridden by the repository.
@@ -113,9 +90,9 @@ def prepare(archive, base):
 def run(base, timeout=600):
     if os.environ.get('MINECRAFT_EULA') != 'true':
         raise SystemExit('未配置 MINECRAFT_EULA=true，跳过服务端启动')
-    target = base / 'kubejs/exported/ubnh_recipes.json'
+    target = base / 'kubejs/exported' / EXPORT_FILE
     probe = target.with_name('interaction_probe.json')
-    testing = (base / 'kubejs/server_scripts/zzzz_interaction_probe.js').is_file()
+    testing = PROBE and (base / 'kubejs/server_scripts/zzzz_interaction_probe.js').is_file()
     if target.exists() or probe.exists():
         raise ValueError('必须使用无旧快照的新实例')
     (base / 'eula.txt').write_text('eula=true\n', 'utf8')
@@ -136,9 +113,7 @@ def run(base, timeout=600):
                     raise ValueError('运行时导出无有效编码记录')
                 if testing:
                     results = json.loads(probe.read_text('utf-8-sig'))
-                    if results['errors'] or not results['loot']['checked']:
-                        raise ValueError(f"交互测试导出失败 {results['errors']}")
-                    print('Interaction probes:', len(results['clicks']), 'crafts:', len(results['crafts']))
+                    PROBE.verify(results)
                 print('Runtime recipes:', len(rows))
                 break
             time.sleep(2)
