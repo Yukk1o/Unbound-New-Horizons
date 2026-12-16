@@ -98,11 +98,39 @@ class TemplateTests(unittest.TestCase):
 
 class TagTests(unittest.TestCase):
     def test_registered_item_conditions_are_version_bound(self):
-        from collect import absent_items, missing_mods
+        from collect import registry_facts, missing_mods
         row = {"neoforge:conditions": [{"type": "neoforge:item_exists", "item": "x:missing"}]}
         self.assertEqual(missing_mods(row, {"x"}, {"x:missing"}), ["x:missing"])
         self.assertEqual(missing_mods(row, {"x"}), [])
-        self.assertEqual(absent_items({"x": {"jar": "future.jar"}}), set())
+        self.assertEqual(registry_facts({"x": {"jar": "future.jar"}}), (set(), {}))
+
+    def test_plural_tag_folders_are_not_loaded(self):
+        from collect import scan_kubejs_data
+        with tempfile.TemporaryDirectory() as tmp:
+            for folder in ("items", "fluids", "item", "fluid"):
+                path = Path(tmp, "data", "x", "tags", folder, folder + ".json")
+                path.parent.mkdir(parents=True)
+                path.write_text('{"values":["x:member"]}', encoding="utf8")
+            layer, stats = scan_kubejs_data(tmp)
+            self.assertEqual(stats["legacy_plural_tag_files"], 2)
+            self.assertEqual(set(layer["tags"]["item"]), {"x:item"})
+            self.assertEqual(set(layer["tags"]["fluid"]), {"x:fluid"})
+
+    def test_nested_tag_removal_across_layers(self):
+        from collect import merge_tag_layers, expand_tags
+        base = {"item": {"fish": ["x:cod", "x:pufferfish"], "food": ["#fish"], "meal": ["#food"]}}
+        layer = {"item": {"food": {"remove": ["x:pufferfish"]}}}
+        def members(*layers):
+            return expand_tags(merge_tag_layers([base, layer, *layers]))[0]["item"]["meal"]
+        self.assertEqual(members(), ["x:cod"])
+        self.assertEqual(members({"item": {"food": ["x:pufferfish"]}}), ["x:cod", "x:pufferfish"])
+        self.assertEqual(members({"item": {"food": {"replace": True, "values": ["x:b"]}}}), ["x:b"])
+
+    def test_vanilla_tag_version(self):
+        from collect import VANILLA_TAGS_FILE
+        items = json.loads(VANILLA_TAGS_FILE.read_text("utf8"))["item"]
+        self.assertIn("minecraft:trim_templates", items)
+        self.assertNotIn("minecraft:wooden_tool_materials", items)
 
     def test_condition_order(self):
         conditions = {

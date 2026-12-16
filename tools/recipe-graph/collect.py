@@ -84,10 +84,17 @@ def mod_fingerprint(mods):
     return hashlib.sha256(json.dumps(jars).encode()).hexdigest()
 
 
-def absent_items(mods):
+def registry_facts(mods):
     # Negative evidence only for these observed IDs and exact mod/JAR manifests.
-    ref = json.loads((TOOL_DIR / "data/absent_items.json").read_text("utf8"))
-    return set(ref["items"]) if mod_fingerprint(mods) in ref["manifests"] else set()
+    ref = json.loads((TOOL_DIR / "data/registry_facts.json").read_text("utf8"))
+    if mod_fingerprint(mods) not in ref["manifests"]:
+        return set(), {}
+    generated = defaultdict(list)
+    for item in ref["woodItems"]:
+        name = item.split(":")[1].split("/")[-1]
+        tag = "way_signs" if name.startswith("way_sign_") else "cannon_boats"
+        generated["supplementaries:" + tag].append(item)
+    return set(ref["items"]), {"item": generated}
 
 
 def missing_mods(recipe, installed, absent=()):
@@ -133,14 +140,11 @@ def norm_tag_kind(k):
 def apply_tag_spec(table, tid, spec):
     """把一份标签 JSON（{values, replace, remove}）合并进 table[tag] 列表（同标签多来源取并集，replace 清空重来）。"""
     cur = table.setdefault(tid, [])
+    # Keep operations until nested tags have been expanded, including across layers.
     if spec.get("replace"):
-        cur[:] = list(spec.get("values", []))
-    else:
-        cur.extend(spec.get("values", []))
-    rem = spec.get("remove") or []
-    if rem:
-        rem_set = set(rem)
-        cur[:] = [x for x in cur if x not in rem_set]
+        cur[:] = [{"replace": True}]
+    cur.extend(spec.get("values", []))
+    cur.extend({"remove": v} for v in spec.get("remove", []))
 
 
 def parse_tag_json(data, installed=None):
@@ -384,6 +388,7 @@ def scan_mods(mods_arg):
                     kind, tid = norm_tag_kind(m[2]), f"{m[1]}:{m[3]}"
                     if m[2] in ("items", "fluids"):
                         st["legacy_plural_tag_files"] += 1
+                        continue
                 else:
                     continue
                 try:
@@ -457,6 +462,9 @@ def scan_kubejs_data(kubejs_dir, installed=None):
                 apply_tag_spec(l1["tags"]["chemical"], f"{m.group(1)}:{m.group(2)}", spec)
             continue
         m = DATA_TAG_RE.match(rel)
+        if m and m[2] in ("items", "fluids"):
+            st["legacy_plural_tag_files"] += 1
+            continue
         if m:
             try:
                 spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")), installed)
@@ -521,17 +529,20 @@ def expand_tags(raw):
         if tag not in table:
             unresolved.append({"kind": kind, "from": stack[0] if stack else tag, "ref": tag, "reason": "missing"})
             return []
-        out, seen = [], set()
-        for e in table[tag]:
-            if e.startswith("#"):
-                for x in resolve(kind, e[1:], stack + [tag]):
-                    if x not in seen:
-                        seen.add(x)
-                        out.append(x)
-            else:
-                if e not in seen:
-                    seen.add(e)
-                    out.append(e)
+        members = {}
+        for entry in table[tag]:
+            if isinstance(entry, dict) and entry.get("replace"):
+                members.clear()
+                continue
+            remove = isinstance(entry, dict)
+            e = entry["remove"] if remove else entry
+            values = resolve(kind, e[1:], stack + [tag]) if e.startswith("#") else [e]
+            for value in values:
+                if remove:
+                    members.pop(value, None)
+                else:
+                    members[value] = None
+        out = list(members)
         resolved[kind][tag] = out
         return out
 
@@ -648,13 +659,21 @@ def load_l0_snapshot(path):
     tags_layer = snap.get("tags") or {}
     l0 = {"recipes": snap["recipes"], "tags": merge_tag_layers([tags_layer]), "mods": snap["mods"],
           "loot_tables": snap.get("loot_tables", {})}
+    if Path(path).resolve() == DEFAULT_L0.resolve() and snap.get("format", 0) <= 3:
+        # This bundled snapshot included one tag solely from the obsolete tags/items path.
+        l0["tags"]["item"].pop("amendments:sets_on_fire", None)
+        # The original bundled snapshot flattened away NeoForge remove operations.
+        legacy = json.loads((TOOL_DIR / "data/l0_tag_removals.json").read_text("utf8"))
+        for kind, tags in legacy.items():
+            for key, removals in tags.items():
+                apply_tag_spec(l0["tags"][kind], key, {"remove": removals})
     return l0, snap.get("source", str(path)), snap.get("stats", {})
 
 
 def save_l0_snapshot(path, l0, source, stats):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     snap = {
-        "format": 3,
+        "format": 4,
         "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "source": Path(source).name,
         "stats": stats,
@@ -957,7 +976,7 @@ def main():
 
     # 按顶层 AND 条件检查模组及物品所属命名空间。嵌套的 not/or 不做推断。
     installed = set(l0["mods"]) | {"minecraft", "neoforge", "c"}
-    absent = absent_items(l0["mods"])
+    absent, dynamic_tags = registry_facts(l0["mods"])
     inactive = {rid: missing for rid, r in original.items()
                 if (missing := missing_mods(r["json"], installed, absent))}
     if not args.mods and not args.l0:
@@ -973,10 +992,10 @@ def main():
     # ---- 标签（底表：原版 vanilla_tags → jar → kubejs/data；同标签多来源取并集，replace 清空重来）----
     vanilla_layer = json.loads(VANILLA_TAGS_FILE.read_text(encoding="utf-8")) if VANILLA_TAGS_FILE.exists() else {}
     neo_layer = json.loads((TOOL_DIR / "data/neoforge_tags.json").read_text(encoding="utf8"))
-    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], l1["tags"]])
+    raw_tags = merge_tag_layers([vanilla_layer, neo_layer, l0["tags"], dynamic_tags, l1["tags"]])
     if absent:
         for name, members in raw_tags["item"].items():
-            raw_tags["item"][name] = [v for v in members if v not in absent]
+            raw_tags["item"][name] = [v for v in members if not isinstance(v, str) or v not in absent]
     resolved_tags, tag_unresolved = expand_tags(raw_tags)
     apply_tag_order(resolved_tags["item"], l0["mods"], l1["tags"]["item"])
 
@@ -991,7 +1010,8 @@ def main():
 
     # ---- 写中间产物 ----
     (out_dir / "original_recipes.json").write_text(
-        json.dumps({"stats": {"total": len(original)}, "recipes": original, "rawTags": raw_tags}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        json.dumps({"stats": {"total": len(original)}, "recipes": original, "rawTags": raw_tags,
+                    "absentItems": sorted(absent)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out_dir / "tags_static.json").write_text(json.dumps(resolved_tags, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out_dir / "mods.json").write_text(json.dumps(l0["mods"], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

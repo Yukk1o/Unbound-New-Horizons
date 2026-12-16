@@ -50,7 +50,11 @@ L2 沙箱语义对齐 KubeJS `2101.7.2`（已用 `javap` 核对 `RecipesKubeEven
 
 ## 标签（矿辞）处理
 
-优先级从低到高：`data/vanilla_tags.json`（原版底表，从本机 1.21.4 客户端 jar 提取并剔除 1.21.2+ 新物品）→ L0 jar（同标签多来源**取并集**，`replace` 清空重来、`remove` 剔除）→ L1 kubejs/data → L2 `ServerEvents.tags('item'/'fluid')` 的 add/remove。
+优先级从低到高：`data/vanilla_tags.json`（原版底表，从 Minecraft 1.21.1 服务端原始数据提取）→ L0 jar（同标签多来源**取并集**，`replace` 清空重来、`remove` 剔除）→ L1 kubejs/data → L2 `ServerEvents.tags('item'/'fluid')` 的 add/remove。
+`data/registry_facts.json` 记录服务端 `registeredItems` 核实的缺失物品及锦致装饰动态木制品。仅当模组 ID 和 JAR 文件名清单的 SHA-256 匹配时，才用于过滤物品存在条件、排除无效标签成员和展开路牌、炮艇标签。换包或改注册配置后应重新核实，同名 JAR 的内容变动无法仅靠清单识别。脚本添加的未注册成员可在 `out/harness_result.json` 的 `tagOps[].skipped` 查看。
+
+1.21.1 忽略旧的 `tags/items` 和 `tags/fluids` 目录。标签的 `remove` 在展开嵌套引用后按层执行，高优先级可以重新添加成员。旧版内置快照缺失的九组移除操作从发布包提取，保存在 `data/l0_tag_removals.json`。新版快照直接保留操作。
+
 最终展开（嵌套 `#tag` 递归、防环）写入 `out/tags_final.json`（`{item, fluid, chemical}`）并嵌入 `out/ubnh_recipes.json` 的 `tags`。
 
 - 槽位语义：标签 = 候选集合（OR），**任一成员可达即算满足**；标签产出展开成全部成员；解析不到/为空的标签进报告「未解析标签」（这类配方在游戏里也拿不到该原料，是矿辞缺口）。

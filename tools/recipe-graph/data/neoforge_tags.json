@@ -2595,6 +2595,13 @@
     "minecraft:smoker",
     "minecraft:stonecutter"
    ]
+  },
+  "neoforge:enchanting_fuels": {
+   "remove": [],
+   "replace": false,
+   "values": [
+    "#c:gems/lapis"
+   ]
   }
  },
  "version": "21.1.267"

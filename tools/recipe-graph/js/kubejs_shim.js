@@ -714,11 +714,18 @@
     return out
   }
 
+  var absentItems = new Set(INPUT.absentItems || [])
+
   function makeTagsEvent(registry, file) {
     function apply(op, tag, values) {
       var t = normTagName(tag)
       var vals = normTagValues(values)
-      state.tagOps.push({ registry: registry, op: op, tag: t, values: vals, file: file })
+      var skipped = []
+      if (registry === 'item' && op === 'add') {
+        skipped = vals.filter(x => absentItems.has(x))
+        vals = vals.filter(x => !absentItems.has(x))
+      }
+      state.tagOps.push({ registry: registry, op: op, tag: t, values: vals, file: file, skipped: skipped })
       if (registry !== 'item' && registry !== 'fluid') return
       var table = state.tags[registry]
       if (!table) table = state.tags[registry] = {}
@@ -829,7 +836,11 @@
           else values.delete(member)
         }
       }
-      for (var entry of raw[name] || []) apply(entry, true)
+      for (var entry of raw[name] || []) {
+        if (typeof entry === 'string') apply(entry, true)
+        else if (entry.replace) values.clear()
+        else apply(entry.remove, false)
+      }
       for (var op of edits.get(name) || []) {
         for (var entry of op.values) apply(entry, op.op === 'add')
       }
