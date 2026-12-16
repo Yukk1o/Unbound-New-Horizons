@@ -47,6 +47,9 @@ def prepare(folder, snapshot):
     def read(path):
         return json.loads(path.read_text('utf-8-sig'))
     data = live_document(read(folder / 'ubnh_recipes.json'), read(snapshot))
+    probe = snapshot.with_name('interaction_probe.json')
+    if probe.is_file():
+        data.setdefault('interactions', {})['server'] = read(probe)
     live = folder / 'live'
     live.mkdir(exist_ok=True)
     diff = read(folder / 'runtime_diff.json')

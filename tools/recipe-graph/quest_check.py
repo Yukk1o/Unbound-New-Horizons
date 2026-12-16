@@ -270,6 +270,11 @@ def main():
         records = [{"id": k, **v} for k, v in records.items()]
     rules = load(args.whitelist)
     run_audit(result, graph, records, tags, load(args.audit_config), rules)
+    probe = graph.get("health", {}).get("interactions", {}).get("server")
+    if probe:
+        from interaction_check import summarize
+        probe["result"] = summarize(probe, tags["item"], result["book"]["quests"])
+        result["serverProbe"] = probe
     cycles = write_reports(out, graph, result, rules)
     print("CI 循环检查待处理", len(cycles["active"]), "组")
     checks = result["audit"]

@@ -1,0 +1,71 @@
+"""Interpret the disposable server's interaction observations without granting items."""
+from collections import Counter
+
+
+def classify_click(row, expected):
+    level = row["level"]
+    before = f"Block{{minecraft:water_cauldron}}[level={level}]"
+    after = f"Block{{minecraft:water_cauldron}}[level={level-1}]" if level > 1 else "Block{minecraft:cauldron}"
+    held = row["input"]
+    items = Counter()
+    for stack in row["inventory"]:
+        items[stack["item"]] += stack["count"]
+    if row["before"] != before:
+        return "invalid"
+    if items == {held: 2} and row["after"] == before:
+        return "interrupted" if row["canceled"] else "unchanged"
+    if expected and row["after"] == after and items == {held: 1, expected: 1}:
+        return "washed"
+    return "unexpected"
+
+
+def summarize(probe, tags, quests):
+    mapping = probe["washing"]
+    cases = {(x, n) for x in [*mapping, "minecraft:stick"] for n in (1, 2, 3)}
+    states = Counter()
+    for row in probe["clicks"]:
+        item = row["input"]
+        if (item, row["level"]) not in cases:
+            raise ValueError("重复或未知的水锅测试")
+        cases.remove((item, row["level"]))
+        state = classify_click(row, mapping.get(item))
+        row["state"] = state
+        if item in mapping:
+            states[state] += 1
+        elif state != "unchanged":
+            raise ValueError("水锅对照组异常")
+    if cases or probe["errors"] or not mapping:
+        raise ValueError("服务端交互测试不完整")
+    if len(probe["crafts"]) != 5:
+        raise ValueError("高级装配机试配样本不完整")
+    loot = probe["loot"]
+    if not loot.get("diamondEntries") or not loot["checked"]:
+        raise ValueError("战利品表正对照失败")
+    targets = set(probe["targets"])
+    tag_hits, unknown = [], []
+    for entry in loot["tags"]:
+        if entry["tag"] not in tags:
+            unknown.append(entry)
+        for item in sorted(targets.intersection(tags.get(entry["tag"], []))):
+            tag_hits.append({**entry, "item": item})
+    rewards = [{"quest": key, "item": r["item"]} for key, q in quests.items()
+               for r in q.get("rewards", []) if r.get("item") in targets]
+    return {"cases": len(mapping) * 3, "states": dict(states), "tagHits": tag_hits,
+            "unknownTags": unknown, "rewards": rewards}
+
+
+def lines(probe):
+    result = probe["result"]
+    states, loot = result["states"], probe["loot"]
+    output = ["### 临时服务端交互实测", "",
+              f"- NeoForge 模拟玩家主手右键水锅 {result['cases']} 次，洗净 {states.get('washed', 0)} 次，"
+              f"取消且粉末、水位不变 {states.get('interrupted', 0)} 次，木棍对照 3 次通过。"]
+    for row in probe["crafts"]:
+        output.append(f"- 高级装配机 · 电路 `{row['circuit']}` · 传感器 `{row['sensor']}`"
+                      f" → `{row['result'] or '未匹配'}`")
+    output.extend([f"- 核对 {len(probe['targets'])} 种物品，读取 {loot['checked']} 张战利品表，"
+                   f"编码失败 {len(loot['failed'])} 张，直接命中 {len(loot['hits'])} 条，"
+                   f"标签命中 {len(result['tagHits'])} 条，未解析标签 {len(result['unknownTags'])} 条，"
+                   f"任务物品奖励命中 {len(result['rewards'])} 条。",
+                   "- 只核对表内物品、物品标签和直接任务奖励。动态生成、交易和自定义脚本仍需另查。", ""])
+    return output

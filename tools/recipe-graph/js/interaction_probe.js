@@ -1,0 +1,109 @@
+// Only copied to disposable CI worlds by ci_server.py.
+var rgProbeTicks = 0
+function rgClick(level, report) {
+  var Fake = Java.loadClass('net.neoforged.neoforge.common.util.FakePlayerFactory')
+  var Pos = Java.loadClass('net.minecraft.core.BlockPos')
+  var Face = Java.loadClass('net.minecraft.core.Direction')
+  var Hand = Java.loadClass('net.minecraft.world.InteractionHand')
+  var Hit = Java.loadClass('net.minecraft.world.phys.BlockHitResult')
+  var Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
+  var Cauldron = Java.loadClass('net.minecraft.world.level.block.LayeredCauldronBlock')
+  var Hooks = Java.loadClass('net.neoforged.neoforge.common.CommonHooks')
+  var player = Fake.getMinecraft(level)
+  var pos = level.getSharedSpawnPos().above(8)
+  var old = level.getBlockState(pos)
+  var inv = player.getInventory()
+  var hit = new Hit(pos.getCenter(), Face.UP, pos, false)
+  var cases = ['minecraft:stick'].concat(Object.keys(report.washing))
+  try {
+    for (var i = 0; i < cases.length; i++) {
+      var id = cases[i]
+      for (var n = 1; n <= 3; n++) {
+        inv.clearContent()
+        var block = Blocks.WATER_CAULDRON.defaultBlockState().setValue(Cauldron.LEVEL, Java.loadClass('java.lang.Integer').valueOf(String(n)))
+        level.setBlock(pos, block, 3)
+        player.setItemInHand(Hand.MAIN_HAND, Item.of(id, 2))
+        var before = String(level.getBlockState(pos))
+        var event = Hooks.onRightClickBlock(player, Hand.MAIN_HAND, pos, hit)
+        var stacks = []
+        for (var j = 0; j < inv.getContainerSize(); j++) {
+          var stack = inv.getItem(j)
+          if (!stack.isEmpty()) stacks.push({item:String(stack.id), count:stack.getCount()})
+        }
+        report.clicks.push({input:id, level:n, before:before, after:String(level.getBlockState(pos)),
+          canceled:event.isCanceled(), inventory:stacks})
+      }
+    }
+  } finally {
+    inv.clearContent()
+    level.setBlock(pos, old, 3)
+  }
+}
+
+function rgCraft(server, level, report) {
+  var Input = Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
+  var Type = Java.loadClass('net.minecraft.world.item.crafting.RecipeType')
+  var List = Java.loadClass('java.util.ArrayList')
+  var variants = ['ltxi:t2_circuit', 'unbound:elite_integrated_circuit', 'ltxi:t1_circuit', 'minecraft:air']
+  for(var i=0; i<variants.length+1; i++){
+    var circuit = variants[i] || variants[0]
+    var sensor = i === variants.length ? 'minecraft:air' : 'kubejs:advanced_sensor'
+    var grid = ['kubejs:titanium_plate', 'kubejs:elite_machine_casing', 'kubejs:titanium_plate',
+      'kubejs:advanced_mechanical_arm', circuit, 'kubejs:advanced_mechanical_arm',
+      'kubejs:advanced_conveyor_belt', sensor, 'kubejs:advanced_conveyor_belt']
+    var items = new List()
+    for(var j=0; j<grid.length; j++) items.add(Item.of(grid[j]))
+    var input = Input.of(3, 3, items)
+    var match = server.getRecipeManager().getRecipeFor(Type.CRAFTING, input, level)
+    report.crafts.push({circuit:circuit, sensor:sensor, recipe:match.isPresent()?String(match.get().id()):null,
+      result:match.isPresent()?String(match.get().value().assemble(input,server.registryAccess()).id):null})
+  }
+}
+
+function rgLoot(server, report) {
+  var Registries = Java.loadClass('net.minecraft.core.registries.Registries')
+  var Loot = Java.loadClass('net.minecraft.world.level.storage.loot.LootTable')
+  var Ops = Java.loadClass('net.minecraft.resources.RegistryOps')
+  var JsonOps = Java.loadClass('com.mojang.serialization.JsonOps')
+  var registry = server.reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
+  var ops = JsonOps.INSTANCE
+  try { ops = Ops.create(ops, server.registryAccess()) } catch (ignored) {}
+  var it = registry.listElements().iterator()
+  var scan = report.loot
+  function visit(node, id) {
+    if (node.type === 'minecraft:item' && node.name === 'minecraft:diamond') scan.diamondEntries++
+    if (node.type === 'minecraft:item' && node.name && report.targets.indexOf(node.name) >= 0)
+      scan.hits.push({table:id, item:node.name})
+    if (node.type === 'minecraft:tag' && node.name) scan.tags.push({table:id, tag:node.name})
+    var children = node.pools || node.entries || node.children || []
+    for (var i = 0; i < children.length; i++) visit(children[i],id)
+  }
+  while (it.hasNext()) {
+    var entry = it.next()
+    var id = String(entry.key().location())
+    try {
+      var result = Loot.DIRECT_CODEC.encodeStart(ops,entry.value()).result().orElseThrow()
+      visit(JSON.parse(String(result)), id)
+      scan.checked++
+    } catch (e) {
+      scan.failed.push(id)
+      if (scan.failed.length === 1) console.warn('[RG-LOOT] '+e)
+    }
+  }
+}
+
+ServerEvents.tick(function (event) {
+  if (++rgProbeTicks !== 20) return
+  var report = {clicks:[], crafts:[], errors:[], washing:__WASHING__,
+    targets:['unbound:advanced_assembler','kubejs:advanced_sensor','kubejs:flawless_diamond',
+      'new_horizoncore:basic_laser_cutter','new_horizoncore:advanced_laser_cutter',
+      'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
+      'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron'],
+    loot:{checked:0, diamondEntries:0, failed:[], hits:[], tags:[]}}
+  var server = event.server
+  try { rgClick(server.overworld(),report) } catch (e) { report.errors.push('click '+e+' '+e.stack) }
+  try { rgCraft(server,server.overworld(),report) } catch (e) { report.errors.push('craft '+e+' '+e.stack) }
+  try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
+  console.info('[RG-PROBE] clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))
+  JsonIO.write('kubejs/exported/interaction_probe.json', report)
+})

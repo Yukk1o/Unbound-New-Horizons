@@ -167,6 +167,7 @@ jobs:
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
             ${{ runner.temp }}/mc-server/kubejs/exported/ubnh_recipes.json
+            ${{ runner.temp }}/mc-server/kubejs/exported/interaction_probe.json
             ${{ runner.temp }}/mc-server/compat.json
             ${{ runner.temp }}/mc-server/installer.log
             ${{ runner.temp }}/mc-server/installer_check.json

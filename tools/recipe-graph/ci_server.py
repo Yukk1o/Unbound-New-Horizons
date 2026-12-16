@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -57,6 +58,29 @@ def install_mods(pack, patches, dest):
     print(len(list(dest.glob('*.jar'))), 'server jars')
 
 
+def install_probe(base):
+    """Install in the disposable copy only. Parse literal input/output pairs, never execute source here."""
+    scripts = base / 'kubejs/server_scripts'
+    source = (scripts / 'unbound_ore_chain.js').read_text('utf8')
+    table = re.search(r'(?ms)^\s*const\s+CAULDRON_WASH\s*=\s*\{(.*?)^\s*\}', source)
+    if not table:
+        raise ValueError('未找到炼药锅输入表，请核对测试用例')
+    cases = {}
+    for line in table[1].splitlines():
+        line = line.split('//', 1)[0].strip()
+        if not line:
+            continue
+        pair = re.fullmatch(r"""['"]([a-z0-9_.:/-]+)['"]\s*:\s*['"]([a-z0-9_.:/-]+)['"],?""", line)
+        if not pair or pair[1] in cases:
+            raise ValueError('炼药锅测试无法识别 ' + line)
+        cases[pair[1]] = pair[2]
+    if not cases:
+        raise ValueError('炼药锅测试用例为空')
+    template = Path(__file__).with_name('js').joinpath('interaction_probe.js').read_text('utf8')
+    with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
+        f.write(template.replace('__WASHING__', json.dumps(cases)))
+
+
 def prepare(archive, base):
     with archive.open('rb') as f:
         if hashlib.file_digest(f, 'sha256').hexdigest() != PACK_HASH:
@@ -67,6 +91,7 @@ def prepare(archive, base):
             raise ValueError('加载器版本不匹配')
         install_mods(pack, ROOT / 'patched-mods', base / 'mods')
     shutil.copytree(ROOT / 'kubejs', base / 'kubejs', ignore=shutil.ignore_patterns('exported', 'logs'))
+    install_probe(base)
     for folder in ('config', 'defaultconfigs'):
         if (ROOT / folder).is_dir():
             shutil.copytree(ROOT / folder, base / folder)
@@ -86,7 +111,9 @@ def run(base, timeout=600):
     if os.environ.get('MINECRAFT_EULA') != 'true':
         raise SystemExit('未配置 MINECRAFT_EULA=true，跳过服务端启动')
     target = base / 'kubejs/exported/ubnh_recipes.json'
-    if target.exists():
+    probe = target.with_name('interaction_probe.json')
+    testing = (base / 'kubejs/server_scripts/zzzz_interaction_probe.js').is_file()
+    if target.exists() or probe.exists():
         raise ValueError('必须使用无旧快照的新实例')
     (base / 'eula.txt').write_text('eula=true\n', 'utf8')
     command = ['java', '-Xms1G', '-Xmx5G', '-Dfile.encoding=UTF-8',
@@ -104,6 +131,11 @@ def run(base, timeout=600):
                 rows = index(doc)
                 if doc['meta'].get('source') != 'runtime' or not doc['meta'].get('encodedCount'):
                     raise ValueError('运行时导出无有效编码记录')
+                if testing:
+                    results = json.loads(probe.read_text('utf-8-sig'))
+                    if results['errors'] or not results['loot']['checked']:
+                        raise ValueError(f"交互测试导出失败 {results['errors']}")
+                    print('Interaction probes:', len(results['clicks']), 'crafts:', len(results['crafts']))
                 print('Runtime recipes:', len(rows))
                 break
             time.sleep(2)

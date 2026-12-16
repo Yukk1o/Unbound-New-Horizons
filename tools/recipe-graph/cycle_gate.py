@@ -187,6 +187,9 @@ def markdown(report, name, limit=None):
              "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
     events = report.get("interactions", {})
+    if events.get("server"):
+        import interaction_check
+        lines.extend(interaction_check.lines(events["server"]))
     for stop in events.get("exits", []):
         lines.extend([f"**水锅交互中断** · `{stop['file']}` · {len(stop['inputs'])} 种输入在消耗及产出前执行 "
                       "`event.cancel()`，未计为可用路线。", ""])
@@ -251,6 +254,10 @@ def enforce(folders, summary):
         if summary:
             with summary.open("a", encoding="utf8") as f:
                 f.write(message)
+        result = report.get("interactions", {}).get("server", {}).get("result")
+        if result and result["states"].get("washed", 0) != result["cases"]:
+            print("服务端洗粉未全部产生预期结果，详见 cycle_report.json")
+            failed = True
         failed |= bool(report["active"])
     return 5 if failed else 0
 

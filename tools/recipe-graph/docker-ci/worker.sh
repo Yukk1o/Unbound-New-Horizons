@@ -17,7 +17,7 @@ stage() { printf '\n[%s] %s\n' "$(date -u +%T)" "$*"; }
 finish() {
   local status=$?
   set +e
-  for f in "$server"/{logs/latest.log,logs/kubejs/server.log,compat.json,kubejs/exported/ubnh_recipes.json} \
+  for f in "$server"/{logs/latest.log,logs/kubejs/server.log,compat.json,kubejs/exported/ubnh_recipes.json,kubejs/exported/interaction_probe.json} \
            "$out"/{runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md}; do
     if [[ -f "$f" ]]; then cp "$f" /result/; fi
   done
