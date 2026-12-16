@@ -3,6 +3,8 @@
 用静态分层的方式离线算出「游戏里最终生效的配方集」，在其上做目标物品可达性与**生物掉落物依赖**分析。
 不依赖启动游戏；`kubejs/` 的每次改动都可以在 GitHub Actions 里自动重算（见 `.github/workflows/recipe-graph.yml`）。
 
+独立部署可参考 [Docker CI](docker-ci/README.md)，并行运行静态采集和真实服务端，生成两份可离线查看的配方图。
+
 ## 检查流程
 
 1. `collect.py` 依次合并 jar、数据包与脚本，输出带来源信息的配方集。采集器按 `META-INF/jarjar/metadata.json` 的声明向下读取最多四层内嵌 JAR，保留完整来源路径。同 ID 配方优先使用外层定义。多版本依赖的最终选择仍需服务端对账。

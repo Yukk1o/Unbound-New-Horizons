@@ -1,0 +1,43 @@
+# 配方图 Docker CI
+
+宿主机每分钟检查一次 Yukk1o/Unbound-New-Horizons 的 `codex/recipe-graph` 分支。一次只运行一个任务，忙时的多次提交合并到下一次检查的最新提交。GitHub Actions 仍按工作流中的路径规则独立运行。
+
+## 查看结果
+
+在宿主机的部署目录下执行以下命令。
+
+```sh
+cat status.json
+tail -40 latest/job.log
+tail -40 latest/console.log
+cat last-good/summary.md
+```
+
+`latest` 指向本次任务，`last-good` 指向最近一次成功任务。查看 `status.json` 的 commit 可确认版本。保留最近五次运行和最近一次成功结果。失败后不会重复运行同一提交，可用 `python3 watch.py --force` 手动重跑。加上 `--offline` 可直接使用已拉取的版本。
+
+从本地在工具目录运行以下命令，替换主机名和部署路径，即可离线查看两份图。
+
+```sh
+scp -r host:/data/ubnh-recipe-ci/last-good/. out/docker
+```
+
+- `static/index.html` 使用本次服务端模组集生成的静态图。
+- `live/index.html` 使用服务端导出快照修正后的图。
+- `runtime_diff.json` 记录差异，`runtime_trend.json` 与上次成功任务比较。首次运行没有基线。
+- `latest.log` 和 `server.log` 分别记录 Minecraft 和 KubeJS 日志。
+
+## 部署
+
+在 Linux 宿主机上准备 Git、Python 3.11+、cron 和 Docker，使用有 Docker 权限的专用部署账户。在独立目录中放置经过审阅的 `watch.py` 和 `worker.sh`。分支提交不会自动更新宿主机脚本。更新脚本时须重新部署，保持 LF 换行。
+
+1. 运行 `git init --bare repo.git` 和 `docker pull node:22-bookworm-slim`。
+2. 准备与 Debian 12 容器兼容的 `runtime/java/bin/java`、`javac`（JDK 21）、`runtime/bin/python`（3.11+）及 `runtime/lib` 中的标准库和动态依赖。
+3. 按 [GitHub 工作流](../../../.github/workflows/recipe-graph.yml) 下载 TEST-0.2.2 发布包到 `cache/release.zip`，在 `cache/base` 安装 NeoForge 21.1.267 并用 `installer_check.py` 检查日志。保留 `cache/base/libraries`。每轮重新校验发布包 SHA-256，从包中提取模组并应用仓库内的魔改覆盖。升级整合包时同步更新缓存及版本配置。
+4. 仅在已阅读并接受 [Minecraft EULA](https://aka.ms/MinecraftEULA) 且有授权的部署目录执行 `touch eula.accepted`。删除此文件可阻止后续启动。
+5. 运行 `python3 watch.py --force` 验证。通过后用 `crontab -e` 添加下面一行，按实际部署目录调整。
+
+```cron
+* * * * * /usr/bin/python3 /data/ubnh-recipe-ci/watch.py >> /data/ubnh-recipe-ci/poll.log 2>&1
+```
+
+宿主机只拉取指定分支并导出 Git 归档。测试和模组代码在一次性非 root 容器内执行，无外网、无端口映射，不挂载 Docker 套接字。运行时、缓存和源码归档只读，工作目录使用内存文件系统。容器限 6 核、12 GiB，超时 25 分钟。停用自动检查时删除对应的 cron 行。
