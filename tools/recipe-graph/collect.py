@@ -772,10 +772,15 @@ def main():
     installed = set(l0["mods"]) | {"minecraft", "neoforge", "c"}
     inactive = {rid: missing for rid, r in original.items()
                 if (missing := missing_mods(r["json"], installed))}
+    if not args.mods and not args.l0:
+        from server_compat import LEGACY
+        for rid in LEGACY:
+            if rid in original and original[rid]["layer"] == "jar":
+                inactive[rid] = ["TEST-0.2.2 失效或重复的旧配方"]
     for rid in inactive:
         del original[rid]
     (out_dir / "inactive_recipes.json").write_text(json.dumps(inactive, ensure_ascii=False, indent=2), encoding="utf8")
-    log(f"[collect] 缺少前置模组，排除 {len(inactive)} 条条件配方")
+    log(f"[collect] 排除 {len(inactive)} 条未满足条件或失效的配方")
 
     # ---- 标签（底表：原版 vanilla_tags → jar → kubejs/data；同标签多来源取并集，replace 清空重来）----
     vanilla_layer = json.loads(VANILLA_TAGS_FILE.read_text(encoding="utf-8")) if VANILLA_TAGS_FILE.exists() else {}

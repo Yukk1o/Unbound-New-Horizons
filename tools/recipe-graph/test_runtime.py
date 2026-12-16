@@ -134,3 +134,16 @@ class NormalizationTests(unittest.TestCase):
             self.assertIn('used', result['onLaunchPath'])
             self.assertIn('unused', result['otherLibraries'])
             self.assertEqual(result['absent'], ['unknown'])
+
+    def test_compat_only_removes_unavailable_entries(self):
+        from server_compat import omit
+        for name, mod in [
+            ('data/mmcr/loot_table/blocks/create_stress_input_interface.json', 'create'),
+            ('data/mmcr/loot_table/blocks/eae_me_extended_input_interface.json', 'extendedae'),
+            ('data/mmcr/loot_table/blocks/appflux_me_flux_output_interface.json', 'appflux'),
+            ('data/productivebees/recipe/centrifuge/enderio_evolution/crude_steel.json', 'productivebees'),
+        ]:
+            self.assertTrue(omit(name, set()))
+            self.assertFalse(omit(name, {mod}))
+        self.assertFalse(omit('data/endersdelight/recipe/cutting/chorus_pie.json', set()))
+        self.assertFalse(omit('data/mmcr/loot_table/blocks/item_input_bus.json', set()))
