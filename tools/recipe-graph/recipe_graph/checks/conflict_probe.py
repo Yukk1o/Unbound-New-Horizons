@@ -120,6 +120,7 @@ def source_notes(item, evidence):
                      f"{len(evidence['loot'])} 条")
         if evidence["failedTables"] or evidence["unknownTags"]:
             notes.append(f"未读取 {evidence['failedTables']} 张表，未解析标签 {evidence['unknownTags']} 条")
+    notes.extend(row["note"] for row in evidence.get("selfDrops", {}).values())
     actions = evidence.get("actions", [])
     valid = [a for a in actions if not a.get("error") and a.get("after")]
     if len(valid) != len(actions) or evidence.get("error"):
@@ -141,7 +142,32 @@ def source_notes(item, evidence):
     return list(dict.fromkeys(notes))
 
 
-def source_checks(item, server):
+def classify_block_tables(item, evidence, owners, placements):
+    """A mining drop requires an obtainable block. Never infer ownership from the table path."""
+    remaining = []
+    for table in evidence["loot"]:
+        owner = owners.get(table, {})
+        if owner.get("blocks") != [{"block": item, "item": item}] or owner.get("parents") != []:
+            remaining.append(table)
+            continue
+        world = (placements or {}).get(item)
+        if world is None:
+            note = "自身掉落，缺少世界生成扫描记录"
+        elif world["locations"]:
+            note = "自身掉落，发现方块生成位置，需核对维度与采掘条件"
+        elif world["references"]:
+            note = "自身掉落，生成配置或结构模板含该方块，实际生成待核实"
+        else:
+            note = "仅掉落方块自身，未发现自然生成或遗迹来源，不计作首件途径"
+        exclude = world is not None and not world["locations"] and not world["references"]
+        evidence.setdefault("selfDrops", {})[table] = {
+            "placement": world, "excluded": exclude, "note": note}
+        if not exclude:
+            remaining.append(table)
+    evidence["loot"] = remaining
+
+
+def source_checks(item, server, placements=None):
     loot = server.get("loot", {})
     checks = server.get("result", {})
     evidence = {}
@@ -150,6 +176,7 @@ def source_checks(item, server):
                         unknownTags=len(checks.get("unknownTags", [])),
                         loot=[x["table"] for x in loot.get("hits", []) + checks["tagHits"] if x["item"] == item],
                         rewards=[x["quest"] for x in checks["rewards"] if x["item"] == item])
+        classify_block_tables(item, evidence, loot.get("owners", {}), placements)
     actions = [x for x in server.get("portClicks", []) if x["target"] == item]
     if actions:
         evidence["actions"] = actions
@@ -158,7 +185,7 @@ def source_checks(item, server):
     return evidence
 
 
-def first_sources(trial, rows, server):
+def first_sources(trial, rows, server, placements=None):
     """Summarize witnesses without promoting a simulated inventory write to a player route."""
     sources = {}
     for item in trial.get("lost", []):
@@ -173,7 +200,7 @@ def first_sources(trial, rows, server):
                 "access": test.get("outputAccess", {}).get(item)}
         if not machines:
             continue
-        evidence = source_checks(item, server)
+        evidence = source_checks(item, server, placements)
         evidence["machines"] = machines
         evidence["notes"] = source_notes(item, evidence)
         sources[item] = evidence
@@ -210,6 +237,7 @@ def analyze(graph, audit, quests):
     if not graph.get("solver") or not live:
         return summary
     # Separate counterfactual. Seeding cannot establish a first source.
+    placements = graph.get("mining", {}).get("placements")
     cold_ids, competitors = set(), set()
     for row in rows:
         run = row["probe"].get("execution", {}).get("cold")
@@ -219,7 +247,7 @@ def analyze(graph, audit, quests):
     if competitors:
         trial = replay(graph, quests, competitors - cold_ids)
         trial["scope"] = "只保留常规投料下的空仓选方。反序投料、样板和切换操作不计入本次试算。"
-        trial["firstSources"] = first_sources(trial, rows, server)
+        trial["firstSources"] = first_sources(trial, rows, server, placements)
         summary["coldStart"] = trial
     cache = {}
     for channel in summary["channels"].values():
@@ -235,7 +263,7 @@ def analyze(graph, audit, quests):
     losers = first_source.candidates(active)
     if losers:
         trial = replay(graph, quests, set(losers))
-        checks = {item: source_checks(item, server) for pairs in losers.values() for row in pairs
+        checks = {item: source_checks(item, server, placements) for pairs in losers.values() for row in pairs
                   for group in row.get("process", {}).get("results", [row["outputs"]]) for item, _ in group}
         summary["firstSource"] = first_source.assess(graph, losers, trial, checks)
     return summary

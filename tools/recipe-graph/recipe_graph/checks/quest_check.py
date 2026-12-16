@@ -235,6 +235,8 @@ def audit_report(audit):
                 if entry["status"] != key:
                     continue
                 lines.append(f"- `{item}` · " + "、".join(entry["recipes"]))
+                for table, drop in entry["evidence"].get("selfDrops", {}).items():
+                    lines.append(f"  - `{table}` · {drop['note']}")
                 if entry["reasons"]:
                     lines.append("  - " + "、".join(entry["reasons"]))
             lines.append("")

@@ -18,6 +18,20 @@ class MiningTests(unittest.TestCase):
     def solve(self, *seeds):
         return build_routes(self.recipes, self.consumers, self.meta['starts'] + list(seeds), (), (), ())
 
+    def test_self_drop_world_placement_evidence(self):
+        data = load()
+        items = ("minecraft:sandstone", "excessive_utilities:edged_glass", "mekanism:block_charcoal")
+        owners = {item: {"blocks": [{"block": item, "item": item}], "parents": []} for item in items}
+        data["interactions"] = {"server": {"loot": {"owners": owners}}}
+        cfg = json.loads((PROFILE_DIR / "audit_config.json").read_text("utf8"))["progression"]
+        terrain = json.loads((PROFILE_DIR / "config.json").read_text("utf8"))["terrain"]
+        _, meta = build(data, cfg["dimensions"], terrain)
+        placements = meta["placements"]
+        self.assertTrue(any(loc["kind"] == "salvage" and loc["dimension"] == "minecraft:overworld"
+                            for loc in placements["minecraft:sandstone"]["locations"]))
+        for item in items[1:]:
+            self.assertEqual(placements[item], {"locations": [], "references": []}, item)
+
     def test_natural_flowers_and_moss_vegetation(self):
         routes = self.solve()
         for name, feature in (("lilac", "forest_flowers"), ("orange_tulip", "flower_flower_forest"),

@@ -141,11 +141,20 @@ function rgLoot(server, report) {
   try { ops = Ops.create(ops, server.registryAccess()) } catch (ignored) {}
   var it = registry.listElements().iterator()
   var scan = report.loot
+  var blockTables = {}
+  var parents = {}
   function visit(node, id) {
     if (node.type === 'minecraft:item' && node.name === 'minecraft:diamond') scan.diamondEntries++
     if (node.type === 'minecraft:item' && node.name && report.targets.indexOf(node.name) >= 0)
       scan.hits.push({table:id, item:node.name})
     if (node.type === 'minecraft:tag' && node.name) scan.tags.push({table:id, tag:node.name})
+    if (node.type === 'minecraft:loot_table') {
+      if (typeof node.value === 'string') {
+        var ref = node.value.indexOf(':')<0 ? 'minecraft:'+node.value : node.value
+        if (!parents[ref]) parents[ref]=[]
+        parents[ref].push(id)
+      } else if (node.value) visit(node.value,id)
+    }
     var children = node.pools || node.entries || node.children || []
     for (var i = 0; i < children.length; i++) visit(children[i],id)
   }
@@ -154,12 +163,37 @@ function rgLoot(server, report) {
     var id = String(entry.key().location())
     try {
       var result = Loot.DIRECT_CODEC.encodeStart(ops,entry.value()).result().orElseThrow()
-      visit(JSON.parse(String(result)), id)
+      var encoded=JSON.parse(String(result))
+      if (encoded.type==='minecraft:block') blockTables[id]=true
+      visit(encoded, id)
       scan.checked++
     } catch (e) {
       scan.failed.push(id)
       if (scan.failed.length === 1) console.warn('[RG-LOOT] '+e)
     }
+  }
+  // Resolve actual table ownership, including shared and nonstandard table IDs.
+  // Publish only after the complete registry walk. Missing evidence stays unknown.
+  try {
+    var builtins=Java.loadClass('net.minecraft.core.registries.BuiltInRegistries')
+    var blocks=builtins.BLOCK.iterator()
+    var owners={}
+    var hits=scan.hits.concat(scan.tags)
+    for (var j=0;j<hits.length;j++) {
+      var key=hits[j].table
+      if (blockTables[key]) owners[key]={blocks:[],parents:parents[key]||[]}
+    }
+    while (blocks.hasNext()) {
+      var block=blocks.next()
+      var table=String(block.getLootTable().location())
+      if (owners[table]) owners[table].blocks.push({
+        block:String(builtins.BLOCK.getKey(block)),item:String(builtins.ITEM.getKey(block.asItem()))
+      })
+    }
+    scan.owners=owners
+  } catch(e) {
+    scan.ownerError=String(e)
+    console.warn('[RG-OWNERS] '+e)
   }
 }
 

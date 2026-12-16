@@ -1,7 +1,9 @@
 import unittest
 
 from recipe_graph.checks import first_source
+from recipe_graph.checks.conflict_probe import source_checks
 from recipe_graph.checks.conflicts import samples, SHAPELESS
+from recipe_graph.sources.mining import placement_evidence
 
 
 class FirstSourceTests(unittest.TestCase):
@@ -41,6 +43,60 @@ class FirstSourceTests(unittest.TestCase):
         self.assertEqual(self.assess()["y"]["status"], "high")
         self.graph["recipes"]["lose"]["inputs"][0]["alts"].append("second")
         self.assertEqual(self.assess()["y"]["status"], "review")
+
+    def test_block_drop_requires_placement_and_unique_ownership(self):
+        table = "pack:custom"
+        owner = {"blocks": [{"block": "y", "item": "y"}], "parents": []}
+        loot = {"checked": 12, "hits": [{"item": "y", "table": table}], "owners": {table: owner}}
+        server = {"targets": ["y"], "result": {"tagHits": [], "rewards": []}, "loot": loot}
+        world = {"y": {"locations": [], "references": []}}
+
+        def status(placements=world):
+            self.evidence = source_checks("y", server, placements)
+            return self.assess()["y"]["status"]
+
+        self.assertEqual(status(), "high")
+        self.assertTrue(self.evidence["selfDrops"][table]["excluded"])
+        self.assertEqual(status(None), "review")
+        self.assertEqual(status({"y": {"locations": [{"dimension": "moon"}], "references": []}}), "review")
+        self.assertEqual(status({"y": {"locations": [], "references": ["structure/ruin"]}}), "review")
+        server["result"]["tagHits"].append({"item": "y", "table": "pack:chest"})
+        self.assertEqual(status(), "review")
+        self.assertEqual(self.evidence["loot"], ["pack:chest"])
+        server["result"]["tagHits"].clear()
+        owner["parents"].append("pack:chest")
+        self.assertEqual(status(), "review")
+        owner["parents"].clear()
+        owner["blocks"].append({"block": "ore", "item": "ore"})
+        self.assertEqual(status(), "review")
+        owner["blocks"].pop(0)
+        self.assertEqual(status(), "review")
+        loot.pop("owners")
+        self.assertEqual(status(), "review")
+
+    def test_world_references_are_separate_from_modeled_locations(self):
+        owners = {"pack:table": {"blocks": [{"block": "y", "item": "y"}]}}
+        data = {"interactions": {"server": {"loot": {"owners": owners}}},
+                "loot_table/blocks": {"y": {}}, "structure": {"ruin": {"blocks": ["y"]}}}
+        self.assertEqual(placement_evidence(data, {}), {})
+        data["worldgen/configured_feature"] = {"tree": {"state": {"Name": "y"}}}
+        world = placement_evidence(data, {})["y"]
+        self.assertEqual(world["references"], ["structure/ruin", "worldgen/configured_feature/tree"])
+        self.assertEqual(world["locations"], [])
+        world = placement_evidence(data, {("moon", "y", "ore"): ["vein"]})["y"]
+        self.assertEqual(world["locations"], [{"dimension": "moon", "kind": "ore", "sources": ["vein"]}])
+
+    def test_growth_substrate_is_not_generated(self):
+        owners = {"pack:custom": {"blocks": [{"block": "y", "item": "y"}]}}
+        config = {"block": "moss", "can_be_placed_on": "y", "cant_be_placed_on": "#pack:glass"}
+        data = {"interactions": {"server": {"loot": {"owners": owners}}},
+                "loot_table/blocks": {"y": {}}, "structure": {"ruin": {"blocks": ["stone"]}},
+                "tags/block": {"pack:glass": ["#pack:colored"], "pack:colored": ["y"]},
+                "worldgen/configured_feature": {"growth": {"config": config}}}
+        self.assertEqual(placement_evidence(data, {})["y"]["references"], [])
+        config["block"] = "#pack:glass"
+        self.assertEqual(placement_evidence(data, {})["y"]["references"],
+                         ["worldgen/configured_feature/growth"])
 
     def test_other_wins_and_partial_overlap(self):
         self.row["crafter"] = {"status": "UNVERIFIED"}

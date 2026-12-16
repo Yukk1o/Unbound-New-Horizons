@@ -450,6 +450,51 @@ def pickaxe_rules(tags):
     return {b: ['minecraft:' + k + '_pickaxe' for k in levels if b not in invalid[k]] for b in pick}
 
 
+def placement_evidence(data, locations):
+    """Distinguish modeled placement from unbound references without adding roots."""
+    owners = data.get("interactions", {}).get("server", {}).get("loot", {}).get("owners", {})
+    targets = {row["block"] for entry in owners.values() for row in entry["blocks"]
+               if row["block"] == row["item"] and row["block"] in data.get("loot_table/blocks", {})}
+    if not targets or not data.get("structure") or not data.get("worldgen/configured_feature"):
+        return {}
+    result = {key: {"locations": [], "references": []} for key in sorted(targets)}
+    for (dim, block, kind), sources in sorted(locations.items()):
+        if block in targets:
+            result[block]["locations"].append({"dimension": dim, "kind": kind, "sources": sources})
+
+    # A template without a resolved dimension, or a feature without a verified
+    # placement, warrants review. Never make the block reachable just from its ID.
+    def strings(obj, group):
+        if isinstance(obj, str):
+            yield obj
+        elif isinstance(obj, list):
+            for child in obj:
+                yield from strings(child, group)
+        elif isinstance(obj, dict):
+            for field, child in obj.items():
+                # Growth substrates constrain placement, they are not generated.
+                if group == "worldgen/configured_feature" and field in ("can_be_placed_on", "cant_be_placed_on"):
+                    continue
+                yield from strings(child, group)
+
+    tags = data.get("tags/block", {})
+    expanded = {}
+    for group in ("structure", "worldgen/configured_feature", "worldgen/placed_feature",
+                  "worldgen/processor_list", "worldgen/template_pool", "worldgen/structure",
+                  "dimension", "neoforge/biome_modifier"):
+        for key, record in sorted(data.get(group, {}).items()):
+            values = set(record.get("blocks", [])) if group == "structure" else set(strings(record, group))
+            matches = targets.intersection(values)
+            for value in values:
+                if value.startswith("#") and value[1:] in tags:
+                    if value not in expanded:
+                        expanded[value] = targets.intersection(expand_block_tag(tags, value[1:]))
+                    matches.update(expanded[value])
+            for block in matches:
+                result[block]["references"].append(group + "/" + key)
+    return result
+
+
 def build(data, cfg, terrain):
     unknown = {p: 'JSON 解析失败' for p in data.get('invalid', [])}
     locations = defaultdict(dict)
@@ -580,6 +625,7 @@ def build(data, cfg, terrain):
                 r['blockedReason'] = '破坏事件清除了掉落，未发现可用工具'
     from recipe_graph.sources.structure_loot import rewards
     recipes.extend(rewards(data, bindings, data.get("structureLoot", [])))
-    return recipes, {'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
+    return recipes, {'placements': placement_evidence(data, locations),
+                     'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

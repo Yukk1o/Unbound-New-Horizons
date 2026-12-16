@@ -125,8 +125,9 @@ function showAudit(filter,kind,query=''){
      if(entry.status!==key)continue
      const link=btn(box,label(item)+' ↗',()=>{qMap.close();go(item)},'entry')
      el('code',link,item)
+     for(const drop of Object.values(entry.evidence?.selfDrops||{}))el('code',link,drop.note)
      if(entry.reasons.length)el('code',link,entry.reasons.join(' · '))
-     if(key==='high')el('code',link,'已测生产配方均未选中，未发现直接奖励或战利品来源')
+     if(key==='high')el('code',link,'已测生产配方均未选中，未发现独立奖励或战利品来源')
      btn(box,'查看关联冲突',()=>{processFilter.value='';input.value=item;renderRows();list.scrollIntoView()},'entry')
     }
    }
