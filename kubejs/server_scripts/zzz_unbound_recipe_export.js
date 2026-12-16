@@ -291,6 +291,16 @@ function ubExpRun(server) {
 		meta.add('errors', errArr)
 		root.add('meta', meta)
 		root.add('tags', tagRes.json)
+		// Optional tag members and item_exists conditions need actual registry membership.
+		try {
+			var itemRegistry = server.registryAccess().registryOrThrow($UB_Registries.ITEM)
+			var itemKeys = itemRegistry.keySet().iterator()
+			var itemIds = new $UB_JsonArray()
+			while (itemKeys.hasNext()) itemIds.add(String(itemKeys.next()))
+			if (itemIds.size() === itemRegistry.size()) root.add('registeredItems', itemIds)
+		} catch (eKeys) {
+			console.warn('[UB-EXPORT] 无法核对物品注册表: ' + eKeys)
+		}
 		root.add('recipes', recipes)
 
 		if (recipes.size() === 0 || recipes.size() !== list.length) throw Error('配方列表不完整')
