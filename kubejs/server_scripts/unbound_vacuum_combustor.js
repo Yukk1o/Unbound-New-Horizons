@@ -25,7 +25,7 @@ ServerEvents.recipes(event => {
 		{ tag: 'c:creosote',              dur: 320,  oxygen: 1000, flue: 2000, water: 500  },
 		{ tag: 'c:biodiesel',             dur: 1333, oxygen: 2000, flue: 1800, water: 1000 },
 		{ tag: 'c:high_power_biodiesel',  dur: 1111, oxygen: 2000, flue: 1600, water: 1000 },
-		{ tag: 'unbound:rocket_fuel',     dur: 2667, oxygen: 3000, flue: 1200, water: 1500 }
+		{ fluid: 'unbound:rocket_fuel',   dur: 2667, oxygen: 3000, flue: 1200, water: 1500 }
 	]
 
 	FUELS.forEach(f => {
@@ -35,7 +35,7 @@ ServerEvents.recipes(event => {
 			duration: f.dur,
 			inputs: {
 				fluid: [
-					{ content: { tag: f.tag, amount: 1000 } },
+					{ content: f.fluid ? { fluid: f.fluid, amount: 1000 } : { tag: f.tag, amount: 1000 } },
 					{ content: { tag: 'c:oxygen', amount: f.oxygen } }
 				]
 			},
@@ -47,7 +47,7 @@ ServerEvents.recipes(event => {
 					{ content: { fluid: 'minecraft:water', amount: f.water } }
 				]
 			}
-		}).id('kubejs:vacuum_combustor/' + f.tag.replace(':', '_').replace('/', '_'))
+		}).id('kubejs:vacuum_combustor/' + (f.fluid || f.tag).replace(':', '_').replace('/', '_'))
 	})
 
 	console.info('[真空燃烧器] 4 档流体燃料配方已注册（产热 480/t）')
