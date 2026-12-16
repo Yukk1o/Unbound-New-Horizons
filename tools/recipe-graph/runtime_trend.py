@@ -67,6 +67,16 @@ def main():
         counts = Counter(i.partition(':')[0] for i in entries(current, kind))
         if counts:
             lines.append(f"- {LABELS[kind]}主要来源 " + '、'.join(f"`{k}` × {v}" for k, v in counts.most_common(4)))
+    groups = Counter((r['staticType'], tuple(r['fields'])) for r in current['changed'])
+    if groups:
+        lines.extend(['', '#### 内容差异按配方类型与字段分组', '',
+                      '| 配方类型 | 差异字段 | 数量 |', '| --- | --- | ---: |'])
+        for (kind, fields), count in groups.most_common(10):
+            lines.append(f"| `{kind}` | {'、'.join(fields) or '配方类型'} | {count} |")
+        lines.extend(['', '逐条归一化后的字段值见 `runtime_diff.json` 中的 `changed[].static` 和 `changed[].runtime`。'])
+        empty = sum(bool(r.get('emptyRuntimeBody')) for r in current['changed'])
+        if empty:
+            lines.append(f'- 其中 {empty} 条运行时仅编码为空对象，不能据此推断原料或产物已被删除。')
     if current.get('renumbered'):
         lines.append(f"- 压板机镜像有 {len(current['renumbered'])} 条仅编号互换，逐条对应见 `runtime_diff.json` 的 `renumbered`。")
     lines.append('完整增减清单见 `runtime_trend.json`。')

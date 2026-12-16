@@ -28,6 +28,30 @@ def jar(mid):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_codec_specific_predicates_and_defaults(self):
+        from runtime_diff import payload
+        def norm(kind, **fields):
+            return payload(dict(id="x:test", type=kind, json=fields))
+        kind = "modernfoundry:severing"
+        a = {"types": ["a:spider", "a:cave"]}
+        b = {"types": list(reversed(a["types"]))}
+        self.assertEqual(norm(kind, entity=a), norm(kind, entity=b))
+        self.assertEqual(a["types"][0], "a:spider")
+        self.assertNotEqual(norm(kind, entity=a, chance=.1), norm(kind, entity=b, chance=.2))
+        self.assertNotEqual(norm(kind, entity=a), norm(kind, entity={"types": ["a:spider"]}))
+        self.assertNotEqual(norm("x:other", entity=a), norm("x:other", entity=b))
+        kind = "minecraft:stonecutting"
+        item = {"id": "x:slab"}
+        self.assertEqual(norm(kind, result=item, count=1), norm(kind, result=item))
+        self.assertNotEqual(norm(kind, result=item, count=2), norm(kind, result=item))
+        kind = "hilt:crafting_shaped_retextured"
+        key = {"#": {"tag": "a:stone"}}
+        self.assertEqual(norm(kind, key=key, texture="#"), norm(kind, key=key, texture=key["#"], match_all=False))
+        self.assertNotEqual(norm(kind, key=key, texture="#"), norm(kind, key=key, texture="#", match_all=True))
+        self.assertNotEqual(norm("farmersdelight:cooking", cookingtime=201), norm("farmersdelight:cooking"))
+        self.assertNotEqual(norm("modernfoundry:casting_table", result={"item": "x:y", "count": 2}),
+                            norm("modernfoundry:casting_table", result="x:y"))
+
     def test_codec_defaults_keep_quantities_and_probabilities(self):
         def body(kind, **fields):
             return dict(id='x:test', type=kind, json=fields)

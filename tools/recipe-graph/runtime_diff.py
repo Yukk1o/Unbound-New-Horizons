@@ -45,6 +45,71 @@ def ie_secondary(value):
     return entry
 
 
+def tool_predicate(value):
+    """A nested ingredient list is a union, including inside an intersection."""
+    if isinstance(value, list):
+        return [tool_predicate(v) for v in value]
+    if isinstance(value, dict) and isinstance(value.get('children'), list):
+        children = tool_predicate(value['children'])
+        if value.get('type') == 'neoforge:compound' and len(value) == 2:
+            return children
+        return dict(value, children=children)
+    return value
+
+
+def codec_defaults(kind, body):
+    if kind in ('modernfoundry:severing', 'modernfoundry:entity_melting'):
+        entity = body.get('entity')
+        if isinstance(entity, dict) and isinstance(entity.get('types'), list) and all(
+                isinstance(v, str) for v in entity['types']):
+            body['entity'] = dict(entity, types=sorted(entity['types']))
+    if kind in ('modernfoundry:casting_basin', 'modernfoundry:casting_table'):
+        stack = body.get('result')
+        if isinstance(stack, dict) and set(stack) == {'item'}:
+            body['result'] = stack['item']
+    if kind.startswith('modernfoundry:'):
+        conditions = body.get('conditions')
+        if isinstance(conditions, list) and conditions and all(
+                isinstance(v, dict) and v.get('type') in ('hilt:tag_filled', 'hilt:tag_combination_filled')
+                for v in conditions):
+            del body['conditions']
+        if 'tools' in body:
+            body['tools'] = tool_predicate(body['tools'])
+        if kind == 'modernfoundry:part_builder':
+            body.setdefault('pattern_item', {'tag': 'modernfoundry:patterns/default'})
+        if kind == 'modernfoundry:crafting_overslime_modifier':
+            body.setdefault('tools', {'tag': 'modernfoundry:modifiable/durability'})
+    if kind == 'minecraft:stonecutting' and isinstance(body.get('result'), dict):
+        # Redundant legacy count only. Surface conflicts with the actual result stack.
+        if body.get('count') == body['result'].get('count', 1):
+            body.pop('count', None)
+    if kind == 'hilt:crafting_shaped_retextured':
+        texture, key = body.get('texture'), body.get('key')
+        if isinstance(texture, str) and isinstance(key, dict) and texture in key:
+            body['texture'] = key[texture]
+        body.setdefault('match_all', False)
+    if kind.startswith('new_horizoncore:'):
+        if body.get('isXEIHidden') is False:
+            del body['isXEIHidden']
+        if kind in ('new_horizoncore:corridor_life', 'new_horizoncore:habitat_life',
+                    'new_horizoncore:oxygen_field') and body.get('outputs') == {}:
+            del body['outputs']
+    if kind == 'farmersdelight:cooking':
+        body.setdefault('cookingtime', 200)
+    if kind == 'farmersdelight:cutting':
+        tool = body.get('tool')
+        if (isinstance(tool, dict) and tool.get('type') == 'neoforge:compound'
+                and set(tool) <= {'type', 'ingredients', 'fabric:type'} and isinstance(tool.get('ingredients'), list)):
+            body['tool'] = [{k: v for k, v in x.items() if k != 'fabric:type'} if isinstance(x, dict) else x
+                            for x in tool['ingredients']]
+    if kind in ('mekanism:enriching', 'mekanism:nucleosynthesizing', 'mekanism:metallurgic_infusing',
+                'farmersdelight:cooking'):
+        field = 'container' if kind == 'farmersdelight:cooking' else 'output'
+        stack = body.get(field)
+        if isinstance(stack, dict) and 'id' in stack and 'amount' not in stack:
+            body[field] = {'count': 1, **stack}
+
+
 def payload(row):
     raw = row.get('json')
     if not isinstance(raw, dict) or row.get('error') or 'fallback' in row:
@@ -71,8 +136,10 @@ def payload(row):
                 body[field] = ie_stack(body[field])
         if isinstance(body.get('secondaries'), list):
             body['secondaries'] = [ie_secondary(v) for v in body['secondaries']]
-    if kind == 'ltxi:material_fusing':
-        body.setdefault('craft_time', 200)
+    craft_times = {'ltxi:material_fusing': 200, 'ltxi:assembling': 400,
+                   'ltxi:garden_simulating': 600, 'ltxi:electro_centrifuging': 200}
+    if kind in craft_times:
+        body.setdefault('craft_time', craft_times[kind])
     if kind == 'enderio:sag_milling' and isinstance(body.get('outputs'), list):
         body['outputs'] = [{k: v for k, v in out.items() if k != 'chance' or v != 1}
                            if isinstance(out, dict) else out for out in body['outputs']]
@@ -90,11 +157,16 @@ def payload(row):
             for req in body['requirements']:
                 if isinstance(req, dict) and req.get('type') == 'minecraft:item' and isinstance(req.get('stack'), dict):
                     req['stack'] = {'count': 1, **req['stack']}
+                if isinstance(req, dict) and req.get('type') == 'minecraft:fluid':
+                    fluid = req.get('fluid')
+                    if isinstance(fluid, dict) and fluid.get('type') == 'neoforge:single' and 'fluid' in fluid:
+                        req['fluid'] = {k: v for k, v in fluid.items() if k != 'type'}
     if kind in ('minecraft:smelting', 'minecraft:blasting', 'minecraft:smoking', 'minecraft:campfire_cooking'):
         if 'cookingTime' in body and 'cookingtime' not in body:
             body['cookingtime'] = body.pop('cookingTime')
     if kind == 'minecraft:crafting_shapeless' and isinstance(body.get('ingredients'), list):
         body['ingredients'] = sorted(body['ingredients'], key=lambda x: json.dumps(x, sort_keys=True))
+    codec_defaults(kind, body)
     return [kind, body]
 
 
@@ -155,7 +227,10 @@ def compare(static, runtime):
         else:
             fields = [k for k in sorted(a[1].keys() | b[1].keys())
                       if k not in a[1] or k not in b[1] or a[1][k] != b[1][k]]
-            result['changed'].append(dict(id=key, fields=fields, staticType=a[0], runtimeType=b[0]))
+            result['changed'].append(dict(id=key, fields=fields, staticType=a[0], runtimeType=b[0],
+                                          static={k: a[1][k] for k in fields if k in a[1]},
+                                          runtime={k: b[1][k] for k in fields if k in b[1]},
+                                          emptyRuntimeBody=not right[key]['json']))
     result['renumbered'] = mirror_permutations(left, right, result['changed'])
     moved = {pair['static'] for pair in result['renumbered']}
     result['changed'] = [row for row in result['changed'] if row['id'] not in moved]
