@@ -1,3 +1,5 @@
+.processInputs{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:1px;background:#d9e6e2;padding:1px;border-radius:6px;overflow:hidden}
+.processInputs span{background:#f5faf8;padding:7px 5px;font-size:12px;overflow-wrap:anywhere}
 #questMap{padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#f5f8f6}
 #questMap[open]{display:flex;flex-direction:column}
 #questMap *{min-width:0}

@@ -142,11 +142,13 @@ def witness(a, b):
 def identity(row, base, aliases):
     if row["kind"] == "conflict":
         base.update({k: row[k] for k in ("domain", "width", "counts", "outputs", "overlap")})
+        if "process" in row:
+            base["process"] = row["process"]
         base["recipes"] = [aliases.get(k, k) for k in row["recipes"]]
     return base
 
 
-def scan(records, tags, aliases=None):
+def scan(records, tags, aliases=None, *, registries=None, enabled=()):
     aliases = aliases or {}
     index, rows, skipped = defaultdict(set), [], Counter()
     rules = []
@@ -175,7 +177,16 @@ def scan(records, tags, aliases=None):
         for x in set().union(*rule.slots):
             index[bucket, x].add(len(rules))
         rules.append(rule)
-    return rows, {"parsed": len(rules), "skipped": dict(skipped), "total": len(records)}
+    stats = {"parsed": len(rules), "total": len(records)}
+    if registries is not None and enabled:
+        from recipe_graph.checks import process_conflicts
+        extra, parsed, rejected = process_conflicts.scan(records, registries, enabled, aliases)
+        rows.extend(extra)
+        skipped.update(rejected)
+        stats["extensions"] = parsed
+        stats["parsed"] += sum(parsed.values())
+    stats["skipped"] = dict(skipped)
+    return rows, stats
 
 
 def sample(row):

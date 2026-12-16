@@ -7,6 +7,8 @@ from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
 def observation(row, checks, *, automated=False):
+    if "process" in row:
+        return {"status": "UNVERIFIED", "reason": "仅核对配方输入，未实测机器选方或优先级"}
     expected = sample(row)
     found = [case for case in checks if all(case.get(k) == v for k, v in expected.items())]
     unknown = {"status": "UNVERIFIED"}

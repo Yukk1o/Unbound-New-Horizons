@@ -14,6 +14,7 @@ REGISTRY = {
     "ltxi": "ltxi",
     "unbound": "unbound",
     "mmcr": "mmcr",
+    "mbd2": "mbd2",
     "modernfoundry": "modernfoundry",
     "supplementaries": "supplementaries",
     "biomesoplenty": "biomesoplenty",

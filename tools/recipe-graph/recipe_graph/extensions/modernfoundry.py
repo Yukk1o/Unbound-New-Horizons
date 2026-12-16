@@ -243,3 +243,47 @@ BLOCKED = {
     "modernfoundry:basin_casting_composite": "复合浇铸缺少动态材料与流体条件",
     "modernfoundry:basin_casting_material": "浇铸缺少动态材料与流体条件",
 }
+
+
+def conflict_process(kind, raw, tags):
+    from recipe_graph.checks.process_conflicts import Process, positive
+    melting = kind in ("modernfoundry:melting", "modernfoundry:ore_melting")
+    casting = kind in ("modernfoundry:casting_basin", "modernfoundry:casting_table")
+    if not (melting or casting or kind == "modernfoundry:alloy"):
+        return
+    allowed = {"id", "type", "neoforge:conditions", "result"}
+    if raw.get("conditions") and all(c.get("type") == "hilt:tag_filled" and
+                                     tags["item"].get(c.get("tag")) for c in raw["conditions"]):
+        allowed.add("conditions")
+    if casting:
+        if raw.keys() - allowed - {"cast", "cast_consumed", "fluid", "switch_slots", "cooling_time"}:
+            raise ValueError
+        process = Process(kind, tags, switchSlots=raw.get("switch_slots", False))
+        if "cast" in raw:
+            process.add(raw["cast"], role="consumedCast" if raw.get("cast_consumed") else "cast")
+        process.add(raw["fluid"], "fluid")
+        process.add(raw["result"], output=True)
+    else:
+        if raw.keys() - allowed - {"ingredient", "inputs", "temperature", "time", "byproducts", "rate"}:
+            raise ValueError
+        process = Process("modernfoundry:melting" if melting else kind, tags,
+                          temperature=0 if raw["temperature"] == 0 else positive(raw["temperature"]))
+        if melting:
+            process.add(raw["ingredient"])
+            if kind == "modernfoundry:ore_melting":
+                process.conditions["oreRate"] = raw["rate"]
+        else:
+            for fluid in raw["inputs"]:
+                fluid = dict(fluid)
+                catalyst = fluid.pop("catalyst", False)
+                if type(catalyst) is not bool:
+                    raise ValueError
+                process.add(fluid, "fluid", role="catalyst" if catalyst else "input")
+        process.add(raw["result"], "fluid", output=True)
+        for extra in raw.get("byproducts", []):
+            extra = dict(extra)
+            rate = extra.pop("rate", None)
+            process.add(extra, "fluid", output=True)
+            if rate:
+                process.conditions.setdefault("byproductRates", {})[process.outputs[-1][0]] = rate
+    return process

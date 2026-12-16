@@ -8,6 +8,12 @@ const chapterName=k=>qr.book.chapters[book[k]?.chapter]||'未知章节'
 const questItems=q=>q.tasks.map(t=>t.item?label(t.item):t.value||({checkmark:'确认任务',dimension:'维度',biome:'群系'}[t.type]||t.type))
 let current,localView=false,historyQ=[],positions=new Map(),qZ=1,qX=0,qY=0,bounds,mini
 const audit=qr?.audit
+const processRoles={input:'消耗',cast:'保留模具',consumedCast:'消耗模具',catalyst:'保留催化剂'}
+const processKeys={fePerTick:'FE/t',temperature:'温度',oreRate:'矿石倍率类型',byproductRates:'副产倍率类型',priority:'优先级',tier:'等级',switchSlots:'交换槽位'}
+const processQty=(id,n)=>id.startsWith('fluid:')||id.startsWith('#fluid:')?n+' mB':'×'+n
+function processOutputs(r,i){
+ return r.process.results[i].map(([x,n])=>label(x)+' '+processQty(x,n)).join(' + ')
+}
 const kinds={bypass:'疑似绕行',review:'待核对',cycle:'往返增殖',ratio:'倍率差异',conflict:'配方冲突',scenario:'专项检查',ignored:'白名单'}
 const storedKey=packKey+'-audit-v1:'+location.pathname
 let localRules={},auditPage=null,gateFilter='all'
@@ -101,7 +107,7 @@ function showAudit(filter,kind,query=''){
   btn(tabs,text+' '+counts[k],()=>showAudit(filter,k),k===kind?'active':'')
  }
  const advice={bypass:'常规路线用到前置物品，排除它后仍能凑齐任务物品种类。未验证数量和实际获取条件。',review:'这些路线证据不足，不标记在任务图上，也不计入严格检查。可按原因筛选。',
- conflict:'同一组输入能匹配两条配方。完全相同表示输入规则等价，部分重叠只影响某些材料或摆法。示例保留空位。默认匹配仅代表本次样本，未验证玩家能否切换。',
+ conflict:'共同输入可能匹配两条配方。部分重叠包括材料、摆法、数量或设备条件差异。示例保留空位。默认匹配仅代表本次样本，未验证玩家能否切换。',
  cycle:'按一轮往返的期望值计算，不计燃料、能源及其他副产物。',ratio:'投入按比例归一化，显示单位产出相差至少 '+audit.threshold+' 倍的配方。',scenario:'按专项规则指定的设备和原料推导。',ignored:'本地标记仅影响当前浏览器。导出后替换当前配置的 whitelist 文件，重新检查即可同步到 CI。'}
  el('p',head,advice[kind])
  const trial=audit.conflictImpact
@@ -134,6 +140,18 @@ function showAudit(filter,kind,query=''){
    }
   }
  }
+ let processFilter
+ if(kind==='conflict'){
+  const coverage=audit.conflicts
+  if(coverage)el('p',head,'已解析 '+coverage.parsed+' / '+coverage.total+' 条配方')
+  processFilter=el('select',head)
+  processFilter.setAttribute('aria-label','按加工类型筛选')
+  processFilter.add(new Option('全部加工类型',''))
+  for(const domain of [...new Set(rows.filter(r=>category(r)===kind).map(r=>r.domain))].sort()){
+   processFilter.add(new Option(domain+' · '+rows.filter(r=>category(r)===kind&&r.domain===domain).length,domain))
+  }
+  processFilter.onchange=()=>renderRows()
+ }
  if(kind==='review'){
   const gate=el('select',head)
   gate.id='gateFilter';gate.setAttribute('aria-label','设备前置覆盖')
@@ -153,14 +171,14 @@ function showAudit(filter,kind,query=''){
   auditPage.query=input.value
   const term=input.value.trim().toLowerCase()
   const gate=$('gateFilter')?.value||'all'
-  const shown=rows.filter(r=>category(r)===kind&&(gate==='all'||(gate==='unknown')===Boolean(r.ungatedTypes?.length))&&[r.id,r.item,...terms(r.item),r.quest,r.parent,r.quest?questTitle(r.quest):'',...r.recipes,...(r.kind==='conflict'?[r.domain,...r.inputs,...r.outputs.flatMap(([x])=>[x,...terms(x)])]:[]),...(r.reviewReasons||[]),...(r.sources||[]),r.scenario].join(' ').toLowerCase().includes(term))
+  const shown=rows.filter(r=>category(r)===kind&&(!processFilter?.value||r.domain===processFilter.value)&&(gate==='all'||(gate==='unknown')===Boolean(r.ungatedTypes?.length))&&[r.id,r.item,...terms(r.item),r.quest,r.parent,r.quest?questTitle(r.quest):'',...r.recipes,...(r.kind==='conflict'?[r.domain,...r.inputs.flatMap(x=>x?[x,...terms(x)]:[]),...(r.process?r.process.results.flat():r.outputs).flatMap(([x])=>[x,...terms(x)])]:[]),...(r.reviewReasons||[]),...(r.sources||[]),r.scenario].join(' ').toLowerCase().includes(term))
   if(!shown.length)el('section',list,'当前筛选没有匹配项')
   for(const r of shown){
    const card=el('details',list,null,'auditItem')
    const top=el('summary',card)
    const badge=r.kind==='conflict'?(r.overlap==='exact'?'完全相同':'部分重叠'):r.factor?'× '+Number(r.factor.toPrecision(5)):r.reviewReasons?.length?'待核对':kinds[r.kind]
    el('span',top,badge,'badge')
-   el('b',top,r.kind==='conflict'?r.outputs.map(([x,n])=>label(x)+' ×'+n).join(' / '):label(r.item))
+   el('b',top,r.process?[0,1].map(i=>processOutputs(r,i)).join(' / '):r.kind==='conflict'?r.outputs.map(([x,n])=>label(x)+' ×'+n).join(' / '):label(r.item))
    el('code',top,r.kind==='conflict'?r.domain:r.quest?questTitle(r.quest):r.item)
    const body=el('div',card)
    if(!['bypass','scenario'].includes(r.kind))el('code',body,r.item+' · '+r.id)
@@ -182,6 +200,19 @@ function showAudit(filter,kind,query=''){
      else el('p',body,'服务端默认选中 · '+label(obs.output[0])+' ×'+obs.output[1])
     }
     if(r.crafter)el('p',body,'原版合成器 · '+(r.crafter.output?label(r.crafter.output[0])+' ×'+r.crafter.output[1]:'待核实'))
+    if(r.process){
+     el('p',body,'共同原料 · A / B 各自需求')
+     if(r.process.conditions.some(c=>c.oreRate))el('p',body,'矿石熔炼显示倍率调整前的基础值')
+     const table=el('div',body,null,'processInputs')
+     r.inputs.forEach((x,j)=>{
+      const name=el('span',table,label(x))
+      name.title=x
+      r.process.amounts[j].forEach((n,i)=>{
+       const role=r.process.roles[j][i]
+       el('span',table,'AB'[i]+' '+processQty(x,n)+(role==='input'?'':' · '+processRoles[role]))
+      })
+     })
+    }else{
     el('p',body,r.width?'可复现摆法':'共同输入示例')
     const grid=el('div',body,null,'conflictGrid')
     grid.style.gridTemplateColumns='repeat('+(r.width||Math.min(3,r.inputs.length))+',minmax(0,1fr))'
@@ -190,6 +221,7 @@ function showAudit(filter,kind,query=''){
      cell.title=x||'空位'
     }
     if(Math.max(...r.counts)>1)el('p',body,'投入至少 '+Math.max(...r.counts)+' 个，分别消耗 '+r.counts.join(' / ')+' 个')
+    }
     if(audit.conflicts?.blocking.includes(r.id))el('p',body,'CI 阻断','qWarn')
    }else if(r.kind==='cycle')el('p',body,r.inputs.map(label).join(' → '))
    else if(r.kind==='ratio')el('p',body,'每份投入 '+r.inputs.map(x=>x.count+' × '+x.alts.map(label).join(' / ')).join(' + '))
@@ -211,9 +243,13 @@ function showAudit(filter,kind,query=''){
    }else for(const [i,rid] of r.recipes.entries()){
     if(!R[rid])continue
     const out=r.kind==='conflict'?r.outputs[i][0]:r.kind==='cycle'?r.inputs[i+1]:r.item
-    const text=r.kind==='conflict'?label(out)+' ×'+r.outputs[i][1]:'单位产出 '+r.rates[i]
+    const text=r.process?'AB'[i]+' · '+processOutputs(r,i):r.kind==='conflict'?label(out)+' ×'+r.outputs[i][1]:'单位产出 '+r.rates[i]
     const selected=r.probe?.selected===rid&&r.probe?.status!=='UNVERIFIED'
     const b=btn(body,(selected?'默认 · ':'')+text+' ↗',()=>openRecipe(out,rid),'entry')
+    if(r.process){
+     const notes=Object.entries(r.process.conditions[i]).filter(([k,v])=>v!==false).map(([k,v])=>(processKeys[k]||k)+' '+(v===true?'是':typeof v==='object'?JSON.stringify(v):v))
+     if(notes.length)el('code',b,notes.join(' · '))
+    }
     el('code',b,rid)
    }
    if(r.rule)el('p',body,'配置白名单 · '+(r.rule.reason||'未备注'))

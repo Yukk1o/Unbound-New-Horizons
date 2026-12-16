@@ -66,3 +66,37 @@ def zero_input(kind, row, raw):
     if kind == "mmcr:machine_recipe" and void_miner(raw) and row.get("structure") == raw["recipe_pool"] and any(
             s.get("machine") and s["alts"] == ["@built/" + raw["recipe_pool"]] for s in row["inputs"]):
         return "structure", "虚空采矿需完整多方块及供电，未模拟供电能力"
+
+
+def conflict_process(kind, raw, tags):
+    if kind != "mmcr:machine_recipe":
+        return
+    from recipe_graph.checks.process_conflicts import Process, positive
+    pool = raw["recipe_pool"]
+    if not isinstance(pool, str) or not pool or raw.keys() - {
+            "type", "id", "recipe_pool", "requirements", "parallelized", "tick_time", "neoforge:conditions"}:
+        raise ValueError
+    process = Process("mmcr:" + pool, tags)
+    for req in raw["requirements"]:
+        io = req.get("io", "input")
+        if io not in ("input", "output") or req.get("chance", 1) != 1:
+            raise ValueError
+        if req["type"] == "neoforge:energy":
+            if io != "input" or req.keys() - {"type", "io", "fe_per_tick"}:
+                raise ValueError
+            process.conditions["fePerTick"] = positive(req["fe_per_tick"])
+            continue
+        resource = {"minecraft:item": "item", "minecraft:fluid": "fluid"}[req["type"]]
+        if io == "output":
+            if req.keys() - {"type", "io", "stack", "chance"}:
+                raise ValueError
+            process.add(req["stack"], resource, output=True)
+        else:
+            key = "count" if resource == "item" else "amount"
+            if req.keys() - {"type", "io", resource, key, "chance"}:
+                raise ValueError
+            value = req[resource]
+            if resource == "fluid" and value.get("type") == "neoforge:single":
+                value = {k: v for k, v in value.items() if k != "type"}
+            process.add(value, resource, amount=req.get(key))
+    return process

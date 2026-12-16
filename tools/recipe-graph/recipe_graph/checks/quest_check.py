@@ -180,7 +180,8 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     retired = graph.get("machines", {}).get("disabledRecipes", {})
     effective = [r for r in records if r["id"] not in retired]
     ratios, coverage = yield_scan(effective, tags, config["yield"])
-    conflicts, conflict_stats = conflict_scan(effective, tags["item"], aliases)
+    conflicts, conflict_stats = conflict_scan(
+        effective, tags["item"], aliases, registries=tags, enabled=graph.get("health", {}).get("extensions", ()))
     stats["ungated"] = sum(bool(r["ungatedTypes"]) for r in pending)
     stats["candidateQuests"] = len({r["quest"] for r in pending})
     pending.extend(ratios)
@@ -222,6 +223,9 @@ def audit_report(audit):
              f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
              "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
              "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
+    if counts := audit.get("conflicts", {}).get("extensions"):
+        lines += ["冲突检查扩展解析条数 · " + "、".join(f"{k} {n}" for k, n in sorted(counts.items())),
+                  "机器输入重叠仅为候选，A 和 B 分别显示各自用量。流体以 mB 计，矿石熔炼量为倍率调整前的基础值。", ""]
     trial = audit.get("conflictImpact", {})
     if trial:
         lines.extend(["## 默认匹配试算", "", trial["scope"], str(trial["counts"]), ""])
@@ -245,6 +249,13 @@ def audit_report(audit):
                 lines.append(f"- {r['domain']} · {label} · 示例输入（空格为 —）")
                 if obs := r.get("probe"):
                     lines.append(f"- {obs['status']} · " + (obs.get("reason") or "默认选中 " + obs["selected"]))
+                if process := r.get("process"):
+                    for item, role, amounts in zip(r["inputs"], process["roles"], process["amounts"]):
+                        lines.append(f"  - `{item}` · A {role[0]} ×{amounts[0]} / B {role[1]} ×{amounts[1]}")
+                    for i, rid in enumerate(r["recipes"]):
+                        outputs = " + ".join(f"`{x}` ×{n}" for x, n in process["results"][i])
+                        lines.append(f"- {'AB'[i]} `{rid}` → {outputs} · {process['conditions'][i]}")
+                    continue
                 width = r["width"] or len(r["inputs"])
                 for i in range(0, len(r["inputs"]), width):
                     lines.append("  - " + " | ".join(x or "—" for x in r["inputs"][i:i + width]))

@@ -117,7 +117,8 @@ class Report:
                 "audit": self.page([{"id": row["id"], "kind": row["kind"], "status": category}
                                     for category in ("active", "review", "ignored")
                                     for row in self.quests.get("audit", {}).get(category, []) if row.get("item") == x
-                                    or (row["kind"] == "conflict" and any(v[0] == x for v in row["outputs"]))])}
+                                    or (row["kind"] == "conflict" and any(v[0] == x for v in row["outputs"]))
+                                    or any(v[0] == x for group in row.get("process", {}).get("results", []) for v in group)])}
 
     def trace(self, target):
         if target not in self.items:
