@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "tag": "bettervannilafishes:puffer"
+    },
+    {
+      "type": "neoforge:components",
+      "items": "minecraft:lingering_potion",
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:healing"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "bettervannilafishes:enchanted_pufferfish"
+  }
+}
