@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from recipe_graph.sources import mining
-from recipe_graph.sources.world_sources import bundled, prepare, washing_recipes, ingest, block_modifier
+from recipe_graph.sources.world_sources import bundled, prepare, washing_recipes, ingest
+from recipe_graph.extensions.immersiveengineering import block_modifier
 
 
 class WorldTests(unittest.TestCase):

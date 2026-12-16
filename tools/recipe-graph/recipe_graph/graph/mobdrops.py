@@ -23,9 +23,8 @@ from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR, rule_path
 import argparse
 from recipe_graph.graph.quantities import effective
-from recipe_graph.sources.fire_crafting import attach_fire
-from recipe_graph.sources.source_rules import PART_TYPES, material_options, material_stats, part_slots
-from recipe_graph.sources.source_rules import classify, tool_slots, material_requirements, MATERIAL_CRAFT
+from recipe_graph import extensions
+from recipe_graph.sources.source_rules import classify
 from recipe_graph.graph.structures import attach
 from recipe_graph.graph.machines import attach_machines, check_access
 import json
@@ -302,33 +301,16 @@ def _walk_requirements(reqs, slots, outs, chances):
             slots.append({"raw": alts, "alts": [], "count": _count_of(req) or _count_of(sub)})
 
 
-def normalize_recipe(rid, type_, raw):
+def normalize_recipe(rid, type_, raw, enabled=None):
     slots, outs, chances = [], [], {}
     if not isinstance(raw, dict):
         return [{"id": rid, "type": type_, "inputs": [], "outputs": [], "ok": False}]
 
-    if type_ == "ae2:storage_cell_disassembly" and raw.get("cell"):
-        raw = {"input": raw["cell"], "outputs": raw.get("cell_disassembly_items")}
-    elif type_ == "forestry:centrifuge" and raw.get("products"):
-        raw = {**raw, "outputs": raw["products"]}
-        del raw["products"]
-
-    if type_ == "mekanism:rotary":
-        # Mekanism 旋转冷凝器一条 JSON 写双向：chemical_input → fluid_output，fluid_input → chemical_output。
-        # 不能把四个字段都当 AND 输入（否则液体↔化学品互锁成自环），拆成两条单向配方。
-        f_in = parse_slot(raw.get("chemical_input"), "chem", False)
-        f_out = parse_slot(raw.get("fluid_output"), "fluid", True)
-        r_in = parse_slot(raw.get("fluid_input"), "fluid", False)
-        r_out = parse_slot(raw.get("chemical_output"), "chem", True)
-        variants = []
-        if f_in and f_out:
-            variants.append({"id": rid + "#chem->fluid", "type": type_,
-                             "inputs": [{"raw": _dedupe(f_in), "alts": [], "count": None}],
-                             "outputs": _dedupe(f_out), "ok": True})
-        if r_in and r_out:
-            variants.append({"id": rid + "#fluid->chem", "type": type_,
-                             "inputs": [{"raw": _dedupe(r_in), "alts": [], "count": None}],
-                             "outputs": _dedupe(r_out), "ok": True})
+    provider = extensions.for_type(type_) if enabled is None else enabled.get(type_.partition(":")[0])
+    if hasattr(provider, "reshape"):
+        raw = provider.reshape(type_, raw)
+    if hasattr(provider, "variants"):
+        variants = provider.variants(rid, type_, raw, parse_slot, _dedupe)
         if variants:
             return variants
 
@@ -500,28 +482,27 @@ def resolve_tags(recipes, tags):
 # 图与可达性
 # ----------------------------------------------------------------------
 
-def normalize_all(records, tags, tool_parts=None, stats_by_material=None):
-    options = material_options(records, stats_by_material or {}, parse_slot)
+def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enabled=None):
+    if enabled is None:
+        enabled = {key: extensions.module(key) for key in extensions.select(
+            {r.get("type", "").partition(":")[0]: True for r in records})}
+    options = {k: mod.material_options(records, stats_by_material or {}, parse_slot)
+               for k, mod in enabled.items() if hasattr(mod, "material_options")}
     variants, issues = [], []
     for record in records:
         rid = record.get("id", "?")
         raw = effective(record)
         kind = record.get("type", "unknown")
-        for r in normalize_recipe(rid, kind, raw):
+        for r in normalize_recipe(rid, kind, raw, enabled):
             r["source"] = rid
             if record.get("missingOutput") in r["outputs"]:
                 r["blockedReason"] = "产物未在服务端注册 " + record["missingOutput"]
-            if kind in PART_TYPES and isinstance(raw, dict):
-                part_slots(r, raw, options, parse_slot)
-            if kind == "modernfoundry:material_fluid":
-                r["blockedReason"] = "材料流体映射仅用于匹配浇铸配方"
-            if kind == "modernfoundry:tool_building" and isinstance(raw, dict):
-                tool_slots(r, raw, tool_parts or {}, parse_slot)
-            if kind in MATERIAL_CRAFT and isinstance(raw, dict):
-                r["materialTemplate"] = record.get("layer") == "static-material-template"
-                r["materialParts"] = material_requirements(raw)
-                if isinstance(raw.get("result"), dict):
-                    r["outputCount"] = raw["result"].get("count", 1)
+            namespace = kind.partition(":")[0]
+            provider = enabled.get(namespace)
+            if hasattr(provider, "normalize"):
+                provider.normalize(r, record, raw, tool_parts, options.get(namespace), parse_slot)
+            elif namespace in extensions.REGISTRY and not provider:
+                r["blockedReason"] = "配方所属模组未加载"
             if not r["outputs"]:
                 issues.append({"id": rid, "type": kind, "layer": record.get("layer"),
                                "reason": "NO_OUTPUT" if r["ok"] else "INVALID_JSON",
@@ -838,13 +819,17 @@ def main():
         terrain_data = world.load()
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
+        terrain_data["structureLoot"] = config.get("structureLoot", [])
         terrain_data["itemTags"] = tags.get("item", {})
         blocks = terrain_data.get("tags/block", {})
         for name in blocks:
             if name not in tags.setdefault("block", {}):
                 tags["block"][name] = sorted(world.expand_block_tag(blocks, name))
+    enabled = extensions.load(input_path.parent, doc)
+    stats = {k: v for mod in enabled.values() if hasattr(mod, "material_stats")
+             for k, v in mod.material_stats(input_path.parent).items()}
     recipes, tag_stats, unresolved_tags, coverage = normalize_all(
-        recipes_raw, tags, doc.get("toolParts"), material_stats(input_path.parent))
+        recipes_raw, tags, doc.get("toolParts"), stats, enabled)
     if len({r["id"] for r in recipes}) != len(recipes):
         ap.error("归一化配方 ID 重复，请先合并同 ID 配方")
 
@@ -883,14 +868,14 @@ def main():
         if mob_items is not loot_sources:
             for item, mobs in loot_sources.items():
                 mob_items[item] = sorted(set(mob_items.get(item, [])) | set(mobs))
-    builds = attach(graph_recipes, recipes_raw) if config.get("multiblocks") else {"structures": {}}
+    builds = attach(graph_recipes, recipes_raw, enabled) if config.get("multiblocks") else {"structures": {}}
     java_source = None
     if config.get("solidifierSnapshot"):
         if not ACTIVE.solidifier:
             ap.error("当前适配器不支持固化机快照")
         extra, java_source = ACTIVE.solidifier(input_path.parent)
         graph_recipes.extend(extra)
-    fire = attach_fire(graph_recipes, recipes_raw, config.get("fireSurfaces", {}))
+    fire = enabled["enderio"].attach_fire(graph_recipes, recipes_raw, config.get("fireSurfaces", {})) if "enderio" in enabled else {}
     machines = attach_machines(graph_recipes, recipes_raw) if config.get("checkMachines") else {}
     from recipe_graph.sources.world_sources import washing_recipes
     washing = list(washing_recipes(doc.get("washing", [])))
@@ -902,11 +887,17 @@ def main():
         cfg = json.loads(args.audit_config.read_text("utf8"))
         extra, mining = world.build(terrain_data, cfg["progression"]["dimensions"], config["terrain"])
         graph_recipes.extend(extra)
+        for key, mod in enabled.items():
+            if hasattr(mod, "world_recipes"):
+                added, status = mod.world_recipes(terrain_data, recipes_raw, tags, cfg["progression"]["dimensions"])
+                graph_recipes.extend(added)
+                mining.setdefault("extensions", {})[key] = status
+                mining["sources"].update({r["id"]: r["mining"] for r in added if "mining" in r})
         explicit_sources.update(mining["starts"])
     if len({r["id"] for r in graph_recipes}) != len(graph_recipes):
         ap.error("合成步骤与已有配方 ID 冲突")
     allowed_zero = set(config.get("allowZeroInputTypes", []))
-    decisions = classify(graph_recipes, recipes_raw, allowed_zero)
+    decisions = classify(graph_recipes, recipes_raw, allowed_zero, enabled)
     coverage["beforeWorldConditions"] = coverage["zeroInput"]
     coverage["zeroInput"] = sorted(decisions["recipes"])
     coverage["zeroInputDecisions"] = decisions
@@ -1054,6 +1045,7 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    health["extensions"] = sorted(enabled)
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})
     health["specialSources"] = special

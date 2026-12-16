@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from recipe_graph.sources.source_rules import MATERIAL_CRAFT
+from recipe_graph.extensions import for_type
 from recipe_graph.runtime.runtime_diff import CRAFT, KINDS, index, payload
 
 
@@ -23,7 +23,7 @@ def live_document(static, runtime):
         kind = raw.get('type', row['type'])
         kind = CRAFT.get(kind, kind)
         layer = 'runtime'
-        if kind in MATERIAL_CRAFT and raw == {}:
+        if raw == {} and kind in getattr(for_type(kind), "MATERIAL_CRAFT", ()):
             candidate = baseline.get(key, {})
             template = candidate.get('json')
             if (candidate.get('type') == kind and isinstance(template, dict)
@@ -37,7 +37,8 @@ def live_document(static, runtime):
         raise ValueError('未导出可分析配方')
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
     tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
-    return {'interactions': static.get('interactions', {}),
+    return {**({"extensions": static["extensions"]} if "extensions" in static else {}),
+            'interactions': static.get('interactions', {}),
             'washing': static.get('washing', []), 'worldLoot': static.get('worldLoot', {}),
             'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
             'meta': {'source': 'runtime', 'recipeCount': len(records), 'skipped': skipped, 'materialTemplates': sorted(supplemented),

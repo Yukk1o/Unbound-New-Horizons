@@ -1,0 +1,1368 @@
+{
+  "data": {
+    "bee_species/abyssal": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_sea"
+        }
+      },
+      "genus": "spongiforma",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:spongy_comb"
+        }
+      ],
+      "species": "stygii",
+      "temperature": "cold"
+    },
+    "bee_species/agrarian": {
+      "genus": "rustapis",
+      "products": [
+        {
+          "chance": 0.35,
+          "item": "forestry:wheaten_comb"
+        }
+      ],
+      "species": "agrarius"
+    },
+    "bee_species/anachrone": {
+      "genus": "reliquia",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:vintage_comb"
+        }
+      ],
+      "species": "tempuraptor",
+      "temperature": "warm"
+    },
+    "bee_species/aquatic": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_coral"
+        }
+      },
+      "genus": "spongiforma",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:spongy_comb"
+        }
+      ],
+      "species": "squarepantsii",
+      "temperature": "warm"
+    },
+    "bee_species/argil": {
+      "genus": "afrapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:kaolin_comb"
+        }
+      ],
+      "species": "argillata",
+      "temperature": "warm"
+    },
+    "bee_species/austere": {
+      "genus": "modapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "correpere",
+      "temperature": "hot"
+    },
+    "bee_species/autotrophic": {
+      "genus": "phytapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "solaris"
+    },
+    "bee_species/avenging": {
+      "genus": "punapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "hostimentum",
+      "temperature": "warm"
+    },
+    "bee_species/boggy": {
+      "genus": "paludapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.39,
+          "item": "forestry:mossy_comb"
+        }
+      ],
+      "species": "paluster"
+    },
+    "bee_species/chronofuge": {
+      "genus": "reliquia",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:vintage_comb"
+        }
+      ],
+      "species": "elizabethii",
+      "temperature": "warm"
+    },
+    "bee_species/common": {
+      "genus": "apis",
+      "products": [
+        {
+          "chance": 0.35,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "cerana"
+    },
+    "bee_species/cultivated": {
+      "genus": "apis",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "mellifera"
+    },
+    "bee_species/demonic": {
+      "genus": "diapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "minecraft:glowstone_dust"
+        }
+      ],
+      "species": "draco",
+      "temperature": "hellish"
+    },
+    "bee_species/diligent": {
+      "genus": "industrapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:stringy_comb"
+        }
+      ],
+      "species": "sedulus"
+    },
+    "bee_species/edenic": {
+      "genus": "caldapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:silky_comb"
+        }
+      ],
+      "species": "humboldti",
+      "temperature": "warm"
+    },
+    "bee_species/embittered": {
+      "genus": "irata",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "forestry:phosphor"
+        }
+      ],
+      "species": "irata",
+      "temperature": "hellish"
+    },
+    "bee_species/ended": {
+      "genus": "finapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:mysterious_comb"
+        }
+      ],
+      "species": "mikui",
+      "temperature": "cold"
+    },
+    "bee_species/exotic": {
+      "genus": "caldapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:silky_comb"
+        }
+      ],
+      "species": "darwini",
+      "temperature": "warm"
+    },
+    "bee_species/farmerly": {
+      "genus": "rustapis",
+      "products": [
+        {
+          "chance": 0.27,
+          "item": "forestry:wheaten_comb"
+        }
+      ],
+      "species": "arator"
+    },
+    "bee_species/fiendish": {
+      "genus": "diapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.55,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "forestry:ash"
+        }
+      ],
+      "species": "diabolus",
+      "temperature": "hellish"
+    },
+    "bee_species/forest": {
+      "genus": "apis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "nigrocincta"
+    },
+    "bee_species/frugal": {
+      "genus": "modapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "permodestus",
+      "temperature": "hot"
+    },
+    "bee_species/glacial": {
+      "genus": "coagapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:frozen_comb"
+        },
+        {
+          "chance": 0.4,
+          "item": "forestry:ice_shard"
+        }
+      ],
+      "species": "glacialis",
+      "temperature": "icy"
+    },
+    "bee_species/hermitic": {
+      "genus": "monapis",
+      "species": "anachoreta"
+    },
+    "bee_species/heroic": {
+      "genus": "herapis",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:cocoa_comb"
+        }
+      ],
+      "species": "kraphti"
+    },
+    "bee_species/icy": {
+      "genus": "coagapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:frozen_comb"
+        },
+        {
+          "chance": 0.2,
+          "item": "forestry:ice_shard"
+        }
+      ],
+      "species": "coagulis",
+      "temperature": "icy"
+    },
+    "bee_species/imperial": {
+      "genus": "probapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:dripping_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "forestry:royal_jelly"
+        }
+      ],
+      "species": "imperatorius"
+    },
+    "bee_species/industrious": {
+      "genus": "industrapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:stringy_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "forestry:pollen_cluster"
+        }
+      ],
+      "species": "industria"
+    },
+    "bee_species/kleptoplastic": {
+      "genus": "phytapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "vitaraptor"
+    },
+    "bee_species/leporine": {
+      "genus": "festapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:silky_comb"
+        },
+        {
+          "chance": 0.1,
+          "item": "minecraft:egg"
+        }
+      ],
+      "species": "lepus"
+    },
+    "bee_species/lush": {
+      "genus": "troglobites",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.35,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "atvatabari",
+      "temperature": "warm"
+    },
+    "bee_species/luxuriant": {
+      "genus": "troglobites",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.55,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "verni",
+      "temperature": "warm"
+    },
+    "bee_species/majestic": {
+      "genus": "probapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:dripping_comb"
+        }
+      ],
+      "species": "regalis"
+    },
+    "bee_species/marshy": {
+      "genus": "paludapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:mossy_comb"
+        }
+      ],
+      "species": "adorasti"
+    },
+    "bee_species/meadows": {
+      "genus": "apis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "florea"
+    },
+    "bee_species/merry": {
+      "genus": "festapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:frozen_comb"
+        },
+        {
+          "chance": 0.2,
+          "item": "forestry:ice_shard"
+        }
+      ],
+      "species": "feliciter",
+      "temperature": "icy"
+    },
+    "bee_species/miry": {
+      "genus": "paludapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.36,
+          "item": "forestry:mossy_comb"
+        }
+      ],
+      "species": "humidium"
+    },
+    "bee_species/modest": {
+      "genus": "modapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "modicus",
+      "temperature": "hot"
+    },
+    "bee_species/monastic": {
+      "genus": "monapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:wheaten_comb"
+        }
+      ],
+      "species": "monachus"
+    },
+    "bee_species/noble": {
+      "genus": "probapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:dripping_comb"
+        }
+      ],
+      "species": "nobilis"
+    },
+    "bee_species/patriotic": {
+      "genus": "festapis",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:powdery_comb"
+        },
+        {
+          "chance": 0.2,
+          "type": "forestry:firework"
+        }
+      ],
+      "species": "americanus"
+    },
+    "bee_species/phantasmal": {
+      "genus": "finapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:mysterious_comb"
+        }
+      ],
+      "species": "lemur",
+      "temperature": "cold"
+    },
+    "bee_species/photosynthetic": {
+      "genus": "phytapis",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "phytomimus"
+    },
+    "bee_species/pirate": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_sea"
+        }
+      },
+      "genus": "spongiforma",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:spongy_comb"
+        }
+      ],
+      "species": "pirata"
+    },
+    "bee_species/pride": {
+      "genus": "afrapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:kaolin_comb"
+        }
+      ],
+      "species": "rafikii",
+      "temperature": "warm"
+    },
+    "bee_species/primeval": {
+      "genus": "reliquia",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:vintage_comb"
+        }
+      ],
+      "species": "antiqua",
+      "temperature": "warm"
+    },
+    "bee_species/prismatic": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_coral"
+        }
+      },
+      "genus": "spongiforma",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:spongy_comb"
+        }
+      ],
+      "species": "orichalcus",
+      "temperature": "warm"
+    },
+    "bee_species/rural": {
+      "genus": "rustapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:wheaten_comb"
+        }
+      ],
+      "species": "rustico"
+    },
+    "bee_species/savanna": {
+      "genus": "afrapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "scutellata",
+      "temperature": "warm"
+    },
+    "bee_species/sculk": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_sculk"
+        }
+      },
+      "genus": "abominatio",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:sculken_comb"
+        }
+      ],
+      "species": "alieni"
+    },
+    "bee_species/secluded": {
+      "genus": "monapis",
+      "species": "contractus"
+    },
+    "bee_species/seething": {
+      "genus": "irata",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "minecraft:blaze_powder"
+        }
+      ],
+      "species": "sulphuri",
+      "temperature": "hellish"
+    },
+    "bee_species/shulking": {
+      "genus": "finapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:mysterious_comb"
+        }
+      ],
+      "species": "shurukui",
+      "temperature": "cold"
+    },
+    "bee_species/sinister": {
+      "genus": "diapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.3,
+          "count": 2,
+          "item": "forestry:phosphor"
+        }
+      ],
+      "species": "caecus",
+      "temperature": "hellish"
+    },
+    "bee_species/spectral": {
+      "genus": "finapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.5,
+          "item": "forestry:mysterious_comb"
+        }
+      ],
+      "species": "idolum",
+      "temperature": "cold"
+    },
+    "bee_species/spiteful": {
+      "genus": "irata",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.55,
+          "item": "forestry:simmering_comb"
+        }
+      ],
+      "species": "invida",
+      "temperature": "hellish"
+    },
+    "bee_species/steadfast": {
+      "genus": "herapis",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:cocoa_comb"
+        }
+      ],
+      "species": "legio"
+    },
+    "bee_species/tipsy": {
+      "genus": "festapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:frozen_comb"
+        },
+        {
+          "chance": 0.2,
+          "item": "forestry:ice_shard"
+        }
+      ],
+      "species": "ebrius",
+      "temperature": "icy"
+    },
+    "bee_species/tricky": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_gourd"
+        }
+      },
+      "genus": "festapis",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:honey_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "minecraft:cookie"
+        }
+      ],
+      "species": "libita"
+    },
+    "bee_species/tropical": {
+      "genus": "caldapis",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:silky_comb"
+        }
+      ],
+      "species": "mendelia",
+      "temperature": "warm"
+    },
+    "bee_species/unweary": {
+      "genus": "industrapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:stringy_comb"
+        }
+      ],
+      "species": "assiduus"
+    },
+    "bee_species/valiant": {
+      "genus": "herapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:cocoa_comb"
+        }
+      ],
+      "species": "centurio"
+    },
+    "bee_species/vanilla": {
+      "genus": "bombus",
+      "products": [
+        {
+          "chance": 0.65,
+          "item": "minecraft:honeycomb"
+        }
+      ],
+      "species": "dinnerbonei"
+    },
+    "bee_species/vengeful": {
+      "genus": "punapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.4,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "punire",
+      "temperature": "warm"
+    },
+    "bee_species/verdant": {
+      "genus": "troglobites",
+      "humidity": "damp",
+      "products": [
+        {
+          "chance": 0.45,
+          "item": "forestry:honey_comb"
+        }
+      ],
+      "species": "lidenbrocki",
+      "temperature": "warm"
+    },
+    "bee_species/vindictive": {
+      "genus": "punapis",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.25,
+          "item": "forestry:parched_comb"
+        }
+      ],
+      "species": "ultio",
+      "temperature": "warm"
+    },
+    "bee_species/warped": {
+      "genus": "irata",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.15,
+          "item": "forestry:simmering_comb"
+        }
+      ],
+      "species": "corrumpata",
+      "temperature": "hellish"
+    },
+    "bee_species/wintry": {
+      "genus": "coagapis",
+      "products": [
+        {
+          "chance": 0.3,
+          "item": "forestry:frozen_comb"
+        }
+      ],
+      "species": "brumalis",
+      "temperature": "icy"
+    },
+    "bee_species/zombified": {
+      "genome": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_nether"
+        }
+      },
+      "genus": "abominatio",
+      "humidity": "arid",
+      "products": [
+        {
+          "chance": 0.2,
+          "item": "forestry:simmering_comb"
+        },
+        {
+          "chance": 0.15,
+          "item": "minecraft:gold_nugget"
+        }
+      ],
+      "species": "inmortui",
+      "temperature": "hellish"
+    },
+    "flower_type/flower_type_ancient": {
+      "flowers": "forestry:flowers/ancient",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_cacti": {
+      "flowers": "forestry:flowers/cacti",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_cave": {
+      "flowers": "forestry:flowers/cave",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_coral": {
+      "flowers": "forestry:flowers/coral",
+      "type": "forestry:water_tag_flower_type"
+    },
+    "flower_type/flower_type_end": {
+      "flowers": "forestry:flowers/end",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_gourd": {
+      "flowers": "forestry:flowers/gourd",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_jungle": {
+      "flowers": "forestry:flowers/jungle",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_mushrooms": {
+      "flowers": "forestry:flowers/mushrooms",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_nether": {
+      "flowers": "forestry:flowers/nether",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_photosynthesis": {
+      "type": "forestry:photosynthesis_flower_type"
+    },
+    "flower_type/flower_type_sculk": {
+      "flowers": "forestry:flowers/sculk",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_sea": {
+      "flowers": "forestry:flowers/sea",
+      "type": "forestry:water_tag_flower_type"
+    },
+    "flower_type/flower_type_snow": {
+      "flowers": "forestry:flowers/snow",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_vanilla": {
+      "flowers": "forestry:flowers/vanilla",
+      "type": "forestry:tag_flower_type"
+    },
+    "flower_type/flower_type_wheat": {
+      "flowers": "forestry:flowers/wheat",
+      "type": "forestry:tag_flower_type"
+    },
+    "taxon/abies": {
+      "parent": "pinaceae"
+    },
+    "taxon/abominatio": {
+      "parent": "apidae"
+    },
+    "taxon/acacia": {
+      "parent": "fabaceae"
+    },
+    "taxon/acer": {
+      "parent": "sapindaceae"
+    },
+    "taxon/adansonia": {
+      "parent": "malvaceae"
+    },
+    "taxon/afrapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_gourd"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/agathis": {
+      "parent": "araucariaceae"
+    },
+    "taxon/animalia": {
+      "parent": "eukaryota"
+    },
+    "taxon/apidae": {
+      "parent": "hymnoptera"
+    },
+    "taxon/apis": {
+      "parent": "apidae"
+    },
+    "taxon/araucaria": {
+      "parent": "araucariaceae"
+    },
+    "taxon/araucariaceae": {
+      "parent": "araucariales"
+    },
+    "taxon/araucariales": {
+      "parent": "pinopsida"
+    },
+    "taxon/archaea": {
+      "parent": "prokaryota"
+    },
+    "taxon/arecaceae": {
+      "parent": "arecales"
+    },
+    "taxon/arecales": {
+      "parent": "liliopsida"
+    },
+    "taxon/arthropoda": {
+      "parent": "animalia"
+    },
+    "taxon/bacteria": {
+      "parent": "prokaryota"
+    },
+    "taxon/betula": {
+      "parent": "betulaceae"
+    },
+    "taxon/betulaceae": {
+      "parent": "fagales"
+    },
+    "taxon/bignoniaceae": {
+      "parent": "lamiales"
+    },
+    "taxon/bombus": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_vanilla"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/brassicales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/caldapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_jungle"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/carica": {
+      "parent": "caricaceae"
+    },
+    "taxon/caricaceae": {
+      "parent": "brassicales"
+    },
+    "taxon/castanea": {
+      "parent": "fagaceae"
+    },
+    "taxon/ceiba": {
+      "parent": "malvaceae"
+    },
+    "taxon/chlorocardium": {
+      "parent": "lauraceae"
+    },
+    "taxon/chromista": {
+      "parent": "eukaryota"
+    },
+    "taxon/citrus": {
+      "parent": "rutaceae"
+    },
+    "taxon/coagapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_snow"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/cocos": {
+      "parent": "arecaceae"
+    },
+    "taxon/cornaceae": {
+      "parent": "cornales"
+    },
+    "taxon/cornales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/cornus": {
+      "parent": "cornaceae"
+    },
+    "taxon/cupressaceae": {
+      "parent": "cupressales"
+    },
+    "taxon/cupressales": {
+      "parent": "pinopsida"
+    },
+    "taxon/dalbergia": {
+      "parent": "fabaceae"
+    },
+    "taxon/diapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_nether"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/diospyros": {
+      "parent": "ebenaceae"
+    },
+    "taxon/ebenaceae": {
+      "parent": "ericales"
+    },
+    "taxon/ericales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/eukaryota": {},
+    "taxon/fabaceae": {
+      "parent": "fabales"
+    },
+    "taxon/fabales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/fagaceae": {
+      "parent": "fagales"
+    },
+    "taxon/fagales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/fagus": {
+      "parent": "fagaceae"
+    },
+    "taxon/feijoa": {
+      "parent": "myrtaceae"
+    },
+    "taxon/festapis": {
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/finapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_end"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/fungi": {
+      "parent": "eukaryota"
+    },
+    "taxon/ginkgo": {
+      "parent": "ginkgoaceae"
+    },
+    "taxon/ginkgoaceae": {
+      "parent": "ginkgoales"
+    },
+    "taxon/ginkgoales": {
+      "parent": "ginkgoopsida"
+    },
+    "taxon/ginkgoopsida": {
+      "parent": "tracheophyta"
+    },
+    "taxon/handroanthus": {
+      "parent": "bignoniaceae"
+    },
+    "taxon/herapis": {
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/hesperocyparis": {
+      "parent": "cupressaceae"
+    },
+    "taxon/hymnoptera": {
+      "parent": "insecta"
+    },
+    "taxon/industrapis": {
+      "parent": "apidae"
+    },
+    "taxon/insecta": {
+      "parent": "arthropoda"
+    },
+    "taxon/irata": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_nether"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/jacaranda": {
+      "parent": "bignoniaceae"
+    },
+    "taxon/juglandaceae": {
+      "parent": "fagales"
+    },
+    "taxon/juglans": {
+      "parent": "juglandaceae"
+    },
+    "taxon/lamiaceae": {
+      "parent": "lamiales"
+    },
+    "taxon/lamiales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/larix": {
+      "parent": "pinaceae"
+    },
+    "taxon/lauraceae": {
+      "parent": "laurales"
+    },
+    "taxon/laurales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/liliopsida": {
+      "parent": "tracheophyta"
+    },
+    "taxon/magnoliopsida": {
+      "parent": "tracheophyta"
+    },
+    "taxon/malpighiales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/malvaceae": {
+      "parent": "malvales"
+    },
+    "taxon/malvales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/meliaceae": {
+      "parent": "sapindales"
+    },
+    "taxon/microberlinia": {
+      "parent": "fagaceae"
+    },
+    "taxon/millettia": {
+      "parent": "fabaceae"
+    },
+    "taxon/modapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_cacti"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/monapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_wheat"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/myrtaceae": {
+      "parent": "myrtales"
+    },
+    "taxon/myrtales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/ochroma": {
+      "parent": "malvaceae"
+    },
+    "taxon/olea": {
+      "parent": "oleaceae"
+    },
+    "taxon/oleaceae": {
+      "parent": "lamiales"
+    },
+    "taxon/paludapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_mushrooms"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/phoenix": {
+      "parent": "arecaceae"
+    },
+    "taxon/phytapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_photosynthesis"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/picea": {
+      "parent": "pinaceae"
+    },
+    "taxon/pinaceae": {
+      "parent": "pinales"
+    },
+    "taxon/pinales": {
+      "parent": "pinopsida"
+    },
+    "taxon/pinopsida": {
+      "parent": "tracheophyta"
+    },
+    "taxon/plantae": {
+      "parent": "eukaryota"
+    },
+    "taxon/populus": {
+      "parent": "salicaceae"
+    },
+    "taxon/probapis": {
+      "parent": "apidae"
+    },
+    "taxon/prokaryota": {},
+    "taxon/protozoa": {
+      "parent": "eukaryota"
+    },
+    "taxon/prunus": {
+      "parent": "rosaceae"
+    },
+    "taxon/pterocarpus": {
+      "parent": "fabaceae"
+    },
+    "taxon/punapis": {
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/pyrus": {
+      "parent": "rosaceae"
+    },
+    "taxon/quercus": {
+      "parent": "fagaceae"
+    },
+    "taxon/reliquia": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_ancient"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/rosaceae": {
+      "parent": "rosales"
+    },
+    "taxon/rosales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/rustapis": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_wheat"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/rutaceae": {
+      "parent": "sapindales"
+    },
+    "taxon/salicaceae": {
+      "parent": "malpighiales"
+    },
+    "taxon/salix": {
+      "parent": "salicaceae"
+    },
+    "taxon/sapindaceae": {
+      "parent": "sapindales"
+    },
+    "taxon/sapindales": {
+      "parent": "magnoliopsida"
+    },
+    "taxon/sequoia": {
+      "parent": "cupressaceae"
+    },
+    "taxon/sequoiadendron": {
+      "parent": "cupressaceae"
+    },
+    "taxon/spongiforma": {
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/swietenia": {
+      "parent": "meliaceae"
+    },
+    "taxon/talipariti": {
+      "parent": "malvaceae"
+    },
+    "taxon/tectona": {
+      "parent": "lamiaceae"
+    },
+    "taxon/theobroma": {
+      "parent": "malvaceae"
+    },
+    "taxon/tilia": {
+      "parent": "malvaceae"
+    },
+    "taxon/tracheophyta": {
+      "parent": "plantae"
+    },
+    "taxon/troglobites": {
+      "alleles": {
+        "forestry:flower_type": {
+          "value": "forestry:flower_type_cave"
+        }
+      },
+      "parent": "apidae",
+      "type": "forestry:bee_species"
+    },
+    "taxon/ulmaceae": {
+      "parent": "rosales"
+    },
+    "taxon/ulmus": {
+      "parent": "ulmaceae"
+    },
+    "taxon/vachellia": {
+      "parent": "fabaceae"
+    }
+  },
+  "sha256": "ca8ff93615afc4b2c087c72f07e4996ac7fc59768c6a44f80a366f79dba0d11f"
+}

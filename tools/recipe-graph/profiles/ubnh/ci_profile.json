@@ -27,6 +27,7 @@
     "betteradvancedtooltips"
   ],
   "serverConfigs": [
+    "config/forestry-server.toml",
     "config/immersiveengineering-server.toml",
     "config/Mekanism/world.toml"
   ],

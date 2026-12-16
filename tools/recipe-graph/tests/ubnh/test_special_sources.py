@@ -7,7 +7,9 @@ from unittest.mock import patch
 import ci
 from recipe_graph.ci_profile import load, DEFAULT, library
 from recipe_graph.sources.mining import build, load as terrain, block_drops
-from recipe_graph.sources.special_sources import blueprints, condenser, inherit_dimensions, attach, DATA
+from recipe_graph.extensions.cyberware import blueprints
+from recipe_graph.extensions.ae2 import condenser
+from recipe_graph.sources.special_sources import inherit_dimensions, attach, DATA
 
 
 class SpecialTests(unittest.TestCase):
@@ -40,7 +42,7 @@ class SpecialTests(unittest.TestCase):
         self.assertFalse(rows())
 
     def test_water_only_for_default_transform(self):
-        from recipe_graph.sources.special_sources import water_transforms
+        from recipe_graph.extensions.ae2 import water_transforms
         rows = [dict(id=k, type="ae2:transform", inputs=[]) for k in ("a", "b")]
         records = [dict(rows[0], json={"result": {"count": 2}}),
                    dict(rows[1], json={"circumstance": {"type": "explosion"}})]
@@ -50,7 +52,7 @@ class SpecialTests(unittest.TestCase):
         self.assertFalse(rows[1]["inputs"])
 
     def test_boss_and_scanner_are_gated(self):
-        from recipe_graph.sources.special_sources import cyber_sources
+        from recipe_graph.extensions.cyberware import cyber_sources
         from recipe_graph.graph.mobdrops import index_graph, build_routes
         target = "cyber_ware_port:heart_upgrades_medkit"
         tags = {"block": {"minecraft:wither_summon_base_blocks": ["minecraft:soul_sand"]},

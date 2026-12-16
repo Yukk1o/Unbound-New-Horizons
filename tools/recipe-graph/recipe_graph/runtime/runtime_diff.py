@@ -1,4 +1,5 @@
 """Compare the static collector output with an optional live RecipeManager snapshot."""
+from recipe_graph.extensions import for_type
 from collections import defaultdict, deque
 from datetime import datetime
 import json
@@ -47,18 +48,6 @@ def ie_secondary(value):
     if set(entry) <= {'output', 'chance'} and entry.get('chance', 1) == 1:
         return entry['output']
     return entry
-
-
-def tool_predicate(value):
-    """A nested ingredient list is a union, including inside an intersection."""
-    if isinstance(value, list):
-        return [tool_predicate(v) for v in value]
-    if isinstance(value, dict) and isinstance(value.get('children'), list):
-        children = tool_predicate(value['children'])
-        if value.get('type') == 'neoforge:compound' and len(value) == 2:
-            return children
-        return dict(value, children=children)
-    return value
 
 
 # Defaults omitted by the respective MapCodecs when encoding.
@@ -138,27 +127,9 @@ def codec_defaults(kind, body):
         body['inputs'] = ie_stack(body['inputs'])
     if kind == 'spaceploitation:compressing' and 'ingredient' in body:
         body['ingredient'] = ie_stack(body['ingredient'])
-    if kind in ('modernfoundry:severing', 'modernfoundry:entity_melting'):
-        entity = body.get('entity')
-        if isinstance(entity, dict) and isinstance(entity.get('types'), list) and all(
-                isinstance(v, str) for v in entity['types']):
-            body['entity'] = dict(entity, types=sorted(entity['types']))
-    if kind in ('modernfoundry:casting_basin', 'modernfoundry:casting_table'):
-        stack = body.get('result')
-        if isinstance(stack, dict) and set(stack) == {'item'}:
-            body['result'] = stack['item']
-    if kind.startswith('modernfoundry:'):
-        conditions = body.get('conditions')
-        if isinstance(conditions, list) and conditions and all(
-                isinstance(v, dict) and v.get('type') in ('hilt:tag_filled', 'hilt:tag_combination_filled')
-                for v in conditions):
-            del body['conditions']
-        if 'tools' in body:
-            body['tools'] = tool_predicate(body['tools'])
-        if kind == 'modernfoundry:part_builder':
-            body.setdefault('pattern_item', {'tag': 'modernfoundry:patterns/default'})
-        if kind == 'modernfoundry:crafting_overslime_modifier':
-            body.setdefault('tools', {'tag': 'modernfoundry:modifiable/durability'})
+    provider = for_type(kind)
+    if hasattr(provider, "codec"):
+        provider.codec(kind, body)
     if kind == 'minecraft:stonecutting' and isinstance(body.get('result'), dict):
         # Redundant legacy count only. Surface conflicts with the actual result stack.
         if body.get('count') == body['result'].get('count', 1):

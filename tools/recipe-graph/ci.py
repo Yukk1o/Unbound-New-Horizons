@@ -27,6 +27,8 @@ COMMANDS = {
     "simulate": "recipe_graph.graph.simulate",
     "solidifier": "recipe_graph.adapters.ubnh.solidifier",
     "spawns": "recipe_graph.sources.spawns",
+    "structure_loot": "recipe_graph.sources.structure_loot",
+    "forestry": "recipe_graph.extensions.forestry",
     "structures": "recipe_graph.graph.structures",
     "visualize": "recipe_graph.reporting.visualize",
 }

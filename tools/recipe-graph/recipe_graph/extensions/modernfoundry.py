@@ -1,0 +1,245 @@
+"""ModernFoundry tool definitions, material predicates and live crafting evidence."""
+from collections import Counter, defaultdict
+import hashlib
+import json
+from recipe_graph.paths import DATA_DIR
+
+MATERIAL_CRAFT = {"modernfoundry:crafting_shaped_materials", "modernfoundry:crafting_shapeless_materials"}
+
+
+def material_requirements(raw):
+    """Keep material predicates distinct from ordinary item/tag alternatives."""
+    slots = []
+    pattern = "".join(raw.get("pattern", []))
+    for key, value in raw.get("key", {}).items():
+        if pattern.count(key):
+            slots.append((key, value, pattern.count(key)))
+    for i, value in enumerate(raw.get("ingredients", []), 1):
+        slots.append((str(i), value, 1))
+    result = []
+    for key, val, n in slots:
+        predicates = [v["material"] for v in (val if isinstance(val, list) else [val])
+                      if isinstance(v, dict) and "material" in v]
+        if predicates:
+            result.append({"symbol": key, "count": n, "alternatives": predicates})
+    return result
+
+
+def part_ids(data):
+    for module in data.get("modules", []):
+        if module.get("type") == "modernfoundry:part_stats":
+            parts = [v.get("item") if isinstance(v, dict) else v for v in module.get("parts", [])]
+            if parts and all(isinstance(x, str) and ":" in x for x in parts):
+                return parts
+    return []
+
+
+def tool_slots(row, raw, definitions, parse_slot):
+    parts = raw.get("parts_override", definitions.get(raw.get("result")))
+    extras = raw.get("extra_requirements", [])
+    if not isinstance(parts, list) or not isinstance(extras, list):
+        return
+    entries = [parse_slot(value, "item") for value in parts + extras]
+    if not entries or not all(entries):
+        return
+    # Repeated parts occupy separate slots. Part stat scale is not a stack count.
+    row["inputs"] = [{"raw": values, "alts": [], "count": 1} for values in entries]
+    row["outputCount"] = raw.get("result_count", 1)
+    stations = ["modernfoundry:tinkers_anvil", "modernfoundry:scorched_anvil"]
+    if len(entries) <= 3 and raw.get("slot_layout") != "modernfoundry:plate_armor":
+        stations.insert(0, "modernfoundry:tinker_station")
+    row["toolStations"] = stations
+
+
+PART_TYPES = {"modernfoundry:item_part_builder", "modernfoundry:part_builder", "modernfoundry:table_casting_material"}
+PART_STATS = {
+    **dict.fromkeys(("adze_head", "broad_axe_head", "broad_blade", "hammer_head",
+                     "large_plate", "pick_head", "small_axe_head", "small_blade"), "head"),
+    "tool_handle": "handle", "tough_handle": "handle",
+    "tool_binding": "binding", "tough_binding": "binding",
+    "bow_grip": "grip", "bow_limb": "limb",
+    **{k + "_plating": "plating_" + k for k in ("helmet", "chestplate", "leggings", "boots")},
+}
+
+
+def material_stats(folder):
+    mods = folder / "mods.json"
+    if not mods.exists():
+        return {}
+    jar = json.loads(mods.read_text("utf8")).get("modernfoundry", {}).get("jar")
+    if not jar:
+        return {}
+    snapshot = json.loads(DATA_DIR.joinpath("material_stats.json").read_text("utf8"))
+    return snapshot["materials"] if jar == snapshot["jar"] else {}
+
+
+def material_options(records, stats, parse_slot):
+    options = defaultdict(set)
+    for record in records:
+        raw = record.get("json")
+        if not isinstance(raw, dict):
+            continue
+        if record.get("type") == "modernfoundry:material":
+            material, source, kind = raw.get("material"), raw.get("ingredient"), "item"
+        elif record.get("type") == "modernfoundry:material_fluid" and "input" not in raw:
+            material, source, kind = raw.get("output"), raw.get("fluid"), "fluid"
+        else:
+            continue
+        if not isinstance(material, str) or not isinstance(source, dict) or "type" in source:
+            continue
+        definition = stats.get(material, {})
+        values = parse_slot(source, kind) or []
+        if kind == "item":
+            options["fixed", material].update(values)
+        for stat in definition.get("stats", []):
+            options[kind, stat].update(values)
+            if kind == "item" and definition.get("craftable"):
+                options["craftable", stat].update(values)
+    return options
+
+
+def part_slots(row, raw, options, parse_slot):
+    result = raw.get("result")
+    part = result.get("item") if isinstance(result, dict) else result
+    name = part.split(":", 1)[1] if isinstance(part, str) and part.startswith("modernfoundry:") else ""
+    stat = "modernfoundry:" + PART_STATS.get(name, name)
+    if row["type"] != "modernfoundry:table_casting_material":
+        # pattern identifies the part layout. Only pattern_item is an ingredient.
+        tool = raw.get("pattern_item", {"tag": "modernfoundry:patterns/default"})
+        kind = "item" if raw.get("allow_uncraftable") else "craftable"
+    else:
+        tool, kind = raw.get("cast"), "fluid"
+    inputs = [parse_slot(tool, "item")]
+    if row["type"] == "modernfoundry:item_part_builder":
+        if isinstance(result, dict):
+            row["outputCount"] = result.get("count", 1)
+        if "material" in raw:
+            inputs.append(sorted(options.get(("fixed", raw["material"]), ())))
+    else:
+        inputs.append(sorted(options.get((kind, stat), ())))
+    row["inputs"] = [{"raw": values, "alts": [], "count": 1} for values in inputs if values]
+    row["materialCost"] = raw.get("cost", raw.get("item_cost"))
+    if not all(inputs):
+        row["blockedReason"] = "缺少图案、铸模或匹配的材料属性"
+
+
+def observed(doc, recipes, records, mobs, tags, ref, evidence, info):
+    templates = {r["id"]: r["json"] for r in records if r["id"] in ref["templates"]}
+    rows = {r["id"]: r for r in recipes if r["id"] in templates}
+    item_tags = doc.get("tags", {}).get("item", {})
+    info["emptyTags"] = {}
+    for key, template in templates.items():
+        missing = sorted({v["tag"] for v in template.get("key", {}).values()
+                          if isinstance(v, dict) and "tag" in v and not item_tags.get(v["tag"])})
+        if missing:
+            info["emptyTags"][key] = missing
+    for sample in evidence.get("grids", []):
+        key = sample.get("recipe")
+        if not key:
+            info["unmatched"].append(sample["grid"])
+            continue
+        row = rows.get(key)
+        if not row or row["outputs"] != [sample["result"]]:
+            continue
+        raw = templates[key]
+        if hashlib.sha256(json.dumps(raw, sort_keys=True).encode()).hexdigest() != ref["templates"][key]:
+            continue
+        symbols = "".join(raw["pattern"])
+        grid = sample["grid"]
+        if len(grid) != len(symbols):
+            continue
+        if any(isinstance(part := raw["key"].get(symbol), dict) and
+               "tag" in part and item not in item_tags.get(part["tag"], [])
+               for symbol, item in zip(symbols, grid)):
+            continue
+        counts = Counter(item for item in grid if item != "minecraft:air")
+        if not counts:
+            continue
+        row["inputs"] = [{"raw": [item], "alts": [item], "count": count}
+                         for item, count in counts.items()]
+        row["testedGrid"] = sample["grid"]
+        info["crafts"].append(key)
+
+
+def normalize(r, record, raw, tool_parts, options, parse_slot):
+    kind = record.get("type")
+    if kind in PART_TYPES and isinstance(raw, dict):
+        part_slots(r, raw, options, parse_slot)
+    if kind == "modernfoundry:material_fluid":
+        r["blockedReason"] = "材料流体映射仅用于匹配浇铸配方"
+    if kind == "modernfoundry:tool_building" and isinstance(raw, dict):
+        tool_slots(r, raw, tool_parts or {}, parse_slot)
+    if kind in MATERIAL_CRAFT and isinstance(raw, dict):
+        r["materialTemplate"] = record.get("layer") == "static-material-template"
+        r["materialParts"] = material_requirements(raw)
+        if isinstance(raw.get("result"), dict):
+            r["outputCount"] = raw["result"].get("count", 1)
+
+
+def tool_predicate(value):
+    """A nested ingredient list is a union, including inside an intersection."""
+    if isinstance(value, list):
+        return [tool_predicate(v) for v in value]
+    if isinstance(value, dict) and isinstance(value.get('children'), list):
+        children = tool_predicate(value['children'])
+        if value.get('type') == 'neoforge:compound' and len(value) == 2:
+            return children
+        return dict(value, children=children)
+    return value
+
+
+def codec(kind, body):
+    if kind in ('modernfoundry:severing', 'modernfoundry:entity_melting'):
+        entity = body.get('entity')
+        if isinstance(entity, dict) and isinstance(entity.get('types'), list) and all(
+                isinstance(v, str) for v in entity['types']):
+            body['entity'] = dict(entity, types=sorted(entity['types']))
+    if kind in ('modernfoundry:casting_basin', 'modernfoundry:casting_table'):
+        stack = body.get('result')
+        if isinstance(stack, dict) and set(stack) == {'item'}:
+            body['result'] = stack['item']
+    if kind.startswith('modernfoundry:'):
+        conditions = body.get('conditions')
+        if isinstance(conditions, list) and conditions and all(
+                isinstance(v, dict) and v.get('type') in ('hilt:tag_filled', 'hilt:tag_combination_filled')
+                for v in conditions):
+            del body['conditions']
+        if 'tools' in body:
+            body['tools'] = tool_predicate(body['tools'])
+        if kind == 'modernfoundry:part_builder':
+            body.setdefault('pattern_item', {'tag': 'modernfoundry:patterns/default'})
+        if kind == 'modernfoundry:crafting_overslime_modifier':
+            body.setdefault('tools', {'tag': 'modernfoundry:modifiable/durability'})
+
+
+def balance(typ, raw, add):
+    if typ == "modernfoundry:melting":
+        add(raw["ingredient"])
+        add(raw["result"], True, kind="fluid")
+    elif typ in ("modernfoundry:casting_table", "modernfoundry:casting_basin"):
+        if raw.get("cast_consumed"):
+            add(raw["cast"])
+        add(raw["fluid"], kind="fluid")
+        add(raw["result"], True)
+    else:
+        return False
+    return True
+
+
+def ingest(l0, stats, jar, name, raw, parse):
+    _, namespace, _, _, path = name.split("/", 4)
+    try:
+        parts = part_ids(parse(raw.decode("utf-8-sig")))
+    except (ValueError, TypeError, AttributeError):
+        parts = []
+        stats["tool_definition_bad_json"] += 1
+    l0.setdefault("toolParts", {})[namespace + ":" + path[:-5]] = parts
+
+
+BLOCKED = {
+    "modernfoundry:entity_melting": "实体熔炼需要实体及加工条件",
+    "modernfoundry:tool_building": "工具部件定义缺失",
+    "modernfoundry:table_casting_composite": "复合浇铸缺少动态材料与流体条件",
+    "modernfoundry:basin_casting_composite": "复合浇铸缺少动态材料与流体条件",
+    "modernfoundry:basin_casting_material": "浇铸缺少动态材料与流体条件",
+}

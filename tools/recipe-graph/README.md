@@ -36,6 +36,7 @@ python ci.py run cycle_gate out/debug
 | [profiles/ubnh](profiles/ubnh/) | 发布包、版本、机器、任务、白名单、模拟场景和服务端交互探针 |
 | [recipe_graph/adapters](recipe_graph/adapters/) | 显式注册包专用的解析规则、交互测试和服务端补丁 |
 | [recipe_graph/collection](recipe_graph/collection/) 和 [js](js/) | 采集数据包、任务和本地化名称，执行 KubeJS 沙箱 |
+| [recipe_graph/extensions](recipe_graph/extensions/) | 按模组 ID 加载特殊规则，见[扩展边界](docs/adapters.md#扩展边界) |
 | [recipe_graph/sources](recipe_graph/sources/) | 采掘、世界生成、生物生成和特殊获取方式 |
 | [recipe_graph/graph](recipe_graph/graph/) | 归一化、建图、设备与结构前置、可达性模拟 |
 | [recipe_graph/checks](recipe_graph/checks/) | 任务、产率、循环与交互检查 |

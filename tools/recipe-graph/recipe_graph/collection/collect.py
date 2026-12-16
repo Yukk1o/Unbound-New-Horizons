@@ -27,7 +27,7 @@
 """
 from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, REPO_ROOT, TOOL_DIR
 import argparse
-from recipe_graph.sources.source_rules import part_ids
+from recipe_graph.extensions import hooks, module, resource_owner, select
 import gzip
 import hashlib
 import io
@@ -265,47 +265,6 @@ def normalize_shaped(raw):
     return {**raw, "key": key}
 
 
-def wood_variants(recipes, mods):
-    """Supplementaries 4.1.4 + Moonlight 3.8.3, before KubeJS removal and overrides."""
-    jar = mods.get("supplementaries", {}).get("jar", "")
-    if not jar.endswith("supplementaries-1.21.1-4.1.4-neoforge.jar") or not mods.get("moonlight", {}).get(
-            "jar", "").endswith("moonlight-1.21.1-3.8.3-neoforge.jar"):
-        return {}
-    items = {result["id"] for row in recipes.values()
-             if isinstance(result := row["json"].get("result"), dict) and isinstance(result.get("id"), str)}
-    # Wormwood uses a boat item but Moonlight registers its cannon variant as a raft.
-    woods = {item[:-5] for item in items if item.endswith("_sign") and item[:-5] + "_planks" in items}
-    if "dungeonsdelight:wormwood_boat" in items:
-        woods.add("dungeonsdelight:wormwood")
-    extra = {}
-    for family, part in (("way_sign", "sign"), ("cannon_boat", "boat")):
-        source = "supplementaries:" + family + "_oak"
-        template = recipes.get(source)
-        if not template or template["type"] != "minecraft:crafting_shapeless":
-            continue
-        raw = template["json"]
-        for wood in sorted(woods):
-            component = "raft" if wood == "minecraft:bamboo" and part == "boat" else part
-            if wood == "minecraft:oak" or wood + "_" + component not in items:
-                continue
-            ns, _, name = wood.partition(":")
-            raft = part == "boat" and wood in ("minecraft:bamboo", "dungeonsdelight:wormwood")
-            path = ("cannon_raft" if raft else family) + "_" + name
-            rid = "supplementaries:" + path
-            if wood == "minecraft:dark_oak":
-                rid += "/minecraft/dark_oak"
-            if not name or (rid in recipes and rid != "supplementaries:cannon_raft_bamboo"):
-                continue
-            # Recipe IDs omit the namespace of the wood. Later namespaces win collisions.
-            result = "supplementaries:" + ("" if ns == "minecraft" else ns + "/") + path
-            ingredients = [{"type": "moonlight:block_type_swap", "block_type": "minecraft:wood_type",
-                            "from": "minecraft:oak", "to": wood, "ingredient": ingredient}
-                           for ingredient in raw["ingredients"]]
-            extra[rid] = {"type": template["type"], "layer": "generated", "jar": jar, "derivedFrom": source,
-                          "json": {**raw, "ingredients": ingredients, "result": {**raw["result"], "id": result}}}
-    return extra
-
-
 def declared_packs(entry, stats, depth=0):
     """Scan declared NeoForge dependencies before their parent, without unpacking to disk."""
     try:
@@ -348,6 +307,7 @@ def scan_mods(mods_arg):
     st = Counter()
     from recipe_graph.sources import world_sources
     pending_tags = []
+    extra_data = []
     jars = list(iter_mod_jars(mods_arg))
     for parent in jars:
         for entry, zf in declared_packs(parent, st):
@@ -357,26 +317,32 @@ def scan_mods(mods_arg):
                 if meta in names:
                     try:
                         text = zf.read(meta).decode("utf-8", "replace")
-                        for mid in declared_mods(text):
+                        ids = list(declared_mods(text))
+                        for mid in ids:
                             l0["mods"].setdefault(mid, {"id": mid, "jar": entry.name})
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except (UnicodeError, ValueError):
+                        st["invalid_mod_metadata"] += 1
+                        break
+                    for key in select(dict.fromkeys(ids)):
+                        provider = module(key)
+                        mod = l0["mods"][key]
+                        if hasattr(provider, "inspect_jar") and mod["jar"] == entry.name:
+                            provider.inspect_jar(zf, mod)
                     break
             for n in names:
                 if not n.endswith(".json"):
                     continue
+                if owner := resource_owner(n):
+                    extra_data.append((owner, entry.name, n, zf.read(n)))
+                    continue
+                table = re.fullmatch(r"data/([^/]+)/loot_table/((?:chests|archaeology)/.*)\.json", n)
+                if table:
+                    key = table[1] + ":" + table[2]
+                    l0.setdefault("worldLoot", {}).setdefault("chestTables", {})[key] = load_json_text(
+                        zf.read(n).decode("utf-8-sig"))
+                    continue
                 if re.fullmatch(r"data/[^/]+/loot_modifiers/.+\.json", n):
                     world_sources.ingest(l0.setdefault("worldLoot", {}), n, load_json_text(zf.read(n).decode("utf-8-sig")))
-                    continue
-                definition = re.fullmatch(r"data/([^/]+)/tinkering/tool_definitions/(.+)\.json", n)
-                if definition:
-                    key = f"{definition[1]}:{definition[2]}"
-                    try:
-                        parts = part_ids(load_json_text(zf.read(n).decode("utf8")))
-                    except (ValueError, TypeError, AttributeError):
-                        parts = []
-                        st["tool_definition_bad_json"] += 1
-                    l0.setdefault("toolParts", {})[key] = parts
                     continue
                 m = RECIPE_RE.match(n)
                 if m:
@@ -433,6 +399,9 @@ def scan_mods(mods_arg):
     st["tags_item"] = len(l0["tags"]["item"])
     st["tags_fluid"] = len(l0["tags"]["fluid"])
     st["tags_chemical"] = len(l0["tags"]["chemical"])
+    for key, jar, name, raw in extra_data:
+        if key in l0["mods"]:
+            module(key).ingest(l0, st, jar, name, raw, load_json_text)
     st["entity_loot_tables"] = len(l0["loot_tables"])
     return l0, dict(st)
 
@@ -698,7 +667,7 @@ def load_l0_snapshot(path):
     if "worldLoot" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
         l0["worldLoot"] = world_sources.bundled(l0["mods"])
     l0["toolParts"] = snap.get("toolParts", {})
-    if "toolParts" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
+    if "modernfoundry" in l0["mods"] and "toolParts" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
         l0["toolParts"] = json.loads((DATA_DIR / "tool_parts.json").read_text("utf8"))
     return l0, snap.get("source", str(path)), snap.get("stats", {})
 
@@ -730,33 +699,6 @@ def fmt_filter(f):
     if isinstance(f, dict):
         return " ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in f.items())
     return json.dumps(f, ensure_ascii=False)
-
-
-def enderio_smelting(recipes, mods):
-    """Ender IO 8.2.14-beta mirrors surviving furnace recipes after KubeJS events."""
-    jar = mods.get("enderio", {}).get("jar")
-    if jar != "enderio-8.2.14-beta.jar":
-        return {}
-    extra = {}
-    for source, row in recipes.items():
-        if row["type"] != "minecraft:smelting":
-            continue
-        raw = row["json"]
-        rid = "enderio:smelting/" + source.replace(":", "/", 1)
-        if rid in recipes:
-            continue
-        ingredient, result = raw.get("ingredient"), raw.get("result")
-        if isinstance(ingredient, list) and ingredient:
-            ingredient = {"type": "neoforge:compound", "children": ingredient}
-        if not isinstance(ingredient, dict) or not isinstance(result, dict) or not result.get("id"):
-            continue
-        extra[rid] = {
-            "type": "enderio:alloy_smelting", "layer": "generated", "jar": jar,
-            "derivedFrom": source, "auto_id": bool(row.get("auto_id")),
-            "json": {"energy": 1500, "experience": raw.get("experience", 0), "is_smelting": True,
-                     "inputs": [dict(ingredient, count=1)], "output": {"count": 1, **result}},
-        }
-    return extra
 
 
 def build_report(out_dir, ctx_info):
@@ -998,7 +940,8 @@ def main():
     original.update(neo_recipes)
     for rid, r in l0["recipes"].items():
         original[rid] = {"type": r["type"], "json": r["json"], "layer": "jar", "jar": r.get("jar", "")}
-    original.update(wood_variants(original, l0["mods"]))
+    for generate in hooks(l0["mods"], "before_scripts"):
+        original.update(generate(original, l0["mods"]))
     l1_overrides = 0
     for rid, r in l1["recipes"].items():
         if rid in original:
@@ -1015,8 +958,8 @@ def main():
     inactive = {rid: missing for rid, r in original.items()
                 if (missing := missing_mods(r["json"], installed, absent))}
     if not args.mods and not args.l0:
-        from recipe_graph.server.server_compat import LEGACY
-        for rid in LEGACY:
+        from recipe_graph.adapters import ACTIVE
+        for rid in ACTIVE.legacy_recipes:
             if rid in original and original[rid]["layer"] == "jar":
                 inactive[rid] = ["TEST-0.2.2 失效或重复的旧配方"]
     for rid in inactive:
@@ -1109,17 +1052,20 @@ def main():
         tags_final["chemical"] = resolved_tags.get("chemical", {})  # 化学品标签不经脚本事件，直接用静态展开结果
         (out_dir / "tags_final.json").write_text(json.dumps(tags_final, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         eff_recipes = eff_doc.get("recipes", {})
-        mirrors = enderio_smelting(eff_recipes, l0["mods"])
+        mirrors = {}
+        for generate in hooks(l0["mods"], "after_scripts"):
+            mirrors.update(generate(eff_recipes, l0["mods"]))
         if mirrors:
             eff_recipes.update(mirrors)
             eff_doc["stats"]["effectiveCount"] = len(eff_recipes)
             (out_dir / "effective_recipes.json").write_text(
                 json.dumps(eff_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
-        tool_parts = dict(l0.get("toolParts", {}))
-        for p in (kubejs_dir / "data").glob("*/tinkering/tool_definitions/**/*.json"):
+        tool_parts = dict(l0.get("toolParts", {})) if "modernfoundry" in l0["mods"] else {}
+        definitions = (kubejs_dir / "data").glob("*/tinkering/tool_definitions/**/*.json")
+        for p in definitions if "modernfoundry" in l0["mods"] else ():
             name = p.relative_to(kubejs_dir / "data")
             key = name.parts[0] + ":" + "/".join(name.parts[3:])[:-5]
-            tool_parts[key] = part_ids(load_json_text(p.read_text("utf8")))
+            tool_parts[key] = module("modernfoundry").part_ids(load_json_text(p.read_text("utf8")))
         from recipe_graph.sources import world_sources
         config = kubejs_dir.parent / "config"
         if args.mods and (Path(args.mods).parent / "config").is_dir():
@@ -1128,6 +1074,7 @@ def main():
         export_doc = {
             "interactions": hr.get("interactions", {}),
             "washing": hr.get("washing", []),
+            "extensions": select(l0["mods"]),
             "worldLoot": world_sources.prepare(l0, kubejs_dir, config),
             "toolParts": tool_parts,
             "meta": {

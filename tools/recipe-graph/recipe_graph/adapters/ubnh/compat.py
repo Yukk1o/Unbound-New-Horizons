@@ -8,6 +8,7 @@ import subprocess
 import zipfile
 
 from recipe_graph.server.ci_server import ids
+from . import RULES
 
 # Pin each patch to the original binary. Replacement mods must be checked independently.
 ORIGINAL = {
@@ -20,7 +21,7 @@ ORIGINAL = {
     'spaceploitation': '9dba54578affbb9e2cba3a6498b64b82438e9538a17db3f01e7afce7cc32a6d2',
 }
 RENDERER = 'com/lowdragmc/lowdraglib2/editor/resource/IRendererResource.class'
-LEGACY = {'endersdelight:chorus_pie_slice', 'spaceploitation:grinding'}
+LEGACY = RULES.legacy_recipes
 
 
 def omit(name, installed):

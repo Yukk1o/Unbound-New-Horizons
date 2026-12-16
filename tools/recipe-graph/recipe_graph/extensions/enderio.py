@@ -41,3 +41,39 @@ def attach_fire(rows, records, surfaces):
         sources[row["id"]] = {"after": recipe.get("block_after_burning"), "results": outcomes}
     rows.extend(sites.values())
     return sources
+
+
+def enderio_smelting(recipes, mods):
+    """Ender IO 8.2.14-beta mirrors surviving furnace recipes after KubeJS events."""
+    jar = mods.get("enderio", {}).get("jar")
+    if jar != "enderio-8.2.14-beta.jar":
+        return {}
+    extra = {}
+    for source, row in recipes.items():
+        if row["type"] != "minecraft:smelting":
+            continue
+        raw = row["json"]
+        rid = "enderio:smelting/" + source.replace(":", "/", 1)
+        if rid in recipes:
+            continue
+        ingredient, result = raw.get("ingredient"), raw.get("result")
+        if isinstance(ingredient, list) and ingredient:
+            ingredient = {"type": "neoforge:compound", "children": ingredient}
+        if not isinstance(ingredient, dict) or not isinstance(result, dict) or not result.get("id"):
+            continue
+        extra[rid] = {
+            "type": "enderio:alloy_smelting", "layer": "generated", "jar": jar,
+            "derivedFrom": source, "auto_id": bool(row.get("auto_id")),
+            "json": {"energy": 1500, "experience": raw.get("experience", 0), "is_smelting": True,
+                     "inputs": [dict(ingredient, count=1)], "output": {"count": 1, **result}},
+        }
+    return extra
+
+
+
+after_scripts = enderio_smelting
+
+
+BLOCKED = {
+    "enderio:fire_crafting": "火焰合成需要底部方块和维度条件",
+}

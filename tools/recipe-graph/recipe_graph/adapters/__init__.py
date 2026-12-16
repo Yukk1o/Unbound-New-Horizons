@@ -10,6 +10,7 @@ from recipe_graph.paths import SETTINGS
 @dataclass(frozen=True)
 class Adapter:
     normalize: Callable = lambda kind, body: None
+    legacy_recipes: frozenset = frozenset()
     defaults: dict = field(default_factory=dict)
     mirror: re.Pattern | None = None
     fluid_ports: set = field(default_factory=set)

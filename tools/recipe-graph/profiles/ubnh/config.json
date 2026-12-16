@@ -1,5 +1,6 @@
 {
   "specialSources": true,
+  "structureLoot": ["minecraft:*_smithing_template", "minecraft:disc_fragment_5"],
   "_comment": "配方链路分析配置。targets 填你要验证的最终物品；sources.items 填显式认定的基础来源（世界生成/掉落/交易等，不带前缀默认按 item，可写 fluid:xxx / chemical:xxx / #tag）；excludeSources 用来排除被自动误判为来源的物品；ignoreMobDrops 用来逐条忽略「某生物的某掉落物」对链路的影响（mob/item 支持精确 id、*、ns:* 通配，缺省一侧表示任意；reason 仅作记录）。",
   "fireSurfaces": {"minecraft:overworld": ["minecraft:bedrock", "minecraft:deepslate"]},
   "bucketFluids": [

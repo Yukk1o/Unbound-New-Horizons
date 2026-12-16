@@ -29,4 +29,28 @@ python ci.py static --out out/demo
 
 - 简单物品、机器、任务与维度要求放进项目配置。需要额外的序列化、维度推断、服务端补丁或交互探针时，在 [adapters](../recipe_graph/adapters/) 下实现并在 `resolve` 显式注册。配置文件只能选择注册过的实现。
 - [UBNH 适配器](../recipe_graph/adapters/ubnh/) 包含专用配方类型与默认值、镜像编号规则、结构流体口、虚空矿机、实体维度、Java 固化机、临时服务端补丁和洗矿探针。游戏脚本模板保留在项目配置目录。
-- 通用分析仍含按模组类型识别的解析器，例如 AE2 和匠魂。升级加载器或更换游戏版本需要复核数据包路径、序列化、标签、安装器和沙箱语义，再扩展平台校验。
+- 跨整合包复用的模组行为放在 [extensions](../recipe_graph/extensions/)。例如 MMCR 扩展解析结构和耗能要求，UBNH 适配器指定哪些配方池属于虚空矿机。
+
+### 按模组加载
+
+采集器从 JAR 元数据或离线底表收集模组 ID，写入 `mods.json`。只有已在 [REGISTRY](../recipe_graph/extensions/__init__.py) 注册且出现在清单中的扩展才会进入建图清单。静态和运行时图都核对采集记录的 `extensions`，不一致时重新执行采集。网页检查概览列出实际加载项。旧的独立导出缺少清单时可以从配方类型推断解析器，不能据此确认版本相关的世界生成行为。
+
+| 模组 ID | 扩展负责的行为 |
+| --- | --- |
+| `modernfoundry` | 匠魂移植版的工具定义、材料匹配、动态试配与数量核对。未适配 `tconstruct` |
+| `ae2` | 陨石、物质聚合器、浸水转化 |
+| `cyber_ware_port` | 生物来源、扫描和蓝图前置 |
+| `enderio` | 点火行为和炉类配方 |
+| `forestry` | 野生蜂巢、杂交、养蜂产出 |
+| `mmcr` | 结构和无原料多方块的条件 |
+| `immersiveengineering` | 多方块模板、矿脉、附加掉落 |
+| `mekanism` | 矿脉和双向转换 |
+| `supplementaries` | 木材变体 |
+| `biomesoplenty` | 地表生成 |
+| `excessive_utilities` | 缺少相邻方块与设备证据时阻止世界交互配方充当无条件来源 |
+
+### 新增模组
+
+1. 在 `recipe_graph/extensions/` 新增 Python 模块，用实际模组 ID 注册。扩展代码随工具发布。整合包只提供数据，不能指定 Python 导入路径。
+2. 按需实现钩子。采集额外资源时登记 `RESOURCES` 并实现 `ingest`。字段转换可参考 `reshape`，世界来源可参考 Forestry 的 `world_data` 和 `world_recipes`，特殊前置可参考 MMCR 的 `zero_input`。只需拦截缺少前置的零输入配方时可声明 `BLOCKED`。
+3. 在测试中覆盖有无模组、缺失条件和不匹配版本。更新注册表后重新运行 `python ci.py static`，再核对实际服务端报告。升级游戏或加载器时还要复核数据包路径、序列化、标签、安装器和沙箱语义。

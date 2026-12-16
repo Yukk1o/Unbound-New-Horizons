@@ -1,4 +1,5 @@
 """Conservative item/fluids yield comparisons for explicitly supported recipe shapes."""
+from recipe_graph.extensions import for_type
 from recipe_graph.adapters import ACTIVE
 from collections import Counter, defaultdict
 from fractions import Fraction
@@ -154,14 +155,8 @@ def balances(record, tags):
                 add(raw["secondary_output"], True, chance=raw["secondary_chance"])
         else:
             add(raw["output"], True)
-    elif typ == "modernfoundry:melting":
-        add(raw["ingredient"])
-        add(raw["result"], True, kind="fluid")
-    elif typ in ("modernfoundry:casting_table", "modernfoundry:casting_basin"):
-        if raw.get("cast_consumed"):
-            add(raw["cast"])
-        add(raw["fluid"], kind="fluid")
-        add(raw["result"], True)
+    elif hasattr(provider := for_type(typ), "balance") and provider.balance(typ, raw, add):
+        pass
     elif typ == "mmcr:machine_recipe":
         for req in raw["requirements"]:
             if "energy" in req["type"]:

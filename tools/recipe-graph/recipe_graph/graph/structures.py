@@ -2,7 +2,7 @@
 from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import DATA_DIR, REPO_ROOT
 import argparse
-import ast
+from recipe_graph.extensions import module
 from collections import Counter
 import gzip
 import io
@@ -79,59 +79,15 @@ def main():
 NAMES = dict(zip(
     "alloy_smelter arcfurnace assembler auto_workbench blast_furnace bottling_machine bucket_wheel chunk_loader coke_oven crusher diesel_generator excavator excavator_full fermenter improved_blast_furnace lightning_rod metal_press mixer radio_tower refinery sawmill sheetmetal_tank shelf silo squeezer assembly_foundry thermal_generator vacuum_freezer void_miner".split(),
     "合金窑 电弧炉 装配机 自动工作台 高炉 灌装机 斗轮 区块加载器 焦炉 粉碎机 柴油发电机 采掘机 完整采掘机 发酵机 改良高炉 避雷针 金属冲压机 混合机 无线电塔 精炼厂 锯木机 储罐 置物架 筒仓 榨油机 巨构装配厂 流体反应发电机 真空冷冻机 虚空矿机".split(), strict=True))
-PORTS = {"ItemInput": "item_input_bus", "ItemOutput": "item_output_bus",
-         "EnergyInput": "energy_input_hatch", "EnergyOutput": "energy_output_hatch",
-         "FluidInput": "fluid_input_hatch", "FluidOutput": "fluid_output_hatch"}
 
 
-def mmcr(text):
-    text = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
-    for key, body in re.findall(r"""event\.createStructure\(['"]([^'"]+)['"]\)(.*?)\.build\(\)""", text, re.S):
-        slices = [ast.literal_eval(a) for a in re.findall(r"\.pattern\((\[.*?\])\)", body, re.S)]
-        height, width = len(slices[0]), len(slices[0][0])
-        if any(len(rows) != height or any(len(row) != width for row in rows) for rows in slices):
-            raise ValueError("结构切片尺寸不一致 " + key)
-        controller = re.search(r"""\.controller\(['"](.)['"]\)""", body)[1]
-        blocks = {" ": None, controller: "mmcr:" + key.split(":")[1] + "_controller"}
-        flexible = {}
-        for symbol, expr in re.findall(r"""\.set\(['"](.)['"],(.*?)(?=\s*\.(?:set|modifier|controller)\()""", body, re.S):
-            blocks[symbol] = re.search(r"""api.block\(['"]([^'"]+)['"]\)""", expr)[1]
-            flexible[symbol] = {PORTS[p] for p in re.findall(r"api.anyOf(\w+)\(", expr)}
-        limits = re.search(r"api.portRequirements\(\{(.*?)\}", body, re.S)[1]
-        ports = {}
-        for port, value in re.findall(r"(\w+):\s*(\[[^\]]+\]|\d+)", limits):
-            n = ast.literal_eval(value)
-            ports[port] = n if isinstance(n, list) else [n, None]
-        layers = [[[blocks[ch] for ch in rows[y]] for rows in slices] for y in range(height)]
-        # Pick a concrete layout with minimum ports, preferring the outer casing.
-        positions = [(ch, y, z, x) for z, rows in enumerate(slices) for y, row in enumerate(rows)
-                     for x, ch in enumerate(row) if flexible.get(ch)]
-        positions.sort(key=lambda p: p[0] == "K")
-        for port, (minimum, _) in ports.items():
-            for _ in range(minimum):
-                pos = next((p for p in positions if port in flexible[p[0]]), None)
-                if not pos:
-                    raise ValueError(f"{key} 缺少可放置 {port} 的位置")
-                positions.remove(pos)
-                _, y, z, x = pos
-                layers[y][z][x] = "@port/" + port
-        yield key, layers, ports
-
-
-def catalog():
+def catalog(enabled=None):
     result = {}
-    templates = json.loads(CACHE.read_text("utf8"))
-    overrides = KUBE / "data/immersiveengineering/structure/multiblocks"
-    for name, layers in templates.items():
-        file = overrides / (name + ".nbt")
-        if file.exists():
-            layers = template(file.read_bytes())
-        result["immersiveengineering:" + name] = {
-            "layers": layers, "source": "KubeJS NBT" if file.exists() else "IE NBT",
-            "tools": ["immersiveengineering:hammer"]}
-    for file in sorted((KUBE / "server_scripts").glob("*.js")):
-        for key, layers, ports in mmcr(file.read_text("utf8")):
-            result[key] = {"layers": layers, "source": file.name, "ports": ports, "tools": []}
+    if enabled is None:
+        enabled = {k: module(k) for k in ("immersiveengineering", "mmcr")}
+    for provider in enabled.values():
+        if hasattr(provider, "structures"):
+            provider.structures(result, CACHE, KUBE, template)
     for key, info in result.items():
         layers = info["layers"]
         info["name"] = NAMES.get(key.split(":")[1], key)
@@ -142,8 +98,8 @@ def catalog():
     return result
 
 
-def attach(recipes, records):
-    structures = catalog()
+def attach(recipes, records, enabled=None):
+    structures = catalog(enabled)
     items = {x for r in recipes for x in r["outputs"]}
     pools = {r["id"]: r["json"].get("recipe_pool") for r in records if r.get("type") == "mmcr:machine_recipe"}
     fluid_inputs = {r["id"] for r in records if r["id"] in pools

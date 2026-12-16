@@ -32,6 +32,7 @@ def supplement(folder):
 
 RULES = Adapter(
     normalize=normalize,
+    legacy_recipes=frozenset({"endersdelight:chorus_pie_slice", "spaceploitation:grinding"}),
     defaults={
         'unbound:separating': {'oil': 125, 'time': 200},
         'unbound:electrolysis': {'rate': 2, 'energy': 32},

@@ -14,6 +14,7 @@ def build(graph, scenario=None, quests=None, coverage=None):
     data = {"recipes": {}, "drops": graph["mobSources"], "views": stages}
     data["mobDimensions"] = graph.get("mobDimensions", {})
     data["mining"] = graph.get("mining", {})
+    data["bees"] = {rid: r["bee"] for rid, r in graph["recipes"].items() if "bee" in r}
     data["health"] = graph.get("health")
     data["runtime"] = graph.get("runtime")
     data["machineCycles"] = graph.get("machines", {}).get("possibleCycles", {})

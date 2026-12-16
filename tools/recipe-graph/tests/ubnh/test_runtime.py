@@ -157,7 +157,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(data['tags']['item']['c:dusts/test'], ['x:dust'])
 
     def test_enderio_furnace_mirror(self):
-        from recipe_graph.collection.collect import enderio_smelting
+        from recipe_graph.extensions.enderio import enderio_smelting
         mods = {"enderio": {"jar": "enderio-8.2.14-beta.jar"}}
         furnace = {"type": "minecraft:smelting", "auto_id": True, "json": {
             "ingredient": [{"item": "x:a"}, {"item": "x:b"}], "result": {"id": "x:c", "count": 3}}}

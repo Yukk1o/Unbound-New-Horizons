@@ -11,9 +11,10 @@ import zipfile
 from recipe_graph.sources.spawns import biome_index, ingest
 from recipe_graph.graph.structures import read_nbt
 from recipe_graph.sources.world_sources import modifiers
+from recipe_graph.extensions import for_type
 
 CACHE = DATA_DIR / 'mining.json.gz'
-PATTERN = re.compile(r'data/([^/]+)/(worldgen/(?:biome|configured_feature|placed_feature|structure_set|structure|template_pool)|tags/(?:block|worldgen/biome)|dimension|neoforge/biome_modifier|loot_table/blocks|structure)/(.+)\.(json|nbt)$')
+PATTERN = re.compile(r'data/([^/]+)/(worldgen/(?:biome|configured_feature|placed_feature|structure_set|structure|processor_list|template_pool)|tags/(?:block|worldgen/biome)|dimension|neoforge/biome_modifier|loot_table/blocks|structure)/(.+)\.(json|nbt)$')
 
 
 def template_info(raw):
@@ -23,7 +24,8 @@ def template_info(raw):
     for palette in root.get('palettes', [root.get('palette', [])]):
         blocks.update(palette[i]['Name'] for i in used if i < len(palette))
     pools = {b['nbt']['pool'] for b in root['blocks'] if b.get('nbt', {}).get('pool')}
-    return dict(blocks=sorted(blocks), pools=sorted(pools))
+    from recipe_graph.sources.structure_loot import containers
+    return dict(blocks=sorted(blocks), pools=sorted(pools), loot=containers(root))
 
 
 def add(data, name, raw):
@@ -280,7 +282,7 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, pla
                 yield dim, target['state']['Name'], key
 
 
-def structure_sources(data, unknown):
+def structure_sources(data, unknown, bindings=None):
     dims, expand, _ = biome_index(data)
     active = {s['structure'] for group in data.get('worldgen/structure_set', {}).values()
               for s in group.get('structures', []) if s.get('weight', 1) > 0}
@@ -294,7 +296,7 @@ def structure_sources(data, unknown):
             unknown[key] = str(e)
             continue
         todo = [obj['start_pool']] if isinstance(obj.get('start_pool'), str) else []
-        seen, used = set(), set()
+        seen, used, processors = set(), set(), set()
         while todo:
             pool = todo.pop()
             if pool in seen or pool == 'minecraft:empty':
@@ -311,6 +313,8 @@ def structure_sources(data, unknown):
                 entry = entries.pop()
                 entries.extend(entry.get('elements', []))
                 name = entry.get('location')
+                if isinstance(name, str) and name in templates and isinstance(entry.get("processors"), str):
+                    processors.add(entry["processors"])
                 if isinstance(name, str) and name in templates and name not in used:
                     used.add(name)
                     todo.extend(templates[name]['pools'])
@@ -320,20 +324,14 @@ def structure_sources(data, unknown):
                   'minecraft:ocean_ruin':'underwater_ruin', 'minecraft:woodland_mansion':'woodland_mansion'}.get(obj.get('type'))
         if folder:
             used.update(x for x in templates if x.startswith('minecraft:' + folder + '/'))
-        meteorite = data.get('worldLoot', {}).get('meteorite')
-        if meteorite and key == 'ae2:meteorite' and obj.get('type') == 'ae2:ae2mtrt':
-            for dim in sorted(worlds):
-                yield dim, 'ae2:sky_stone_block', key, 'MeteoritePlacer'
-                # placeMeteoriteSkyStone runs independently of the press chest.
-                if not meteorite.get('flawlessOnly'):
-                    yield dim, 'ae2:quartz_block', key, 'MeteoritePlacer.getQuartzBudList'
-                yield dim, 'ae2:quartz_cluster', key, 'BuddingCertusQuartzBlock.randomTick'
-                if meteorite['presses']:
-                    yield dim, 'ae2:mysterious_cube', key, 'MeteoritePlacer.placeChest · ' + meteorite['config']
+        handler = getattr(for_type(obj.get("type", "")), "structure_blocks", None)
+        if handler and (yield from handler(data, key, obj, worlds)):
             continue
         if not used:
             unknown[key] = '未解析生成模板'
         for dim in sorted(worlds):
+            if bindings is not None:
+                bindings[dim, key] = (used, processors)
             for name in sorted(used):
                 for block in templates[name]['blocks']:
                     yield dim, block, key, name
@@ -434,7 +432,8 @@ def build(data, cfg, terrain):
             for dim in sorted(dims.get(biome, ())):
                 for block in blocks:
                     locations[dim, block, 'mine']['surface/' + biome] = ''
-    for dim, block, source, template in structure_sources(data, unknown):
+    bindings = {}
+    for dim, block, source, template in structure_sources(data, unknown, bindings):
         locations[dim, block, 'salvage'].setdefault(source, template)
     tags = data.get('tags/block', {})
     tools = pickaxe_rules(tags)
@@ -523,11 +522,8 @@ def build(data, cfg, terrain):
                 unknown[block] = '缺少矿石采掘等级，未放行'
                 inputs.append(slot(['@ability/mine/' + block], tool=True))
             inputs.extend(slot([x], tool=True) for x in conditions)
-            notes = []
-            if block == 'ae2:quartz_cluster' and 'ae2:meteorite' in evidence:
-                notes.append('保留赛特斯石英母岩，留出相邻空间，等待随机刻使晶簇长成')
-            if block in ('ae2:mysterious_cube', 'ae2:quartz_cluster') and '@ability/silk_touch' not in conditions:
-                notes.append('不使用精准采集')
+            describe = getattr(for_type(block), "mining_notes", None)
+            notes = describe(block, evidence, conditions) if describe else []
             recipe(f'@{kind}/{dim}/{block}/{i}', kind, inputs, item,
                    mining={'dimension': dim, 'block': block, 'sources': evidence, 'conditions': notes})
     for r in recipes:
@@ -538,6 +534,8 @@ def build(data, cfg, terrain):
                 r['inputs'].append(slot(choices, tool=True))
             else:
                 r['blockedReason'] = '破坏事件清除了掉落，未发现可用工具'
+    from recipe_graph.sources.structure_loot import rewards
+    recipes.extend(rewards(data, bindings, data.get("structureLoot", [])))
     return recipes, {'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

@@ -239,6 +239,9 @@ def scan_progression(graph, book, cfg):
                     reasons = []
                     if any(rid.startswith("@salvage/") for rid in recipe_ids):
                         reasons.append("依赖遗迹生成与拆取")
+                    if any(rid.startswith(("@breed/", "@apiary/")) or "/forestry:" in rid and rid.startswith("@mine/")
+                           for rid in recipe_ids):
+                        reasons.append("需核实蜂巢生成、温湿度和养殖条件")
                     if missing:
                         reasons.append("前置来源未证实")
                     if any(step["mobs"] for step in path.values()):

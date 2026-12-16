@@ -1,0 +1,69 @@
+"""Trusted module registry. Each CLI process analyzes one export."""
+from functools import lru_cache
+from importlib import import_module
+import json
+import re
+
+# A mod ID is a lookup key, never a Python import path supplied by the pack.
+REGISTRY = {
+    "ae2": "ae2",
+    "cyber_ware_port": "cyberware",
+    "enderio": "enderio",
+    "excessive_utilities": "excessive_utilities",
+    "forestry": "forestry",
+    "mmcr": "mmcr",
+    "modernfoundry": "modernfoundry",
+    "supplementaries": "supplementaries",
+    "biomesoplenty": "biomesoplenty",
+    "mekanism": "mekanism",
+    "immersiveengineering": "immersiveengineering",
+}
+
+
+# Hold raw resources until all nested JARs and their providers have been discovered.
+RESOURCES = {
+    "forestry": re.compile(r"data/forestry/(?:bee_species|taxon|flower_type)/.+\.json"),
+    "modernfoundry": re.compile(r"data/[^/]+/tinkering/tool_definitions/.+\.json"),
+}
+
+
+def resource_owner(name):
+    return next((key for key, pattern in RESOURCES.items() if pattern.fullmatch(name)), None)
+
+
+def select(mods):
+    return sorted(REGISTRY.keys() & mods.keys())
+
+
+@lru_cache(maxsize=None)
+def module(name):
+    return import_module("." + REGISTRY[name], __name__)
+
+
+def for_type(kind):
+    # Low-level codecs also work on a single record, without a pack manifest.
+    key = (kind or "").partition(":")[0]
+    return module(key) if key in REGISTRY else None
+
+
+def load(folder, doc):
+    path = folder / "mods.json"
+    if path.is_file():
+        mods = json.loads(path.read_text("utf8"))
+    elif "extensions" in doc:
+        mods = dict.fromkeys(doc["extensions"])
+    else:
+        # Legacy standalone exports have no manifest. Infer codecs, never versioned world evidence.
+        rows = doc.get("recipes", [])
+        mods = {r.get("type", "").partition(":")[0]: {} for r in (rows.values() if isinstance(rows, dict) else rows)}
+    keys = select(mods)
+    if "extensions" in doc and sorted(doc["extensions"]) != keys:
+        raise ValueError("模组清单与配方扩展不一致，请重新采集")
+    return {key: module(key) for key in keys}
+
+
+def hooks(mods, name):
+    for key in select(mods):
+        callback = getattr(module(key), name, None)
+        if callback:
+            yield callback

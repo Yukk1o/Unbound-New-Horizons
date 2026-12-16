@@ -24,7 +24,7 @@ class TemplateTests(unittest.TestCase):
         self.assertIsInstance(raw["key"]["A"], list)
 
     def test_wood_variants(self):
-        from recipe_graph.collection.collect import wood_variants
+        from recipe_graph.extensions.supplementaries import wood_variants
         mods = {"moonlight": {"jar": "moonlight-1.21.1-3.8.3-neoforge.jar"},
                 "supplementaries": {"jar": "supplementaries-1.21.1-4.1.4-neoforge.jar"}}
         recipes = {}

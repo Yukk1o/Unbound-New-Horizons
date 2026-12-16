@@ -1,11 +1,12 @@
 import unittest
 
 from recipe_graph.graph.machines import attach_machines
-from recipe_graph.sources.fire_crafting import attach_fire
+from recipe_graph.extensions.enderio import attach_fire
 from recipe_graph.graph.mobdrops import build_routes, index_graph, normalize_all
 from recipe_graph.runtime.runtime_graph import live_document
 from recipe_graph.graph.simulate import prepare
-from recipe_graph.sources.source_rules import classify, part_ids
+from recipe_graph.sources.source_rules import classify
+from recipe_graph.extensions.modernfoundry import part_ids
 from recipe_graph.graph.structures import attach
 from recipe_graph.checks.yield_check import balances, Unsupported
 
