@@ -1,0 +1,270 @@
+"""Report closed recipe dependencies, quest loops and net-gain conversions."""
+import argparse
+from collections import defaultdict, deque
+import json
+from pathlib import Path
+
+from recipe_graph.checks.progression import classify
+
+
+def components(edges):
+    """Iterative Kosaraju. Only return components containing a cycle."""
+    back = defaultdict(set)
+    for x, targets in edges.items():
+        for y in targets:
+            back[y].add(x)
+    done, order = set(), []
+    for start in sorted(edges):
+        stack = [(start, False)]
+        while stack:
+            x, leaving = stack.pop()
+            if leaving:
+                order.append(x)
+            elif x not in done:
+                done.add(x)
+                stack.append((x, True))
+                stack.extend((y, False) for y in edges[x])
+    while order:
+        start = order.pop()
+        if start not in done:
+            continue
+        group, todo = set(), [start]
+        while todo:
+            x = todo.pop()
+            if x in done:
+                done.remove(x)
+                group.add(x)
+                todo.extend(back[x])
+        if len(group) > 1 or start in edges[start]:
+            yield group
+
+
+def witness(edges, start):
+    queue, prev = deque([start]), {start: None}
+    while queue:
+        x = queue.popleft()
+        for y in sorted(edges[x]):
+            if y == start:
+                path = [start]
+                while x is not None:
+                    path.append(x)
+                    x = prev[x]
+                return path[::-1]
+            if y not in prev:
+                prev[y] = x
+                queue.append(y)
+    raise ValueError("缺少闭环证据")
+
+
+def dependencies(graph):
+    recipes, producers = graph["recipes"], graph["producers"]
+    # Unknown producers cannot establish a mandatory dependency.
+    possible = {x for x, ids in producers.items() if x not in graph["routes"] and ids
+                and not graph.get("mobSources", {}).get(x)
+                and all(not recipes[r].get("blockedReason") for r in ids)}
+    todo = [possible]
+    while todo:
+        group = todo.pop()
+        evidence = {}
+        # Each producer needs at least one mandatory slot entirely inside the
+        # group. Remove outside alternatives, then split and recheck each SCC.
+        while group:
+            evidence = {}
+            for x in sorted(group):
+                proof = []
+                for rid in sorted(producers[x]):
+                    slots = [{"slot": i, "machine": bool(slot.get("machine")), "choices": sorted(slot["alts"])}
+                             for i, slot in enumerate(recipes[rid]["inputs"], 1)
+                             if slot["alts"] and group.issuperset(slot["alts"])]
+                    if not slots:
+                        break
+                    proof.append({"recipe": rid, "slots": slots})
+                else:
+                    evidence[x] = proof
+            if len(evidence) == len(group):
+                break
+            group = set(evidence)
+        if not group:
+            continue
+        edges = {x: {v for row in rows for slot in row["slots"] for v in slot["choices"]}
+                 for x, rows in evidence.items()}
+        for part in components(edges):
+            if part != group:
+                todo.append(part)
+                continue
+            start = min(group)
+            path = witness(edges, start)
+            steps = []
+            for x, y in zip(path, path[1:]):
+                steps.append(next({"output": x, "recipe": row["recipe"], "input": y, **slot}
+                                  for row in evidence[x] for slot in row["slots"] if y in slot["choices"]))
+            yield dict(kind="dependency", item=start, inputs=evidence, path=path, steps=steps,
+                       recipes=sorted({r["recipe"] for rows in evidence.values() for r in rows}))
+
+
+def required_loop(evidence, anchor, targets):
+    """Propagate the absence of a first copy, not the presence of a free seed."""
+    if anchor not in evidence:
+        return
+    depth, proof = {anchor: 0}, {}
+    while True:
+        added = {}
+        for item, rows in evidence.items():
+            if item in proof:
+                continue
+            checks = []
+            for row in rows:
+                choices = [s for s in row["slots"] if all(x in depth for x in s["choices"])]
+                if not choices:
+                    break
+                slot = min(choices, key=lambda s: (max(depth[x] for x in s["choices"]),
+                                                    len(s["choices"]), s["choices"]))
+                checks.append({"output": item, "recipe": row["recipe"], **slot})
+            else:
+                proof[item] = checks
+                if item != anchor:
+                    added[item] = 1 + max(depth[x] for s in checks for x in s["choices"])
+        if not added:
+            break
+        depth.update(added)
+    if anchor not in proof:
+        return
+    # Keep the mandatory slots for every producer, including every tag choice.
+    todo, seen, steps = deque([anchor]), set(), []
+    while todo:
+        item = todo.popleft()
+        if item not in seen:
+            seen.add(item)
+            steps.extend(proof[item])
+            for s in proof[item]:
+                todo.extend(s["choices"])
+    return {"anchor": anchor, "steps": steps, "targets": sorted(set(targets) & depth.keys())}
+
+
+def dependency_key(identity, aliases):
+    # Preserve original recipe IDs and slot numbers in the proof and links.
+    # Only the whitelist key uses the canonical ID and unordered mandatory slots.
+    inputs = {x: sorted((aliases.get(p["recipe"], p["recipe"]),
+                         sorted((s["machine"], s["choices"]) for s in p["slots"])) for p in rows)
+              for x, rows in identity["inputs"].items()}
+    return {**identity, "inputs": inputs, "recipes": sorted(aliases.get(r, r) for r in identity["recipes"])}
+
+
+def inspect(graph, quests, rules, aliases=None):
+    def key(row, identity):
+        return dependency_key(identity, aliases or {}) if row["kind"] == "dependency" else identity
+
+    rows = list(dependencies(graph))
+    health = graph.get("health", {})
+    for row in rows:
+        row["requiredLoops"] = [loop for anchor in health.get("cycleProbes", [])
+                                if (loop := required_loop(row["inputs"], anchor, health.get("targets", {})))]
+    book = quests["book"]["quests"]
+    edges = {x: set(q["parents"]).intersection(book) for x, q in book.items()}
+    for group in components(edges):
+        internal = {x: sorted(edges[x] & group) for x in group}
+        start = min(group)
+        rows.append(dict(kind="quest_cycle", item=start, quest=start, inputs=internal, recipes=[],
+                         path=witness(internal, start), titles={x: book[x].get("title", x) for x in group}))
+    active, ignored = classify(sorted(rows, key=lambda r: r["item"]), rules, identity_key=key)
+    for category, dest in (("active", active), ("ignored", ignored)):
+        dest.extend(r for r in quests["audit"][category] if r["kind"] == "cycle")
+    for row in active + ignored:
+        if row["kind"] == "dependency":
+            row["verification"] = "首件来源待核实"
+        elif row["kind"] == "quest_cycle":
+            row["verification"] = "任务配置存在回路"
+        else:
+            row["verification"] = "期望产量待核实" if row.get("uncertain") else "配方收支存在增殖"
+    return {"active": active, "ignored": ignored, "interactions": health.get("interactions", {})}
+
+TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环", "cycle": "往返净增殖"}
+
+
+def markdown(report, name, limit=None):
+    rows = report["active"]
+    lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
+             "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
+             "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
+    events = report.get("interactions", {})
+    if events.get("server"):
+        from recipe_graph.checks import interaction_check
+        lines.extend(interaction_check.lines(events["server"]))
+    for stop in events.get("exits", []):
+        lines.extend([f"**水锅交互中断** · `{stop['file']}` · {len(stop['inputs'])} 种输入在消耗及产出前执行 "
+                      "`event.cancel()`，未计为可用路线。", ""])
+    if not limit and events.get("registrations"):
+        lines.extend(["### KubeJS 方块交互覆盖", ""])
+        for entry in events["registrations"]:
+            lines.append(f"- `{entry['file']}` · {entry['event']} {entry.get('block', '')} · {entry['status']}")
+        lines.append("")
+    for kind, title in TITLES.items():
+        group = [r for r in rows if r["kind"] == kind]
+        lines.extend([f"### {title}（{len(group)}）", ""])
+        for r in group[:limit]:
+            lines.append(f"- `{r['id']}` · {r['verification']}")
+            if kind == "dependency":
+                lines[-1] += f" · {len(r['inputs'])} 种资源 · {len(r['recipes'])} 条配方"
+                for loop in r.get("requiredLoops", []):
+                    lines.append(f"  - 首件核对 `{loop['anchor']}`，以下每条配方至少有一个槽位无法从组外满足。"
+                                 "受影响目标 " + "、".join(loop["targets"]))
+                    for slot in loop["steps"]:
+                        lines.append(f"    - `{slot['output']}` → " + " 或 ".join(slot["choices"]) +
+                                     f" · `{slot['recipe']}`")
+                lines.append("  - 组内回路示例")
+                for step in r["steps"]:
+                    tag = "机器" if step["machine"] else "原料"
+                    lines.append(f"  - `{step['output']}` → `{step['input']}` · {tag}槽 {step['slot']} · `{step['recipe']}`")
+            elif kind == "quest_cycle":
+                lines[-1] += " · " + " → ".join(f"{r['titles'][x]} (`{x}`)" for x in r["path"])
+            else:
+                lines[-1] += " · " + " → ".join(r["inputs"]) + f" · {r['factor']:.5g} 倍"
+                if r["uncertain"]:
+                    lines[-1] += "（含概率或标签产出，需核实）"
+                lines.extend(f"  - `{rid}` · 单位产出 {rate}" for rid, rate in zip(r["recipes"], r["rates"]))
+        if limit and len(group) > limit:
+            lines.append("- 其余条目见 cycle_report.md")
+        lines.append("")
+    lines.extend(f"- 已豁免 `{r['id']}` · {r['item']} · {r['rule'].get('reason', '未备注')}" for r in report["ignored"])
+    return "\n".join(lines) + "\n"
+
+
+def write_reports(folder, graph, quests, rules):
+    diff = folder / "runtime_diff.json"
+    aliases = {}
+    if diff.is_file():
+        data = json.loads(diff.read_text("utf8"))
+        if data.get("graphSource", {}).get("source") == "runtime":
+            aliases = {p["runtime"]: p["static"] for kind in ("matchedAuto", "renumbered")
+                       for p in data.get(kind, [])}
+    report = inspect(graph, quests, rules, aliases)
+    (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
+    (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
+    quests["cycleGate"] = [{k: v for k, v in row.items() if k not in ("inputs", "recipes")}
+                           for row in report["active"] if row["kind"] == "dependency"]
+    return report
+
+
+def enforce(folders, summary):
+    failed = False
+    for folder in folders:
+        report = json.loads((folder / "cycle_report.json").read_text("utf8"))
+        message = markdown(report, folder.name, 4)
+        print(message)
+        if summary:
+            with summary.open("a", encoding="utf8") as f:
+                f.write(message)
+        result = report.get("interactions", {}).get("server", {}).get("result")
+        if result and result["states"].get("washed", 0) != result["cases"]:
+            print("服务端洗粉未全部产生预期结果，详见 cycle_report.json")
+            failed = True
+        failed |= bool(report["active"])
+    return 5 if failed else 0
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folders", nargs="+", type=Path)
+    parser.add_argument("--summary", type=Path)
+    args = parser.parse_args()
+    raise SystemExit(enforce(args.folders, args.summary))

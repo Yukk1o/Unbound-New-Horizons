@@ -1,403 +1,50 @@
-# recipe-graph —— 配方链路图分析
+# 配方检查 CI
 
-用静态分层的方式离线算出「游戏里最终生效的配方集」，在其上做目标物品可达性与**生物掉落物依赖**分析。
-不依赖启动游戏；`kubejs/` 的每次改动都可以在 GitHub Actions 里自动重算（见 `.github/workflows/recipe-graph.yml`）。
+检查 UBNH 的配方可达性、任务旁路、产量异常和依赖循环。静态检查使用仓库快照和 KubeJS 沙箱，运行时检查额外启动临时服务端，核对实际配方并执行交互测试。
 
-独立部署可参考 [Docker CI](docker-ci/README.md)，并行运行静态采集和真实服务端，生成两份可离线查看的配方图。
+## 快速开始
 
-## 统一检查入口
+在仓库根目录使用 Python 3.12 和 Node.js 22 执行以下命令。静态检查无需安装 Minecraft。
 
-从仓库根目录运行 `python tools/recipe-graph/ci.py static`。这一步完成静态采集、建图、场景模拟、任务审计、HTML 导出和循环检查。使用 `--out` 设置独立的报告目录。退出码 5 表示仍有待核实循环或洗矿实测失败，报告保留供排查。
-
-GitHub Actions 和 Docker 共用 `ci.py collect --server <实例目录>` 和 `ci.py render --out <数据目录>`。服务端已导出时可给 collect 加 `--compare`。并行启动的 Docker 先采集，再等服务端导出后对账。用 `runtime_graph.py` 准备运行时数据后再 render。单独执行 render 只生成报告及检查掉落物依赖，最后需执行 `cycle_gate.py` 检查循环。
-
-`ci_profile.json` 统一指定发布包 URL、哈希、Minecraft 和 NeoForge 版本、客户端模组排除表、服务端配置文件、交互探针和规则文件。可用环境变量 `RECIPE_CI_PROFILE` 指向另一份配置，规则路径相对配置文件解析。scenario 为 null 时不生成模拟场景，interactionProbe 为 null 时不安装 UBNH 实测脚本。当前仅验证 UBNH TEST-0.2.2 的底表、脚本、安装兼容处理及导出器。升级版本仍需更新对应底表和 Docker 缓存。
-
-## 特殊获取途径
-
-- 世界生成从群系引用的放置特征出发，解析沉积层、植被覆盖、树冠、成熟甜浆果丛。树苗按未附魔徒手破坏树叶时的基础概率计算。黑沙另有 Biomes O’ Plenty 21.1.0.14 的火山平原地表规则。未模拟具体种子、区块内落点和生长时间。
-- `config.json` 的 specialSources 控制版本相关来源。静态检查采用 `data/special_sources.json` 的同名 JAR 样本，动态材料还要核对模板哈希。运行时检查只使用本次临时实例的 special 记录。同名 JAR 被替换或配置修改后，静态样本可能过期，需再次运行服务端验证。
-- Cyberware 1.7.0 将原有怪物随机替换成改造生物。按包内 `cyberware/mobs` 记录继承原生物的生成维度。对四种实体各调用 4096 次模组掉落事件处理器，固定种子，仅记录实际观察到的物品。采样未模拟自然刷怪、其他事件取消、抢夺或特殊武器加成。拆解及装配都需要义体工作台，拆解按配方概率产出专属蓝图，装配匹配目标物品。扫描仪需要原义体和纸，默认蓝图概率 50%。改造凋灵单独采样 512 次，掉落路径要求 3 个改造凋灵骷髅头和 4 个召唤基座方块。按非和平难度估计，未模拟战斗和蓝图消耗。
-- AE2 19.2.20 从陨石结构追踪石英块和母岩晶簇，后者需要生长空间和随机刻，沿用结构探索口径及采掘工具检查。仅生成无瑕母岩时不再计入石英块。默认转化需要水，显式爆炸等其他条件不套用水转化规则。读取奇点模式的实际阈值，组件容量按字节数乘 8 计算。用圆石作为可投入物示例。可达性只验证来源存在，不保证已经积累足够的物品。
-- 匠魂旅者装备在工作台配方管理器试配，读取实际匹配 ID 及组装结果。只开放已验证的具体材料组合。未匹配的试配和未覆盖的模板保持待核实。报告列出材料模板中缺失的普通输入标签。TEST-0.2.2 的旅者靴子和胸甲引用空标签 `c:string`，临时服只给此标签加入原版线后两项试配通过。测试用标签没有加入整合包或常规检查。详情见「主线检查 → 特殊来源」及 `interaction_probe.json`。
-
-## 机器配方、动态材料和无原料来源
-
-- MMCR 省略 `io` 时按输入处理，倍率检查与多方块流体输入仓使用同一规则。流体数量取外层 `amount`。只发电或只消耗能量的配方不能计算物品往返倍率。
-- 匠魂工具组装读取 `tinkering/tool_definitions` 的 `part_stats`，再应用 `parts_override` 和 `extra_requirements`。相同部件占多个槽，属性权重不改变用量。内置旧快照使用 TEST-0.2.2 的 `data/tool_parts.json`。设备按槽位估计，三槽以内且非板甲可用工匠站或砧，其余要求砧。材料品质和设备限制仍需游戏内核实。
-- 匠魂材料合成的服务端记录仅有空对象时，运行时图只补充同 ID、同类型的静态有序或无序模板。原始快照和对账差异保留。模板 ID 列在 `graphSource.materialTemplates`。尚不能证明材料属性匹配的配方保留在图中，排除在路径和旁路推导之外。
-- 在「主线检查 → 无原料配方」查看分类。分类在添加机器和多方块条件后排除设备槽，只统计没有原料槽的配方。虚空采矿要求已建造结构且配方仅消耗能量，尚未模拟供电能力。矿脉、杂交、世界交互和未解析的浇铸条件均保留待核对。详见 `normalization_coverage.json` 中的 `zeroInputDecisions`。
-- Unbound 电解的 `items` 作为同一槽的候选物品，按四档电解机任选其一估计。只评估物品产出，未把设备内部水量和氧气当作可提取流体。
-
-### Ender IO 火焰合成
-
-`config.json` 中的 `fireSurfaces` 记录能够找到的原地底块。只有配方的维度与底块同时匹配才创建对应的 `@surface/` 节点。玩家需先抵达该维度，再取得打火石、火焰弹或火水桶之一。基岩无需采集。图中显示每种产物的数量范围、独立概率和底块变化。烧完后生成的圆石仍是世界方块，不直接计入背包。
-
-当前版本按 Ender IO 8.2.14 的普通火焰和火水随机刻两种触发方式建模，未推算自然引燃、实际燃烧时长或单位时间产量。普通火焰的最低时长由 `fireMinAge` 配置决定，默认 260 tick。
-
-## 数量告警
-
-在配方图的「主线检查 → 运行时对账 → 数量告警」查看声明值、计算值和核对状态。原始导出和内容差异保留声明值。静态图和倍率检查按 Minecraft 1.21.1 的切石结果栈、沉浸工程粉碎机的普通物品副产、Mekanism 灌注物品输入规则取值。原版无序合成中的 `neoforge:components` 谓词按每个数组元素一格计算，重复的原料槽仍分别保留。带 `basePredicate` 的有数量副产仍按原数量计算。逐刻消耗的灌注配方不推断整次用量。
-
-`runtime_diff.json` 中的 `quantityWarnings[].verified` 为 true 表示按计算值归一化后整条配方与同 ID 快照一致，false 表示仍有差异，null 表示没有可核对的快照。服务端图始终使用快照本身。野葱的品红色染料保底 1 个，另有 20% 概率再产 1 个，倍率检查按期望值 1.2 计算。
-
-## 检查流程
-
-1. `collect.py` 依次合并 jar、数据包与脚本，输出带来源信息的配方集。采集器按 `META-INF/jarjar/metadata.json` 的声明向下读取最多四层内嵌 JAR，保留完整来源路径。同 ID 配方优先使用外层定义。多版本依赖的最终选择仍需服务端对账。
-2. `mobdrops.py` 归一化配方并展开标签。覆盖率按具有可解析产出的原始配方 ID 统计。双向配方拆分后单独统计变体数。无法识别的记录、没有产出的记录及空产出标签均列在覆盖报告中。识别产出不保证所有输入均已识别。
-3. 建立资源到生产配方、消费槽位的双向索引。槽内候选满足一个即可，配方的所有槽都满足才能生成产出。实体加工的产出单列为生物来源。
-4. 前向传播时，每个新可达资源仅通知消费它的槽位，每个槽只计一次。每阶段队列清空后再加入下一批来源。`excludeSources` 可排除自动推定的普通无配方根。
-5. 输出可达性、缺口及待确认来源。待确认清单只统计选定可行路线实际使用的外部根节点，排除显式来源和已全部忽略的掉落物。不可达目标的候选缺口单独列出。
-
-Ender IO 8.2.14-beta 会把脚本处理后剩余的熔炉配方派生为合金炉配方。静态图使用 `generated` 标识这层数据，通过 `derivedFrom` 追溯熔炉配方。更换模组版本后需重新核对派生规则。
-
-常规图和掉落模拟会检查有维度证据的生物来源。Unbound 的生物归属由内嵌 `assets/unbound/creatures.json` 和维度定义核对，火箭舱室需求按 `unbound_multiblock_jei_info.js` 配置。舱室是已建模的必要条件，完整火箭结构、燃料、特殊召唤条件仍需核实。缺少维度证据的来源仍按宽松假设处理。
-
-## 分层模型（低 → 高，高优先级覆盖低优先级）
-
-| 层 | 来源 | 说明 |
-| --- | --- | --- |
-| 原版 | Minecraft 1.21.1 客户端 data/minecraft/recipe | data/vanilla_recipes.json.gz，先于模组加载，同样接受脚本删除与替换 |
-| NeoForge | 21.1.267 universal.jar 中的原版配方覆盖 | 离线使用 `data/neoforge_recipes.json.gz`。服务端 CI 直接读取已安装的 JAR |
-| L0 | mod jar `data/<ns>/recipe/**.json`、`tags/{item,fluid}/**`、`tags/mekanism/chemical/**`、实体战利品表 `loot_table/{entities,entity}/**` | 第三方模组数据包；平时发布包不带 mod，故以快照 `data/l0_jar_corpus.json.gz` 入库 |
-| L1 | `kubejs/data/<ns>/recipe/**.json` + `tags/**` + `loot_table/**` | 数据包层：同 id 覆盖 L0 |
-| L2 | `kubejs/startup_scripts`（定义 `global.*` 的桥脚本）+ `kubejs/server_scripts/**.js` | 在 Node vm 沙箱里按 KubeJS 7 语义执行，应用 remove / 新增 / replaceInput / forEachRecipe / 标签操作 |
-
-Supplementaries 4.1.4 与 Moonlight 3.8.3 的路牌和炮艇在 L0 后按橡木模板派生。木种依据木板、告示牌和船的产出 ID 推断，遇到同名木种按命名空间排序，后者覆盖前者。数据包和脚本可以继续覆盖或删除这些配方。图谱和产出倍率检查会把模板里的橡木原料换成对应木种。
-
-不同平台的 JAR 文件名按相同规则排序。压板机的编号由遍历顺序决定，对账只在同一机型、同一批编号的配方内容能完整一一对应时，才将编号互换单列到 `runtime_diff.json` 的 `renumbered`。原始 ID 仍保留在图里。
-
-`data/tag_order.json` 记录已核实的服务器银锭、青铜锭和钢锭标签顺序，供脚本 `Ingredient.getFirst()` 选择产物。仅当来源 JAR 文件名、成员集合均匹配且没有同名 KubeJS 数据包覆盖时使用，后续标签事件仍生效。升级模组时应复核首项。
-
-可选标签成员（`required: false`）在扫描完全部模组后按命名空间过滤，显式必需项和对其他标签的引用保留。加载条件支持嵌套的 AND、OR、NOT，未知条件保留待核对。Supplementaries 4.1.4 的 `flax`、`lumisene`、`rich_soil_planter` 按当前发布包启用的配置处理，修改模组配置后需重新核对。
-
-MekanismElements 的无限矿石再处理配方支持按 ID 或类型删除。服务端的 KubeJS 产物过滤器没有匹配到这种自定义配方，静态沙盒按相同行为处理。图中同时要求脏粉、海水化学品和再处理机器。
-
-更新 NeoForge 快照可运行 `python collect.py --neoforge 你的universal.jar --write-neoforge data/neoforge_recipes.json.gz`。
-
-L2 沙箱语义对齐 KubeJS `2101.7.2`（已用 `javap` 核对 `RecipesKubeEvent` / `KubeRecipe`）：
-
-- 原始配方（原版+L0+L1）先进入 `original` 表；`event.remove` / `forEachRecipe` **只作用于 original 表**，看不到本次新增的配方（与 KubeJS 的 `recipeStream` 一致）；
-- `event.custom(...).id(x)` / `shaped` / `shapeless` / `smelting` / `blasting` 新增进 `added` 表，同 id 覆盖；未写 `.id()` 的按 JSON 哈希生成稳定自动 id（`kubejs:custom/auto_<sha1>`，标记 `auto_id: true`）；
-- `ServerEvents.tags` 先于 `ServerEvents.recipes` 执行，标签表实时更新（`Ingredient.of('#tag').getFirst()` 能读到）；
-- 最终生效 = `original`（未删、含 replaceInput 修改）+ `added`（同 id 覆盖）。
-
-原版配方底表和模组快照分别保存。刷新原版配方可运行 python tools/recipe-graph/collect.py --client <1.21.1客户端.jar> --write-vanilla tools/recipe-graph/data/vanilla_recipes.json.gz。常规运行直接读取底表。工作台使用四块木板，图中数量按有序合成图案的符号出现次数计算。逆向拆解的概率产出单独显示，存在产出不代表每次都能获得。
-
-## 标签（矿辞）处理
-
-优先级从低到高：`data/vanilla_tags.json`（原版底表，从 Minecraft 1.21.1 服务端原始数据提取）→ L0 jar（同标签多来源**取并集**，`replace` 清空重来、`remove` 剔除）→ L1 kubejs/data → L2 `ServerEvents.tags('item'/'fluid')` 的 add/remove。
-`data/registry_facts.json` 记录服务端 `registeredItems` 核实的缺失物品及锦致装饰动态木制品。仅当模组 ID 和 JAR 文件名清单的 SHA-256 匹配时，才用于过滤物品存在条件、排除无效标签成员和展开路牌、炮艇标签。换包或改注册配置后应重新核实，同名 JAR 的内容变动无法仅靠清单识别。脚本添加的未注册成员可在 `out/harness_result.json` 的 `tagOps[].skipped` 查看。
-
-1.21.1 忽略旧的 `tags/items` 和 `tags/fluids` 目录。标签的 `remove` 在展开嵌套引用后按层执行，高优先级可以重新添加成员。旧版内置快照缺失的九组移除操作从发布包提取，保存在 `data/l0_tag_removals.json`。新版快照直接保留操作。
-
-最终展开（嵌套 `#tag` 递归、防环）写入 `out/tags_final.json`（`{item, fluid, chemical}`）并嵌入 `out/ubnh_recipes.json` 的 `tags`。
-
-- 槽位语义：标签 = 候选集合（OR），**任一成员可达即算满足**；标签产出展开成全部成员；解析不到/为空的标签进报告「未解析标签」（这类配方在游戏里也拿不到该原料，是矿辞缺口）。
-- 化学品标签：Mekanism 等放在 `data/<ns>/tags/mekanism/chemical/<name>.json`，标签 id 为 `<ns>:<name>`（如 `mekanism:water_vapor`），单独作为 `chemical` 类展开。
-
-## 生物掉落物依赖表
-
-- `collect.py` 扫实体战利品表（jar 151 张 + kubejs/data 2 张）并叠加内置原版表 `data/vanilla_mob_drops.json`（从本机 1.21.4 客户端 jar 的 `loot_table/entities` 提取、剔除 1.21.4 新增的 creaking，另补 wither 的代码掉落），产出 `out/mob_drops.json`（`{entities: 生物→[掉落物], items: 掉落物→[生物]}`）。
-- `mobdrops.py` 读配方集 + 掉落物表 + `config.json`：
-  - 依次加入显式来源、无配方的普通资源、所有生物均已忽略的掉落物、其余生物掉落物。每阶段推导到没有新产物为止，保留首次可达的配方和原料。掉落物也可以启动循环配方。
-  - 每个可达目标只列一条可行路线。若有多种掉落物可选，报告中的具体物品可能替换，不能据此断言每种都必需。严格可达只使用第一阶段，宽松可达允许全部阶段。
-  - 不可达目标单列缺失标签、循环和截断信息，JSON 的 blockers[].path 按目标到原料列出配方 ID。诊断受候选数量、深度和节点预算限制，不影响可达性计算。
-  - 掉落表优先使用 --mob-drops 指定文件，其次使用导出内嵌表，最后查找输入文件同目录的 mob_drops.json。
-  - `modernfoundry:entity_melting`（按实体熔炼，`entity: {type|tag}`）与 `modernfoundry:severing`（从生物身上取部件）按**生物来源**计入（产出不再当作零输入白给，叶子会指向对应生物）；
-  - `mekanism:rotary` 同时写正逆两向，拆成「化学→流体」「流体→化学」两条单向配方，避免把液体和化学品互锁成自环。
-- 忽略规则在 `config.json` 的 `ignoreMobDrops`：
-
-```json
-"ignoreMobDrops": [
-  { "mob": "minecraft:zombie", "item": "minecraft:rotten_flesh", "reason": "已确认可接受" },
-  { "mob": "minecraft:blaze" },
-  { "item": "modernfoundry:*-head", "mob": "minecraft:*" }
-]
+```sh
+python -m unittest discover -s tools/recipe-graph
+python tools/recipe-graph/ci.py static
 ```
 
-  `mob` / `item` 缺省表示任意；值可为精确 id、`*`、`ns:*` 或数组；被忽略的 (生物, 掉落物) 从「待确认」表移除、列入「已忽略」。
-- `mobdrops.py --strict`：只要还有未忽略的生物掉落物依赖就退出码 2（CI 用它卡口，强制逐条确认/忽略）。
+打开 `tools/recipe-graph/out/index.html` 查看配方和任务图。退出码 5 表示存在未豁免的循环或洗矿实测失败，先看 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
 
-## 用法
+## 按需运行
 
-```bash
-# 日常 / CI：用已入库的 L0 快照 + 仓库 kubejs/（需要 Python 3.11+、Node 18+）
-python tools/recipe-graph/collect.py
-python tools/recipe-graph/mobdrops.py
-
-# 本地更新 L0 快照（换了 mod 版本时）：--mods 可给 mods 目录，也可直接给整合包 zip
-python tools/recipe-graph/collect.py --mods <整合包.zip 或 mods目录> --write-l0 tools/recipe-graph/data/l0_jar_corpus.json.gz
-
-# 回归测试及可选的不可达检查（退出码 3，若同时触发 --strict 则优先返回 2）
-python tools/recipe-graph/test_mobdrops.py
-python tools/recipe-graph/mobdrops.py --fail-unreachable
-
-# 其它入口
-python tools/recipe-graph/mobdrops.py --targets "minecraft:ender_pearl,modernfoundry:blaze_head" --strict
-node tools/recipe-graph/analyze.mjs --input tools/recipe-graph/out/ubnh_recipes.json   # 通用链路分析（并行版，见下）
+```sh
+cd tools/recipe-graph
+python ci.py run --help
+python ci.py run quest_check --help
+python ci.py collect --out out/debug
+python ci.py render --out out/debug
+python ci.py run cycle_gate out/debug
 ```
 
-> 不给 `--mods` 时读取 `data/l0_jar_corpus.json.gz`。
+- `static` 依次执行采集、分析、网页导出和循环检查。
+- `collect --server <实例目录> --compare` 使用实例的模组与已有服务端导出文件对账。省略 `--compare` 可在服务端启动期间采集。
+- `render` 读取指定目录的配方集并生成报告。单独运行后需另行执行循环检查。
+- 旧命令如 `python collect.py --mods ...` 改用 `python ci.py run collect --mods ...`。新增单步命令时在 `ci.py` 的 `COMMANDS` 注册模块，并支持 `--help`。
 
-## 禁用掉落与机器前置模拟
+## 目录与维护
 
-先运行 collect.py 和 mobdrops.py 生成当前的 out/recipe_graph.json。模拟独立读取该图，不改游戏脚本和常规检查结果。
-
-    python tools/recipe-graph/simulate.py
-    python tools/recipe-graph/simulate.py --no-salvage --out tools/recipe-graph/out/no_salvage
-    python tools/recipe-graph/simulate.py --disable "*=minecraft:iron_ingot" --out tools/recipe-graph/out/no_iron_drops
-
-默认配置 iron_scenario.json 可用 --scenario 替换。--disable 可重复使用，覆盖配置中的 disableDrops，按生物和物品同时匹配，支持 *。ignoreMobDrops 只影响常规报告的确认状态。模拟按实际来源重算，禁用后不会把缺少来源的物品自动补回。
-
-- earlySources 是开局假设，默认从主世界空手开始，粗铁和熔炉都需推导。earlyMobs 和 earlyTypes 限制开局生物与配方。全部阶段加入 lateSources、所有生物和其余配方。模拟独立于 config.json 的来源设置。
-- machinesByType 与 machinesByRecipe 的前置条件累加。每项必须满足，内层数组任选一个，通配符只在有生产配方的资源中展开。前置只检查能否建造，不扣除材料。未配置机器的非零输入配方仍按原料判断。未配置前置的零输入配方默认跳过，allowZeroInputTypes 可放行。
-- simulation.md 和 simulation.json 列出两阶段对照、失去可达性的资源 lost、仅失去开局路线的 delayed、目标路径和机器槽。withoutMobs 额外禁用所有已登记的生物来源。零损失只表示仍有途径，无法衡量产量和难度。按静态生成配置与原版工具等级判断，未模拟燃料、供电和具体种子的实际区块。
-
-## FTB Quests 与工艺旁路
-
-先运行 collect.py 和 mobdrops.py。有 config/ftbquests/quests/chapters 时直接读取仓库任务，否则使用 data/quests.json（TEST-0.2.2 快照）。以下命令检查任务并导出带任务的页面。已有掉落模拟结果时，可以在第二行追加 --simulation tools/recipe-graph/out/simulation.json。
-
-    python tools/recipe-graph/quest_check.py
-    python tools/recipe-graph/visualize.py --quests tools/recipe-graph/out/quest_report.json
-
-传入 --quests 指定 quests 目录、整合包 zip 或快照 JSON。更新快照用 python tools/recipe-graph/quests.py <整合包.zip>。支持本包的 SNBT 章节、中文标题、依赖、物品任务、简单 item_tag 过滤器和物品奖励。复杂过滤器、任务依赖的逻辑组合和非物品任务未做求解，物品奖励只展示。
-
-点击 HTML 顶部的「任务图」打开全屏任务依赖图，或在页面地址末尾加 #quests。任务图保留 FTB Quests 章节顺序和坐标。箭头从前置指向后续，蓝色表示前置，绿色表示后续，橙点表示旁路线索。点击任务查看要求和奖励，点击物品跳到配方图。任务物品的可达性来自常规图，不代表玩家已经完成任务。
-
-「全章」缩放到整个章节，「居中」返回当前任务，「只看关联」将直接前置和后续排在当前任务两边，也可显示跨章依赖。支持拖动、滚轮缩放、桌面小地图定位和键入物品名或任务 ID 搜索。使用旧版快照时若坐标缺失，请重新运行 quests.py。右上角的「旁路检查」可打开任务规则和配方路径。
-
-out/quest_report.md 和 .json 记录检查结果。全部任务检查依赖环、缺失前置和配方覆盖。采集物、原版物品也可能没有配方。
-
-在 quest_rules.json 添加场景。quest 指向目标任务，before 指定其前置任务 ID（默认直接前置），禁止获得这些任务要求的物品。sources 列出假定已经取得的资源，types 允许的配方类型支持 *。可使用 machinesByType、machinesByRecipe 附加设备条件，blockedItems 和 excludeRecipes 追加禁止物品与排除配方。alsoCheck 支持 #标签，用于查找可替代主线材料的其他物品。求解不自动补充无配方来源。每个场景也会扫描其他任务，列出能制作物品但缺少直接前置物品的线索。
-
-钢的两种场景假设已取得钢碎片。TEST-0.2.2 匠魂 jar 的 blocks/steel_cluster 战利品表中有钢碎片，entities/sky_slime 表中有带 metal 标记的条件掉落。实际生成与开局可采性需另行验证。浇铸场景另假定已有设备和铸模。标签产出按所有候选展开，具体得到哪种钢锭需要游戏验证。检查仅判断资源存在，不验证数量、温度、组件、任务是否可提交。--strict 在规则命中或任务关系异常时返回 4，CI 默认仅报告。
-
-采集器仅从 mods 声明读取模组 ID，out/inactive_recipes.json 记录顶层 neoforge:mod_loaded 条件不满足的配方。嵌套条件和其他加载条件未完整模拟。
-
-## 自动检查任务旁路和产量
-
-按上面的顺序生成配方图，再运行 quest_check.py 和带 --quests 的 visualize.py。任务图右上角的「异常检查」按类别列出候选。展开记录可定位被绕过的任务、查看路径或打开配方。out/audit_report.md 和 out/audit_report.json 可独立阅读，JSON 还包含未参与产量计算的配方类型计数。
-
-### 任务线
-
-检查器逐条读取直接依赖。检查 B 能否提前到 A 之前时，从 audit_config.json 的 progression.sources 出发，禁止取得 A 的物品或进入 A 对应的维度，禁止用 B 的目标自举。第一轮只从基础来源正向推导，第二轮允许借用祖先任务物品寻找线索，但无法从基础来源推导的物品标记为「前置来源未证实」。每个末端配方只保留一条见证路径。
-
-默认从主世界和水开始。原木与沙从地形采集，工作台等还可以来自遗迹。有序配方超过 2×2 或无序配方超过 4 格需要工作台。progression.sourcesAfter 仅用于手动补充工具来源，默认由生成规则和方块掉落表推导。
-
-### 维度和生物掉落
-
-任务自动检查使用 progression.dimensions。每项用 start 表示起始维度，requires 列出进入所需的物品，mobs 列出允许生成的生物。另从 FTB 的 dimension 任务合并直接前置任务中的物品和维度条件。各项都要满足，单个标签内任选一个成员。多维度生成的生物只需能进入其中之一。未知生成地和没有入口的非起始维度不供料。先推导合成和采集，再使用战利品表中的掉落，防止用尚未进入的维度掉落物反向解锁该维度。
-
-默认按主世界、下界、末地、月球建模。下界假定需要黑曜石和打火石，末地假定需要末影之眼，月球假定需要月球火箭并合并任务要求的发射台和着陆支架。这些入口是假设，未模拟浇筑传送门、实际数量、结构、事件和刷新概率。常规图、独立的铁傀儡模拟和专项场景仍按各自来源口径计算。
-
-自动扫描使用 data/spawns.json.gz 快照，运行 quest_check.py 时再覆盖仓库的 kubejs/data。切换整合包版本或更新模组后，在工具目录重建快照并重新运行任务检查和网页导出。
-
-```powershell
-python spawns.py --client "1.21.1 客户端.jar" --mods "整合包.zip"
-python quest_check.py
-python visualize.py --simulation out/simulation.json --quests out/quest_report.json
-```
-
-支持原版群系标签、固定群系、多噪声群系列表、月球 radial_rings、群系 spawners 以及 NeoForge 的 add_spawns 和 remove_spawns。维度的 mobs 补充手动来源，excludeMobs 可排除该维度中误匹配的生物。out/spawn_report.json 的 evidence 给出群系和规则来源，unknownMobs 列出没有匹配到配置维度的战利品来源，unresolved 保留未识别规则。未解析结构专属刷新、实体代码、条件加载和全部战利品谓词。lootHints 只提取直接战利品条目共有的玩家击杀和史莱姆尺寸要求。
-
-自动任务检查用 lootSources 区分普通掉落与生物加工。匠魂碧空史莱姆的主世界来源来自 spawn_overworld_slime.json，钢碎片掉落要求尺寸 1。涉及生物掉落的路线进入待核对。
-
-「疑似绕行」要求恢复前置后找到使用该前置的常规路线（首条可达路径或直接依赖该前置的可行末端配方），排除前置后仍有设备已建模、产物明确的路径覆盖目标任务全部物品种类。仅有任务先后关系、部分零件可做、设备未知、概率或标签产物等证据不足的路径会列入 audit_report.json 的 review 和网页「待核对」，不标橙点，也不触发 --strict。多级常规路线未被首条路径选中时，真实绕行仍可能留在待核对中。
-
-第一轮按 types 和 machinesByType 检查，includeOtherTypes 开启后再扩展到其他配方类型。同一末端配方优先展示第一轮路径。零输入配方不会直接供料。更早祖先任务的普通物品奖励仅进入待核对路径，不能使用当前、被绕过或后续任务的奖励。不推断库存、工具耐久或实际领奖状态。专项检查沿用 quest_rules.json 的独立假设。
-
-### 配方设备前置
-
-默认开启 config.json 的 checkMachines。mobdrops.py 在建图前把 machines.json 中的设备作为可重复使用的前置加入配方。按类型和配方 ID 通配符匹配的要求同时生效，数组中嵌套的候选设备任选一种。工作台按占用范围判断，超过 2×2 的有序配方或超过四格的无序配方需要工作台。机器参与常规图、任务检查和模拟，产量比较不消耗机器。专项场景仍须明确提供或推导工作台等设备。钢碎片直接烧炼场景假定有橡木原木、熔炉和钢碎片，由原木推导工作台。
-
-- MEK 的粉碎、富集和灌注等使用实际工厂档位。disabledPools 中的已退役 MMCR 池不参与可达性和倍率检查，保留其对应的实际机器配方。
-- out/machine_report.json 列出设备覆盖、无配方设备、设备阻塞的配方、退役记录和未确认类型。没有生产配方的设备不能直接充当宽松根。未建模类型保留在宽松图中，网页标记「设备待核对」，自动任务扫描将相关路线放入待核对。
-- 在常规图右侧点击「疑似设备循环」进入列表。每台不可达设备最多展示一条循环，沿缺失槽位回溯。存在循环不代表所有替代路线都锁死。未模拟供电、燃料、环境和库存。只有控制器映射的多方块仍需核对完整结构。
-
-### 多方块建造
-
-在网页顶部选择「多方块」，或在加工配方详情中选择「查看建造」。右侧按从底到顶的顺序显示每层俯视图，数字对应下方的材料清单，点击材料可查来源。结构列表按常规图标注可达情况。
-
-仓库 config.json 开启 multiblocks 后，mobdrops.py 将建造步骤写入图，普通加工配方要先满足对应的整机前置。机器以 `@built/` 开头，建造步骤以 `@build/` 开头。专项场景若限制 types，需包含 `recipe_graph:build` 才能推导建造步骤。材料清单统计模板中的方块数，求解检查每种材料是否可取得，不扣库存、不模拟朝向、实际施工、动力或重复使用。
-
-- IE 从 data/structures.json 读取模组模板，再应用 kubejs/data 中同名 NBT。建造需要工程师锤，普通高炉和改良高炉可任选。装配机模板包含基岩，按禁用处理。模板本身不能说明哪些方块可被其他方块替换。
-- MMCR 解析仓库脚本中的字面量 pattern、set、controller 和 portRequirements。展示满足最低接口数的一种摆法，接口占用机身格。巨构装配厂的流体配方另需流体输入仓。未解析的配方池列在 out/structure_report.json 的 unmappedPools，不能据此推断已建成对应的 MBD2 机器。
-- 更新 IE 版本后，在工具目录执行 `python structures.py --mods "整合包.zip"`，然后依次运行 mobdrops.py、simulate.py、quest_check.py 和 visualize.py。MMCR 脚本与仓库覆盖模板由 mobdrops.py 每次直接读取。
-- data/neoforge_tags.json 补入 NeoForge 21.1.267 的 c 命名空间物品和流体标签，包含砂岩、皮革等建材。采集时该层位于原版底表之后，模组与 KubeJS 数据之前。
-
-### 杂酚油与流体合成
-
-IE 的 fluid_stack 在合成格中按流体注册表展开。网页搜索 `#c:creosote` 可定位杂酚油，防腐木配方需要 8 块木板和 1000 mB 杂酚油。焦炉的 creosote 字段作为独立副产物计量，任务检查要求先建成焦炉。静态检查未模拟流体装桶与容器归还，流体可达不代表已取得杂酚油桶。
-
-### 产量
-
-林业嵌套配方计入外层流体与包装箱。支持合金炉、锻造转化、砧板切割及等用量的多选原料。切割工具按可重复使用处理。动态耐久、矿石倍率等未支持格式按配方类型列在 audit_report.json 的 coverage.skipped。
-
-- 同原料同产物的配方按输入数量约分，同一组内对比最低单位产出，默认达到 2 倍时列出，可改 yield.minMultiplier（大于 1）。工作台按图案中实际出现次数计数。单种原料的标签按可选成员匹配，多种原料按相同候选集合与数量比例匹配。
-- 往返检查使用单种消耗原料的直接自循环和 A → B → A，按每个方向最高单位产出计算，乘积大于 1 时报告。额外消耗其他材料的配方不视为免费往返。多步循环不在此检查范围内。
-- 同一物品的概率产出按数量乘概率后求和。只比较指定产物，不折算能源、耐久、概率返还的额外原料及其他副产物。流体与物品分开处理。支持的格式见 yield_check.py，未知或复杂形状跳过，标签产物需游戏验证。
-
-### 白名单
-
-在异常记录里可备注原因并加入本地白名单。浏览器只保存本地偏好，切换到「白名单」可撤销或导出。将下载的 whitelist.json 替换到 tools/recipe-graph/whitelist.json 后再运行检查，或用 quest_check.py --whitelist <文件>。配置白名单由文件管理，修改文件再重新导出页面即可取消。白名单不移除配方，不改变其他路线的可达性。
-
-白名单为 JSON 数组。建议使用页面导出的精确 id。也可以按 kind（bypass、ratio、cycle、scenario）、quest、parent、item、recipe 组合匹配，字段间取交集，数组取并集，支持 *。recipe 匹配路径中任一配方，至少要指定 id、quest、item、recipe 之一。例如只认可特定任务中的某个配方：
-
-    [{"kind":"bypass","quest":"30044D893C36D0F2","recipe":"example:known_recipe","reason":"设计允许"}]
-
-quest_check.py --strict 会对未忽略的任一类别或任务关系异常返回 4。CI 默认生成报告，不强制失败。执行 python -m unittest discover -s tools/recipe-graph 运行全部测试。
-
-## 离线 HTML 图谱
-
-运行 mobdrops.py 后可执行以下任一命令。第二条使用 simulate.py 输出中的配置重新计算对照。
-
-    python tools/recipe-graph/visualize.py
-    python tools/recipe-graph/visualize.py --simulation tools/recipe-graph/out/simulation.json
-
-双击 out/index.html 即可离线使用。页面嵌入生成时的配方图，修改配方后需重新采集、分析并导出。可用 --graph 和 --out 指定输入图与输出文件。CI 产物包含该页面。
-
-可用中文名、英文名、常用别名、资源或配方 ID 搜索。标题栏可切换中文名、English 和原始 ID，界面与任务标题仍为中文。在来源、用途、生物之间切换，点选列表行查看单条配方，点击原料继续向上追溯，点击标题下的路径可返回之前的资源。多选一的槽位可展开候选。拖动空白处平移，滚轮或加减按钮缩放。
-
-常规图显示宽松可达性。模拟视图使用场景声明的来源和机器前置，右上角可切换阶段和掉落条件。顶部状态针对当前资源，配方节点状态只针对选中配方。生物来源汇总了直接掉落与实体加工。
-
-### 资源名称
-
-导出时读取 data/names.json.gz（原版 1.21.1、TEST-0.2.2 模组和整合包 KubeJS 语言资源），再叠加仓库 kubejs/assets/*/lang 下的 zh_cn.json 和 en_us.json。部分林业木材和玻璃变体采用组合名称。缺少原译时可在 data/zh_cn_fallback.json 补充资源 ID 对应的中文名。中文模式下无中文名时回退英文或格式化 ID。原始 ID 用于区分不同模组的同名物品。
-
-导出页面时同时生成 out/index.names.json，列出两种语言的未匹配资源。更新语言快照时可运行以下命令，再重新导出页面。--index 指定对应版本的 Minecraft assets/indexes 文件。
-
-    python tools/recipe-graph/resource_names.py --mods <整合包.zip> --client <客户端.jar> --index <assets/indexes/17.json>
-
-## 产物（`out/`，已 gitignore）
-
-| 文件 | 内容 |
+| 目录 | 内容 |
 | --- | --- |
-| `health_report.json` | 目标状态、闭环、单项补入模拟、未确认流体和固化机快照版本 |
-| `normalization_coverage.json` | 原始记录、有效变体、未识别记录及原因、空标签、零输入配方 |
-| `recipe_graph.json` | 归一化配方、生产索引、消费索引（配方 ID 和从 0 开始的槽位号）、生物来源及可达路线。phase 0 至 3 依次对应严格、普通外部、已忽略掉落和待确认掉落 |
-| `unreachable.json` | 严格不可达目标、宽松不可达目标及其阻塞路径、全图宽松不可达产出和缺失槽位 |
-| `pending_roots.json` | 待确认资源、来源类别、受影响目标及全图直接消费配方 |
-| `effective_recipes.json` | 最终生效配方 `{id: {type, json, layer: vanilla\|jar\|data\|script, file?, jar?, auto_id?}}` —— 下游建图直接读它 |
-| `ubnh_recipes.json` | 与游戏内 `/ubnh_export_recipes` 产物同形（`{meta, tags, mobDrops, recipes:[{id,type,json}]}`），`analyze.mjs` / `mobdrops.py` 可直接读，不启动游戏也能跑分析 |
-| `tags_final.json` | 最终标签 `{item:{tag:[ids]}, fluid:{...}, chemical:{...}}` |
-| `mob_drops.json` | 生物→掉落物 / 掉落物→生物 索引 |
-| `mob_drops_report.md` / `.json` | 生物掉落物依赖表：目标总览、待确认、已忽略、逐目标明细、标签覆盖 |
-| `removed.json` | 被删配方（带命中的过滤器与脚本文件）+ 被 `replaceInput` 修改的配方 |
-| `original_recipes.json` / `tags_static.json` / `mods.json` | L0+L1 合并后的原始输入（沙箱读入） |
-| `harness_result.json` | 沙箱日志、错误、回调/标签操作/命中 0 条的过滤器 |
-| `collect_report.md` / `.json` | 采集报告：分层统计、过滤器命中、脚本自检日志、标签未解析引用 |
+| [profiles/ubnh](profiles/ubnh/) | 发布包、版本、机器、任务、白名单、模拟场景和服务端交互探针 |
+| [recipe_graph/collection](recipe_graph/collection/) 和 [js](js/) | 采集数据包、任务和本地化名称，执行 KubeJS 沙箱 |
+| [recipe_graph/sources](recipe_graph/sources/) | 采掘、世界生成、生物生成和特殊获取方式 |
+| [recipe_graph/graph](recipe_graph/graph/) | 归一化、建图、设备与结构前置、可达性模拟 |
+| [recipe_graph/checks](recipe_graph/checks/) | 任务、产率、循环与交互检查 |
+| [recipe_graph/server](recipe_graph/server/) 和 [runtime](recipe_graph/runtime/) | 临时服务端准备、日志、运行时建图、对账与趋势 |
+| [recipe_graph/reporting](recipe_graph/reporting/) 和 [web](web/) | 离线网页生成和前端资源 |
+| [data](data/) 和 [tests](tests/) | 已提交的数据快照和自动化测试 |
+| [docker-ci](docker-ci/) 和 [GitHub Actions](../../.github/workflows/recipe-graph.yml) | 两套执行环境及调度配置 |
+| [legacy](legacy/) | 保留的旧版 Node.js 分析工具 |
+| `out/` | 本地报告与中间文件，Git 忽略 |
 
-## 目录
+默认配置见 [ci_profile.json](profiles/ubnh/ci_profile.json)。环境变量 `RECIPE_CI_PROFILE` 可指定其他配置，配置引用的规则文件路径相对该配置解析。目前只验证 UBNH，机器规则、快照和交互探针仍与本包绑定。路径常量集中在 [paths.py](recipe_graph/paths.py)。
 
-```
-tools/recipe-graph/
-├── collect.py              # 编排：L0 扫描/快照 → L1 → 标签(原版底表+jar+data)合并展开 → 战利品表 → Node 沙箱 → 报告
-├── mobdrops.py             # 生物掉落物依赖表 + 矿辞/标签解析 + 忽略规则 + --strict
-├── js/kubejs_shim.js       # 在 vm 内求值的 KubeJS 兼容层（ServerEvents/Item/Ingredient/Gson 包装…）
-├── js/harness.mjs          # Node 宿主：加载脚本、驱动回调、落盘
-├── data/l0_jar_corpus.json.gz   # L0 jar 配方+标签+modId+实体战利品表 快照（~0.43MB）
-├── data/vanilla_tags.json       # 原版 item/fluid 标签底表
-├── data/vanilla_mob_drops.json  # 内置原版生物掉落表
-├── analyze.mjs / extract-restrictions.mjs / config.json  # 通用链路分析器 + 配置（目标/来源/忽略规则）
-└── out/                    # 运行产物（不提交）
-```
-
-## 已知限制
-
-- 过滤器匹配（`remove({output})` / `replaceInput`）按通用形状从配方 JSON 提取资源 id（键名含 output/result 视为产出，含 input/ingredient/key/mold/catalyst 等视为输入）；个别模组特殊形状可能漏配，`collect_report.md` 的「命中 0 条的过滤器」与脚本自检日志可用于核对；
-- 自动 id 与 KubeJS 运行时生成的真实 id 不同（仅影响按 id 对账，不影响可达性）；
-- 旧版复数目录 `kubejs/data/**/recipes/`（如 `unbound/recipes/assembling/*.json`）在 1.21.1 不被加载，已忽略并在报告里列出；复数 `loot_tables/` 同理未收；
-- 原版标签取自 1.21.1 服务端，生物掉落底表取自本机 1.21.4 客户端 jar 并剔除已知 1.21.2+ 新增项；靠代码而非战利品表掉落的物品（如 wither 的下界之星已补，其它零散项）可能缺失，可在 `data/` 两个 `vanilla_*` 文件里补；
-- 无原料配方默认跳过，allowZeroInputTypes 仅放行明确声明且没有已知缺失条件的类型；`mobdrops_report.md` 第 5 节列出零输入类型 Top，便于核对是否有漏解析的形状；
-- 运行时对账只比较 RecipeManager 和已导出的标签，Java 内置加工逻辑需要独立适配。
-
-## 主线检查
-
-重新运行 mobdrops.py、simulate.py、quest_check.py 和 visualize.py 后，在配方图顶部打开「主线检查」。点击目标或试验项可切换到宽松图追溯配方。
-
-- 物品使用原始 ID，流体使用 `fluid:mekanism:ethene`，化学品使用 `chem:mekanism:ethene`。自定义场景、目标和来源也要按此区分。主图显式假设可获得水。没有配方的流动变体和化学品不会自动成为来源。
-- config.json 的 bucketFluids 是整合包允许装桶的流体清单，按同名加 _bucket 建模。装桶需要空桶与 1000 mB 流体，倒出返还空桶。只推导获取路径，不核算库存、可放置性和实际管道接口。模组调整容器行为时同步维护清单。
-- 主图默认加载 data/solidifier.json。只在输入旁的 mods.json 匹配快照 JAR 文件名时启用。升级 Unbound 后，用 JDK 运行 `python solidifier.py <Unbound的jar路径>`，核对基础固化机的模具、数量和工时，再重新建图。只读取 Java 固化机表，不推断其他模组的内置配方。
-- 每台未解锁机器检查一条短循环。仅当环内每个资源的每条已知配方都有至少一个必需槽位只能从环内取得时，才列入缺少首件来源的闭环。这个检查不穷举所有环，也不能证明游戏内一定卡死。
-- startupProbes 和疑似循环机器分别作为唯一新增来源，在当前宽松图上重新传播。新增节点数不含补入项，rebuild 记录可重新生产该项的配方。结果只代表依赖可达性，不保证数量充足或有净收益。网页里的模拟不修改配置和游戏数据。
-
-## 自然采掘与遗迹拆取
-
-主线检查可展开自然采掘和遗迹拆取，点击进入对应配方。物品来源会显示维度、工具、放置特征或遗迹模板。遗迹路径只进入宽松图和任务待核对，优先保留不依赖遗迹的常规路线。运行 `python simulate.py --no-salvage --out out/no_salvage` 可单独排除遗迹。
-
-- `config.json` 的 terrain 列出常见地表、岩层及原木。入口复用 `audit_config.json` 的 dimensions，任务检查还会附加 FTB 维度任务前置。没有配置入口的维度不会自动解锁。
-- `mining.py` 扫描原版及模组的群系、矿石特征、结构集合、拼图池、模板、方块标签和掉落表。每次建图再次覆盖仓库 kubejs/data 的配置。升级客户端或模组后执行 `python mining.py --client "<1.21.1客户端.jar>" --mods "<mods目录或整合包.zip>"` 再重新建图。
-- 镐等级使用原版工具和方块标签。精准采集需显式提供 `@ability/silk_touch`，不会因为有钻石镐就自动解锁。未确定工具的矿石使用 `@ability/mine/方块ID` 锁住。工具可重复使用，不模拟耐久、具体附魔物品或产量。
-- `out/mining_report.json` 保存对应来源、跳过的方块和未解析规则。生成记录只是候选位置，未模拟地形替换、群系实际分布、处理器、拼图深度和战利品箱。未覆盖所有 Java 生成器、特殊掉落条件、脚本破坏事件或模组工具。模板中的方块必须能在掉落表中解析出产物才会提供来源。
-
-## 运行时对账与 CI
-
-服务端脚本加载后等待 40 tick，自动写入 `kubejs/exported/ubnh_recipes.json`。管理员可用 `/ubnh_export_recipes` 再导出一次。完整导出可能短暂占用服务端主线程。
-
-`collect.py` 自动读取此文件。没有快照时照常静态分析，也可通过 `--runtime 文件路径` 指定快照并要求对账成功。结果在 `out/runtime_diff.json` 及网页「主线检查」里。按 ID 对照序列化内容，忽略顶层加载条件。自动 ID 只按相同类型和内容一对一对齐。默认值、编码方式和未匹配自动 ID 都可能产生差异。fallback、旧格式和缺失标签表单独标注。报告不会自动替换静态图。
-
-沉浸工程矿脉按静态物品标签过滤带有非空条件的矿物，分别计算矿物和废石的概率。权重按单精度读取、双精度求和，结果按单精度逐项核对。此换算只用于对账，采矿仍需要矿区和设备。Unbound、锦致装饰等配方只补充已核实的默认值，非默认的耗油、时间和数量差异仍保留。
-
-烤面包机跨模组配方可能已加载，但产物没有注册。静态图按匹配清单的缺失物品证据阻止这类路径，保留原始配方。对账报告的 `missingOutputs` 列出本次注册表确认缺失的产物，`registryConflicts` 提示静态清单需要复查。空回退记录仍计入无法核实。
-
-运行时 CI 读取同分支上一次成功推送的 `recipe-graph-runtime` 产物，按分类和 ID 对比两次 `runtime_diff.json`。工作流摘要展示数量和新增示例，`runtime_trend.json` 保留完整的新增与移出清单。没有可用基线时只报告当前数量。移出某一分类也可能是配方被删除或转入其他分类。同一 ID 持续存在的差异请查看两份原始报告，无法比较的标签注册表不计入增减。
-
-本地对比可运行 `python runtime_trend.py out/runtime_diff.json --previous 上次的runtime_diff.json --summary out/trend.md`。静态采集根据已安装的模组 ID 估计 `neoforge:item_exists` 的物品命名空间是否可用。跨命名空间注册和具体版本约束仍需核对服务端快照。条件排除记录见 `inactive_recipes.json`。
-
-GitHub Actions 的 collect 任务使用离线数据快照。runtime 任务仅在仓库管理者已接受 Minecraft EULA 并设置 Actions 变量 `MINECRAFT_EULA=true` 后，才在默认分支或 codex/recipe-graph 分支执行，PR 不启动服务端。它从上游 TEST-0.2.2 Release 下载整合包并验证 SHA-256，过滤客户端模组，用当前仓库 kubejs 和 patched-mods 覆盖，在回环地址启动一次 NeoForge 21.1.267。收到完整快照后发送 stop，用同一批服务端 JAR 做静态采集与对账。下载 recipe-graph-runtime 产物查看结果。升级版本时同步调整工作流中的发布地址、ci_server.py 中的校验值及加载器版本。coremod 默认使用发布包内版本，未自动编译本地 Java 源码。
-
-### 服务端图与日志
-
-runtime 任务把独立的服务端图写入 out/live。runtime_graph.py 按服务端导出的配方全集建图，保留 MBD2 的内部机器类型，跳过编码失败记录。只在某类标签整表缺失时回退到该类静态标签。生物、世界生成、设备及结构仍使用静态规则。离线 collect 任务继续使用静态图。
-
-对账忽略与配方本身相同的内嵌 ID，补齐常见默认值，统一无序配方原料顺序、MMCR 输入方向和整 tick 工时。报告中的 changed 是归一化后仍有差别的记录。仅一侧出现的 ID 可能是动态注册、加载条件或生成 ID 不同。
-
-server_errors.json 按资源 ID 聚合服务端错误并保留原始消息和出现次数。任务通过只表示服务端完成导出和分析，不表示日志没有错误。
-
-### TEST-0.2.2 服务端兼容处理
-
-`server_compat.py` 在 CI 临时服务端安装 NeoForge 后、首次启动前运行。它仅处理哈希与指定发布包一致的 JAR 副本，保留原压缩包及自定义替换版本。LTXI 的渲染混入与 LDLib 的渲染器脚本绑定限制在客户端。未安装联动模组时跳过对应接口的掉落表和蜜蜂配方。移除未注册的 grinding 占位记录及已有新版切片配方的旧记录。改动清单在 `compat.json`。本地直接使用原始发布包不会自动执行这些处理。
-
-仓库 kubejs/data 覆盖旧配方的 1.21.1 格式。无线收发器工作台配方仍由原有脚本移除。河豚要求治疗型滞留药水，弓臂保留线和玻璃板各一份。
-
-### 部件材料与发酵前置
-
-匠魂部件制作按 `pattern_item` 检查图案或砂料，另查指定材料或符合部件属性的可加工材料。普通浇铸还需匹配熔液，带基材的复合流体映射不会直接用于普通浇铸。`data/material_stats.json` 保存当前匠魂 JAR 的材料定义和属性，按 `mods.json` 中的文件名匹配。更换版本后需要重新核对快照，缺失属性时暂停判定相关路线。材料点数单独显示，可达性只检查来源，未折算不同材料的堆叠数量。
-
-Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水触发火焰合成时，这些条件也会影响火水的可达性。
-
-### CI 循环检查
-
-运行 `quest_check.py` 后，执行 `python cycle_gate.py out`。GitHub Actions 和 Docker 在生成图谱及对账报告后执行这一步。发现未豁免的问题时退出码为 5，失败时仍保留产物。Docker 查看 `latest/static/` 和 `latest/live/`，`last-good/` 仍指向上次成功结果。
-
-- `dependency` 检查宽松图不可达的资源。逐组验证每条生产配方至少有一个必需槽位的所有候选都在组内，剔除外部入口后重新划分强连通分量。已有生物来源或待解析的生产配方不作为封闭证据。检查覆盖机器、结构、物品、流体和自循环。结果依赖图谱覆盖，游戏里可能还有未建模的首件来源。
-- `quest_cycle` 检查 FTB Quests 前置关系，包括任务依赖自身。
-- `cycle` 复用产量检查中的往返净增殖。含概率或标签的结果也要求复核，倍率为期望值。普通倍率差异、疑似旁路和仅有回路但能启动的配方不触发此项。
-
-在 `index.html` 的主线检查中展开 CI 闭环，点击步骤查看配方。导出时需传 `visualize.py --quests out/quest_report.json`。`cycle_report.md` 展示每组回路示例，`cycle_report.json` 的 inputs 保存整组逐配方证据。示例仅是组内一条路径，需结合其他配方判断。优先补全真实入口。确认特例后可在 `whitelist.json` 按组记录，例如 `{"kind":"dependency","id":"报告中的完整ID","reason":"已核实的来源及依据"}`。闭环 ID 忽略槽位排列，并复用服务端对账已确认的自动 ID 和镜像编号映射。报告保留原始配方 ID 与槽号。白名单仅豁免检查，不会将物品设为可达。网页本地白名单不会改写 CI。
-
-### 核对首件来源
-
-检查结果的“待核实”表示在当前模型中缺少入口，仍会阻断 CI。补全来源后重新求解，原先相连的大组可能拆成多个小组，因此应同时比较组内资源和具体路线。
-
-- 采集阶段按 NeoForge 全局掉落修改器列表及 KubeJS 数据覆盖解析 IE 的附加掉落。内置快照从 IE 12.4.2-194 读取，文件为 `data/ie_loot.json`。矮草和高草根据群系里的随机植被生成特征定位。未支持的掉落条件不放行。
-- AE2 19.2.20 的陨石由 Java 放置。检查结构集、群系、维度、`worldGen.spawnPressesInMeteorites`、挖掘工具和方块战利品表。默认值取自这个版本的配置定义。模板由最终的 `ae2:inscriber_presses` 标签展开。配置关闭后仍有陨石石材。
-- 沙盒对含水锅判断的右键回调用脚本中出现的物品 ID 试算。KubeJS 2101.7.2-build.381 的 KubeEvent.cancel 抛出 EventExit。只有三个水位都在回调退出前消耗一件、下降一格并发放相同产物，且事件已取消，才生成洗粉边。要求炼药锅和可补水的水桶。未模拟雨水或自动补水。
-- 服务端图使用实际导出的配方和标签。世界生成与事件依据数据文件、对应版本代码和沙盒推导，未在世界里实际采集或操作。合成之外的来源不写入 RecipeManager 对账。
-
-### 首件依赖核对和交互覆盖
-
-`config.json` 的 `cycleProbes` 指定重点首件。假设缺少该资源，逐轮检查其余资源的每种生产方式。每个生产方式至少有一格的所有候选都缺失时，才把产物加入缺失集合。若首件自己的所有配方也被阻断，报告列出一组足以说明闭环的必需槽位和相关目标。其他原料即使全部可用，这些配方也无法启动。推论仅覆盖图中已知的生产方式。首件核对不增加 CI 阻断数量。
-
-世界生成扫描使用发布包 TEST-0.2.2 的 IE 和 Mekanism 矿脉配置。静态快照见 `data/ore_settings.json`，临时 CI 服务端优先使用仓库同名配置。扫描检查生成开关、矿脉大小、生成次数、群系和维度，未模拟具体高度的地形或成功放置概率。
-
-`cycle_report.json` 的 interactions 记录方块事件注册、提前退出、掉落工具和分段植株抽样。月球植物仅从群系实际引用的固定分段配置推导，在根部破坏事件中分别抽样低值和高值。未模拟完整生长周期、场地可用性和随机状态变体。工具筛选仅在已有方块掉落路线上追加候选工具，不能凭此推导新的物品来源。未模拟事件在 HTML 和 Markdown 单独标出。
-
-### 服务端交互验证
-
-`ci_server.py --prepare` 只在临时实例安装 `js/interaction_probe.js`，从该实例的矿链脚本读取水锅映射。测试使用 NeoForge 模拟玩家，在服务端触发主手右键方块事件。装入两份输入，在一至三格水位分别记录事件取消状态、方块状态和背包。每档另测木棍作为对照。合格的洗净结果应消耗一份输入和一格水，并新增一份指定产物。若未全部满足，服务端检查退出码为 5，即使没有循环也会失败。
-
-高级装配机使用已知的九宫格样本，调用当前配方管理器匹配并组装结果。两种中压电路、低压电路、空电路槽和空传感器槽分别记录。该测试不模拟设备运行、供电或物料生产。服务端也在已加载战利品表中查找目标物品和物品标签，使用钻石条目作正对照，并核对任务直接物品奖励。未覆盖自定义战利品修改器、交易、命令奖励和其他事件来源。
-
-`interaction_probe.json` 与同一次服务端的 `ubnh_recipes.json` 一起保存。服务端的 `cycle_report.json` 中 `interactions.server` 包含逐次实测结果及首件线索，网页主线检查中可查看。复用快照时请保持两个文件来自同一次运行。静态分析不执行这些测试。
+具体规则、快照刷新和报告格式见 [检查参考](docs/reference.md)。部署见 [Docker CI](docker-ci/README.md)。升级到此目录结构时，请同步更新独立部署的 `worker.sh`。

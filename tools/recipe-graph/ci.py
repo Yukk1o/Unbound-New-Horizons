@@ -4,21 +4,43 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import runpy
 
-from ci_profile import library, load
+from recipe_graph.paths import OUT_DIR, TOOL_DIR
 
-HERE = Path(__file__).resolve().parent
+COMMANDS = {
+    "ci_profile": "recipe_graph.ci_profile",
+    "ci_server": "recipe_graph.server.ci_server",
+    "collect": "recipe_graph.collection.collect",
+    "cycle_gate": "recipe_graph.checks.cycle_gate",
+    "installer_check": "recipe_graph.server.installer_check",
+    "mining": "recipe_graph.sources.mining",
+    "mobdrops": "recipe_graph.graph.mobdrops",
+    "quest_check": "recipe_graph.checks.quest_check",
+    "quests": "recipe_graph.collection.quests",
+    "resource_names": "recipe_graph.collection.resource_names",
+    "runtime_graph": "recipe_graph.runtime.runtime_graph",
+    "runtime_trend": "recipe_graph.runtime.runtime_trend",
+    "server_compat": "recipe_graph.server.server_compat",
+    "server_log": "recipe_graph.server.server_log",
+    "simulate": "recipe_graph.graph.simulate",
+    "solidifier": "recipe_graph.sources.solidifier",
+    "spawns": "recipe_graph.sources.spawns",
+    "structures": "recipe_graph.graph.structures",
+    "visualize": "recipe_graph.reporting.visualize",
+}
 
 
 def step(script, *args, allowed=()):
     print(f"[recipe-ci] {script}", flush=True)
-    result = subprocess.run([sys.executable, HERE / script, *args])
+    result = subprocess.run([sys.executable, TOOL_DIR / "ci.py", "run", script, *args])
     if result.returncode and result.returncode not in allowed:
         raise SystemExit(result.returncode)
     return result.returncode
 
 
 def collect(cfg, out, server, summary, compare):
+    from recipe_graph.ci_profile import library
     args = ["--strict", "--out", out]
     if server:
         jar = server / library(cfg) / f"neoforge-{cfg['neoforge']}-universal.jar"
@@ -29,7 +51,7 @@ def collect(cfg, out, server, summary, compare):
         raise ValueError("--compare 需要 --server")
     if summary:
         args.extend(["--github-summary", summary])
-    step("collect.py", *args)
+    step("collect", *args)
 
 
 def render(cfg, out, summary=None):
@@ -38,25 +60,33 @@ def render(cfg, out, summary=None):
     if summary:
         args.extend(["--github-summary", summary])
     # A drop dependency is a gate failure. Still produce diagnostics before exiting.
-    status = step("mobdrops.py", *args, allowed=(2,))
+    status = step("mobdrops", *args, allowed=(2,))
     view = ["--graph", graph, "--quests", out / "quest_report.json", "--out", out / "index.html"]
     if cfg["scenario"]:
-        step("simulate.py", "--graph", graph, "--scenario", cfg["scenario"], "--out", out)
+        step("simulate", "--graph", graph, "--scenario", cfg["scenario"], "--out", out)
         view.extend(["--simulation", out / "simulation.json"])
-    step("quest_check.py", "--out", out, "--rules", cfg["questRules"], "--audit-config", cfg["audit"],
+    step("quest_check", "--out", out, "--rules", cfg["questRules"], "--audit-config", cfg["audit"],
          "--whitelist", cfg["whitelist"])
-    step("visualize.py", *view)
+    step("visualize", *view)
     return status
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] == ["run"]:
+        parser = argparse.ArgumentParser(prog=f"{sys.argv[0]} run", description="单独运行检查步骤")
+        parser.add_argument("command", choices=COMMANDS)
+        name = parser.parse_args(sys.argv[2:3]).command
+        sys.argv = [f"{sys.argv[0]} run {name}", *sys.argv[3:]]
+        runpy.run_module(COMMANDS[name], run_name="__main__")
+        return
+    p = argparse.ArgumentParser(description=__doc__, epilog="使用 ci.py run --help 查看单步命令")
     p.add_argument("stage", choices=("static", "collect", "render"))
     p.add_argument("--server", type=Path)
     p.add_argument("--compare", action="store_true")
-    p.add_argument("--out", type=Path, default=HERE / "out")
+    p.add_argument("--out", type=Path, default=OUT_DIR)
     p.add_argument("--summary", type=Path, default=os.getenv("GITHUB_STEP_SUMMARY"))
     args = p.parse_args()
+    from recipe_graph.ci_profile import load
     cfg = load()
     if args.stage != "collect" and (args.server or args.compare):
         p.error("--server 和 --compare 仅用于 collect")
@@ -65,7 +95,7 @@ def main():
     if args.stage != "collect":
         status = render(cfg, args.out, args.summary)
         if args.stage == "static":
-            from cycle_gate import enforce
+            from recipe_graph.checks.cycle_gate import enforce
             status = enforce([args.out], args.summary) or status
         return status
 

@@ -1,0 +1,71 @@
+"""Prepare graph input from a fresh runtime export, keeping the static baseline intact."""
+from recipe_graph.paths import OUT_DIR
+import argparse
+import json
+from pathlib import Path
+import shutil
+
+from recipe_graph.sources.source_rules import MATERIAL_CRAFT
+from recipe_graph.runtime.runtime_diff import CRAFT, KINDS, index, payload
+
+
+def live_document(static, runtime):
+    if runtime['meta'].get('source') != 'runtime' or runtime['meta'].get('format') != 2:
+        raise ValueError('需要格式 2 的服务端快照')
+    records, skipped, supplemented = [], [], []
+    baseline = index(static)
+    for key, row in index(runtime).items():
+        if payload(row) is None:
+            skipped.append(key)
+            continue
+        raw = row['json']
+        # MBD2 stores the machine type inside the codec payload.
+        kind = raw.get('type', row['type'])
+        kind = CRAFT.get(kind, kind)
+        layer = 'runtime'
+        if kind in MATERIAL_CRAFT and raw == {}:
+            candidate = baseline.get(key, {})
+            template = candidate.get('json')
+            if (candidate.get('type') == kind and isinstance(template, dict)
+                    and template.get('type', kind) == kind and template.get('result')
+                    and (template.get('ingredients') if kind.endswith('shapeless_materials')
+                         else template.get('key') and template.get('pattern'))):
+                raw, layer = template, 'static-material-template'
+                supplemented.append(key)
+        records.append({'id': key, 'type': kind, 'json': {**raw, 'type': kind}, 'layer': layer})
+    if not records:
+        raise ValueError('未导出可分析配方')
+    fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
+    tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
+    return {'interactions': static.get('interactions', {}),
+            'washing': static.get('washing', []), 'worldLoot': static.get('worldLoot', {}),
+            'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],
+            'meta': {'source': 'runtime', 'recipeCount': len(records), 'skipped': skipped, 'materialTemplates': sorted(supplemented),
+                     'staticTagFallback': fallback, 'exportedAt': runtime['meta']['exportedAt']}}
+
+
+def prepare(folder, snapshot):
+    def read(path):
+        return json.loads(path.read_text('utf-8-sig'))
+    data = live_document(read(folder / 'ubnh_recipes.json'), read(snapshot))
+    probe = snapshot.with_name('interaction_probe.json')
+    if probe.is_file():
+        data.setdefault('interactions', {})['server'] = read(probe)
+    live = folder / 'live'
+    live.mkdir(exist_ok=True)
+    diff = read(folder / 'runtime_diff.json')
+    if diff.get('exportedAt') != data['meta']['exportedAt']:
+        raise ValueError('快照与对账报告时间不一致')
+    diff['graphSource'] = data['meta']
+    shutil.copyfile(folder / 'mods.json', live / 'mods.json')
+    for key, obj in [('ubnh_recipes', data), ('tags_final', data['tags']), ('runtime_diff', diff)]:
+        (live / (key + '.json')).write_text(json.dumps(obj, ensure_ascii=False), 'utf8')
+    print(data['meta'])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('snapshot', type=Path)
+    parser.add_argument('--out', type=Path, default=OUT_DIR)
+    args = parser.parse_args()
+    prepare(args.out, args.snapshot)

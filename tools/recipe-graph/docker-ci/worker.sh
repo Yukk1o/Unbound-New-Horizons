@@ -32,24 +32,24 @@ trap finish EXIT
 stage "tests"
 python -m unittest discover -s "$tool"
 stage "prepare"
-python "$tool/ci_server.py" "$server" --prepare /release.zip
-python "$tool/server_compat.py" "$server"
+python "$tool/ci.py" run ci_server "$server" --prepare /release.zip
+python "$tool/ci.py" run server_compat "$server"
 stage "server and static collection"
-python "$tool/ci_server.py" "$server" > /result/console.log 2>&1 &
+python "$tool/ci.py" run ci_server "$server" > /result/console.log 2>&1 &
 pid=$!
 python "$tool/ci.py" collect --server "$server"
 if ! wait "$pid"; then
   tail -60 /result/console.log
-  python "$tool/server_log.py" "$server" "$out" || true
+  python "$tool/ci.py" run server_log "$server" "$out" || true
   exit 1
 fi
-python "$tool/server_log.py" "$server" "$out"
+python "$tool/ci.py" run server_log "$server" "$out"
 stage "runtime comparison"
 cd "$tool"
 python - <<'PY'
 import json
 from pathlib import Path
-from runtime_diff import report
+from recipe_graph.runtime.runtime_diff import report
 out = Path("out")
 message = report(json.loads((out / "ubnh_recipes.json").read_text()), Path("../../kubejs"),
                  out, Path("/work/server/kubejs/exported/ubnh_recipes.json"))
@@ -61,8 +61,8 @@ if json.loads((out / "runtime_diff.json").read_text())["status"] != "compared":
 PY
 previous=()
 if [[ -f /previous.json ]]; then previous=(--previous /previous.json --run "$BASELINE"); fi
-python runtime_trend.py out/runtime_diff.json "${previous[@]}" --summary "$GITHUB_STEP_SUMMARY"
-python runtime_graph.py "$server/kubejs/exported/ubnh_recipes.json"
+python ci.py run runtime_trend out/runtime_diff.json "${previous[@]}" --summary "$GITHUB_STEP_SUMMARY"
+python ci.py run runtime_graph "$server/kubejs/exported/ubnh_recipes.json"
 stage "static and live graphs"
 python ci.py render > /result/static/check.log 2>&1 &
 graph_pid=$!
@@ -74,5 +74,5 @@ if (( static_status )); then tail -40 /result/static/check.log; fi
 if (( static_status && static_status != 2 )); then exit "$static_status"; fi
 if (( live_status && live_status != 2 )); then exit "$live_status"; fi
 stage "cycle gate"
-python cycle_gate.py "$out" "$live" --summary "$GITHUB_STEP_SUMMARY"
+python ci.py run cycle_gate "$out" "$live" --summary "$GITHUB_STEP_SUMMARY"
 exit "$(( static_status || live_status ? 2 : 0 ))"

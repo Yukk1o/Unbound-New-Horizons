@@ -1,0 +1,297 @@
+"""Cross-check FTB Quests against constrained recipe reachability."""
+from recipe_graph.paths import DATA_DIR, OUT_DIR, PROFILE_DIR, REPO_ROOT
+import argparse
+import json
+from pathlib import Path
+
+from recipe_graph.graph.mobdrops import build_routes, index_graph, pat_match
+from recipe_graph.collection.quests import load_book
+from recipe_graph.checks.cycle_gate import write_reports
+from recipe_graph.sources.spawns import load_spawns
+from recipe_graph.checks.progression import scan_progression, classify, needs_table, assess_paths, world_rules
+from recipe_graph.checks.yield_check import yield_scan
+from recipe_graph.graph.simulate import prepare, trace
+
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def ancestors(book, key):
+    todo, seen = list(book[key]["parents"]), set()
+    while todo:
+        parent = todo.pop()
+        if parent in seen:
+            continue
+        seen.add(parent)
+        if parent in book:
+            todo.extend(book[parent]["parents"])
+    return seen
+
+
+def audit(graph, tags, book, config):
+    quests = book["quests"]
+    result = {"book": book, "issues": [], "scenarios": [], "unmapped": []}
+
+    def members(key):
+        return tags.get(key[1:], []) if key.startswith("#") else [key]
+
+    for key, q in quests.items():
+        if key in ancestors(quests, key):
+            result["issues"].append({"quest": key, "cycle": True})
+        for parent in q["parents"]:
+            if parent not in quests:
+                result["issues"].append({"quest": key, "missing": parent})
+        for t in q["tasks"]:
+            if not t.get("item"):
+                continue
+            items = members(t["item"])
+            t["members"] = items
+            t["reachable"] = any(x in graph["routes"] for x in items)
+            if not any(x in graph["producers"] or x in graph["mobSources"] for x in items):
+                result["unmapped"].append({"quest": key, "item": t["item"]})
+
+    for rule in config["checks"]:
+        key = rule["quest"]
+        if key not in quests:
+            result["issues"].append({"quest": key, "unknownRule": rule["name"]})
+            continue
+        q = quests[key]
+        parents = ancestors(quests, key)
+        blocked = set(rule.get("blockedItems", []))
+        for parent in rule.get("before", q["parents"]):
+            if parent not in parents or parent not in quests:
+                raise ValueError(f"{parent} 不是 {key} 的有效前置任务")
+            for t in quests[parent]["tasks"]:
+                if t.get("item"):
+                    blocked.update(members(t["item"]))
+        goals = {x for t in q["tasks"] if t.get("item") for x in t["members"]}
+        extra = {x for spec in rule.get("alsoCheck", []) for x in members(spec)}
+        seeds = set(rule["sources"])
+        if seeds & (goals | extra | blocked):
+            raise ValueError(f"{key} 的来源包含目标或禁止资源")
+        pool, gates, _ = prepare(graph, rule)
+        recipes = []
+        for r in pool:
+            if not pat_match(r["type"], rule["types"]) or pat_match(r["id"], rule.get("excludeRecipes", [])):
+                continue
+            outputs = [o for o in r["outputs"] if o not in blocked]
+            if outputs:
+                recipes.append({**r, "outputs": outputs})
+        _, consumers = index_graph(recipes)
+        routes = build_routes(recipes, consumers, seeds, (), (), ())
+        hits = []
+        for item in sorted((goals | extra) & routes.keys()):
+            path = trace(item, routes, {})
+            tag_steps = {x: graph["recipes"][step["recipe"]]["rawOutputs"]
+                         for x, step in path.items() if step["recipe"]
+                         and "rawOutputs" in graph["recipes"][step["recipe"]]
+                         and x not in graph["recipes"][step["recipe"]]["rawOutputs"]}
+            hits.append({"tagSteps": tag_steps, "item": item, "exact": item in goals, "path": path,
+                         "sources": sorted(x for x in path if x in seeds)})
+        # 任务顺序只用于筛选线索，不把缺失的前置物品等同于任务被锁。
+        leads = []
+        for other, row in quests.items():
+            missing = [p for p in row["parents"] if p in quests and any(
+                t.get("members") and routes.keys().isdisjoint(t["members"])
+                for t in quests[p]["tasks"])]
+            for t in row["tasks"]:
+                for item in t.get("members", []):
+                    if missing and item in routes and item not in seeds:
+                        leads.append({"quest": other, "item": item, "parents": missing})
+        result["scenarios"].append({"rule": rule, "leads": leads,
+                                    "allowed": [r["id"] for r in recipes], "blocked": sorted(blocked), "hits": hits,
+                                    "available": {k: v[1] for k, v in routes.items()},
+                                    "gates": {r["id"]: gates[r["id"]] for r in recipes if r["id"] in gates}})
+    return result
+
+
+def report(result):
+    book = result["book"]
+    qs = book["quests"]
+    lines = ["# FTB Quests · 工艺旁路检查", "",
+             f"{len(book['chapters'])} 章，{len(qs)} 个任务，{len(result['issues'])} 个任务关系或规则问题，"
+             f"{len(result['unmapped'])} 项物品要求没有生产配方或生物来源记录。", "",
+             "仅检查给定来源和配方类型下的物品可达性。路径按资源种类列出。任务依赖决定任务顺序，无法据此推断制作被锁定。"
+             "未验证数量、组件、世界生成、温度、燃料、任务完成或奖励发放。"]
+    for check in result["scenarios"]:
+        rule = check["rule"]
+        q = qs[rule["quest"]]
+        lines += ["", "## " + rule["name"], "",
+                  f"{book['chapters'][q['chapter']]} / {q['title']} ({rule['quest']})", "",
+                  "- 任务要求 " + "、".join(f"{t.get('item', t['type'])} × {t['count']}" for t in q["tasks"]),
+                  "- 不允许获得 " + "、".join(check["blocked"]),
+                  "- 假定已具备 " + "、".join(rule["sources"]), ""]
+        if not check["hits"]:
+            lines.append("该场景未找到可行路线。")
+        for hit in check["hits"]:
+            lines.append("### " + ("任务物品候选" if hit["exact"] else "同标签替代品") + " · " + hit["item"])
+            lines.append("")
+            if hit["tagSteps"]:
+                lines.append("含标签产出，实际物品 ID 待游戏验证：" + "、".join(dict.fromkeys(x for tags in hit["tagSteps"].values() for x in tags if x.startswith("#"))))
+            for x, step in reversed(list(hit["path"].items())):
+                if step["recipe"]:
+                    lines.append("- " + " + ".join(dict.fromkeys(step["inputs"])) + " → " + x + "  (`" + step["recipe"] + "`)")
+            lines.append("")
+        lines.append("同一场景的跨任务顺序线索（物品可制作，直接前置至少一个物品未推导出）")
+        lines.extend(f"- {x['quest']} · {x['item']}，前置 {','.join(x['parents'])}" for x in check["leads"])
+    lines += ["", "## 任务关系问题", ""] + [str(x) for x in result["issues"]]
+    return "\n".join(lines) + "\n"
+
+
+def run_audit(result, graph, records, tags, config, whitelist):
+    pending = []
+    cfg = dict(config["progression"])
+    if not graph.get("machines"):
+        cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
+    spawn = load_spawns()
+    from recipe_graph.sources.special_sources import inherit_dimensions
+    inherit_dimensions(spawn["evidence"], graph.get("health", {}).get("specialSources", {}).get("parents", {}))
+    all_mobs = {m for mobs in graph.get("lootSources", graph.get("mobSources", {})).values() for m in mobs}
+    configured = cfg.get("dimensions", {})
+    cfg["dimensions"] = {}
+    mapped = set()
+    for dim, rule in configured.items():
+        auto = {m for m in all_mobs if dim in spawn["evidence"].get(m, {})}
+        manual = set(rule.get("mobs", []))
+        mobs = (manual | auto) - set(rule.get("excludeMobs", []))
+        mapped.update(mobs)
+        cfg["dimensions"][dim] = {**rule, "mobs": sorted(mobs), "automatic": sorted(auto & mobs),
+                                  "biomes": spawn["dimensionBiomes"].get(dim, [])}
+    spawn["unknownMobs"] = sorted(all_mobs - mapped)
+    spawn["mappedMobs"] = len(mapped & all_mobs)
+    spawn["totalMobs"] = len(all_mobs)
+    result["spawnReport"] = spawn
+    result["lootHints"] = spawn["lootHints"]
+    result["dimensions"] = world_rules(result["book"]["quests"], cfg)
+    # Prefer a witness whose machines have known prerequisites. Retain other mod types as leads.
+    rows, stats = scan_progression(graph, result["book"]["quests"], cfg)
+    pending.extend(rows)
+    if cfg.get("includeOtherTypes"):
+        loose, _ = scan_progression(graph, result["book"]["quests"], {**cfg, "types": "*"})
+        def key(row):
+            return row["quest"], row["parent"], row["item"], row["recipes"][0]
+        found = {key(r) for r in rows}
+        pending.extend(r for r in loose if key(r) not in found)
+    assess_paths(pending, result["book"]["quests"])
+    retired = graph.get("machines", {}).get("disabledRecipes", {})
+    ratios, coverage = yield_scan([r for r in records if r["id"] not in retired], tags, config["yield"])
+    stats["ungated"] = sum(bool(r["ungatedTypes"]) for r in pending)
+    stats["candidateQuests"] = len({r["quest"] for r in pending})
+    pending.extend(ratios)
+    for scenario in result["scenarios"]:
+        rule = scenario["rule"]
+        for hit in scenario["hits"]:
+            pending.append({"kind": "scenario", "quest": rule["quest"], "scenario": rule["name"],
+                            "item": hit["item"], "recipes": [s["recipe"] for s in hit["path"].values() if s["recipe"]]})
+    active, ignored = classify(pending, whitelist)
+    review = [r for r in active if r.get("reviewReasons")]
+    active = [r for r in active if not r.get("reviewReasons")]
+    result["audit"] = {"stats": stats, "dimensions": result["dimensions"], "review": review, "coverage": coverage, "active": active, "ignored": ignored,
+                       "whitelist": whitelist, "threshold": config["yield"].get("minMultiplier", 2)}
+    for s in result["scenarios"]:
+        for hit in s["hits"]:
+            hit["auditId"] = next(r["id"] for r in pending if r["kind"] == "scenario"
+                                  and r["scenario"] == s["rule"]["name"] and r["quest"] == s["rule"]["quest"]
+                                  and r["item"] == hit["item"])
+
+
+def audit_report(audit):
+    rows = audit["active"]
+    stats, coverage = audit["stats"], audit["coverage"]
+    lines = ["# 自动检查", "",
+             f"扫描 {stats['quests']} 个任务，检查 {stats['testedEdges']} 条前置关系，跳过 {stats['skippedEdges']} 条。"
+             f"解析产量 {coverage.get('parsed', 0)} / {coverage['total']} 条。白名单已忽略 {len(audit['ignored'])} 项。",
+             "跳过原因 " + "、".join(f"{k} {n} 条" for k, n in stats["skipReasons"].items()),
+             f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
+             "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
+             "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
+    for kind, title in [("cycle", "往返净增殖"), ("ratio", "同投入产出倍率差异"),
+                        ("bypass", "可能提前制作"), ("scenario", "专项场景")]:
+        group = [r for r in rows if r["kind"] == kind]
+        lines += [f"## {title}（{len(group)}）", ""]
+        for r in group:
+            lines.append(f"### `{r['item']}` · `{r['id']}`")
+            if kind in ("cycle", "ratio"):
+                inputs = " → ".join(r["inputs"]) if kind == "cycle" else " + ".join(
+                    f"{x['count']} × {' / '.join(x['alts'])}" for x in r["inputs"])
+                lines.append(f"- {inputs} · {r['factor']:.5g} 倍" + ("（含概率或标签产出）" if r["uncertain"] else ""))
+                lines.extend(f"- `{rid}` · 单位产出 {rate}" for rid, rate in zip(r["recipes"], r["rates"]))
+            elif kind == "bypass":
+                lines += [f"- 任务 {r['quest']}，绕过前置 {r['parent']}，排除 " + "、".join(r["blocked"]),
+                          "- 假定已取得 " + "、".join(r["sources"])]
+                for x, tool in r["sourceTools"].items():
+                    lines.append(f"- 采集假设 · 有 `{tool}` 后可取得 `{x}`")
+                if r["ungatedTypes"]:
+                    lines.append("- 未配置机器前置 " + "、".join(r["ungatedTypes"]))
+                if r["tagOutput"]:
+                    lines.append("- 产出标签的实际物品待确认")
+                for item, step in r["path"].items():
+                    if step["recipe"]:
+                        lines.append("- " + " + ".join(dict.fromkeys(step["inputs"])) + f" → {item} (`{step['recipe']}`)")
+            else:
+                lines.append("- " + r["scenario"] + " · " + "、".join(r["recipes"]))
+            lines.append("")
+    lines += ["## 维度入口（任务检查）", ""]
+    for dim, rule in audit.get("dimensions", {}).items():
+        requirements = " + ".join(" / ".join(a) for a in rule["requirements"])
+        lines.append(f"- {dim} · " + ("起始维度" if rule.get("start") else requirements or "入口未知"))
+    lines += [f"## 待核对（{len(audit['review'])}）", ""]
+    for r in audit["review"]:
+        for item, step in r["path"].items():
+            if step.get("dimension"):
+                lines.append(f"- {step['dimension']} · {step['mobs'][0]} → {item}")
+        if r["unproven"]:
+            lines.append("- 未证实来源 · " + "、".join(r["unproven"]))
+        lines.append(f"- {r['quest']} ← {r['parent']} · `{r['item']}` · " +
+                     "、".join(r["reviewReasons"]) + " · " + "、".join(r["recipes"]))
+    lines += ["", "## 白名单命中", ""]
+    lines.extend(f"- {r['id']} · {r['item']} · {r['rule'].get('reason', '未备注')}" for r in audit["ignored"])
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    local = REPO_ROOT / "config/ftbquests/quests"
+    p.add_argument("--quests", type=Path, default=local if (local / "chapters").is_dir() else DATA_DIR / "quests.json")
+    p.add_argument("--rules", type=Path, default=PROFILE_DIR / "quest_rules.json")
+    p.add_argument("--out", type=Path, default=OUT_DIR)
+    p.add_argument("--audit-config", type=Path, default=PROFILE_DIR / "audit_config.json")
+    p.add_argument("--whitelist", type=Path, default=PROFILE_DIR / "whitelist.json")
+    p.add_argument("--strict", action="store_true")
+    args = p.parse_args()
+    book = load(args.quests) if args.quests.suffix == ".json" else load_book(args.quests)
+    out = args.out
+    print("FTB Quests:", args.quests)
+    graph = load(out / "recipe_graph.json")
+    tags = load(out / "tags_final.json")
+    result = audit(graph, tags["item"], book, load(args.rules))
+    records = load(out / "ubnh_recipes.json")["recipes"]
+    if isinstance(records, dict):
+        records = [{"id": k, **v} for k, v in records.items()]
+    rules = load(args.whitelist)
+    run_audit(result, graph, records, tags, load(args.audit_config), rules)
+    probe = graph.get("health", {}).get("interactions", {}).get("server")
+    if probe:
+        from recipe_graph.checks.interaction_check import summarize
+        probe["result"] = summarize(probe, tags["item"], result["book"]["quests"])
+        result["serverProbe"] = probe
+    cycles = write_reports(out, graph, result, rules)
+    print("CI 循环检查待处理", len(cycles["active"]), "组")
+    checks = result["audit"]
+    spawn = result.pop("spawnReport")
+    (out / "spawn_report.json").write_text(json.dumps(spawn, ensure_ascii=False, indent=1), encoding="utf8")
+    print("Spawn coverage:", spawn["mappedMobs"], "/", spawn["totalMobs"])
+    (out / "audit_report.md").write_text(audit_report(checks), encoding="utf8")
+    (out / "audit_report.json").write_text(json.dumps(checks, ensure_ascii=False, indent=1), encoding="utf8")
+    print("Pending:", len(checks["active"]), "Review:", len(checks["review"]), "Whitelisted:", len(checks["ignored"]))
+    (out / "quest_report.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
+    (out / "quest_report.md").write_text(report(result), encoding="utf8")
+    print(out / "quest_report.md")
+    if args.strict and (result["issues"] or checks["active"] or cycles["active"]):
+        raise SystemExit(4)
+
+
+if __name__ == "__main__":
+    main()

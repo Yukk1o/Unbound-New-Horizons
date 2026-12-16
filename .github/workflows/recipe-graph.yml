@@ -79,34 +79,34 @@ jobs:
           SERVER_DIR="$RUNNER_TEMP/mc-server"
           echo "SERVER_DIR=$SERVER_DIR" >> "$GITHUB_ENV"
           mkdir "$SERVER_DIR"
-          curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "$(python "$TOOL/ci_profile.py" release)"
-          python "$TOOL/ci_server.py" "$SERVER_DIR" --prepare "$RUNNER_TEMP/$PACK"
+          curl -fLSs --retry 3 -o "$RUNNER_TEMP/$PACK" "$(python "$TOOL/ci.py" run ci_profile release)"
+          python "$TOOL/ci.py" run ci_server "$SERVER_DIR" --prepare "$RUNNER_TEMP/$PACK"
       - name: 安装 NeoForge
         working-directory: ${{ runner.temp }}/mc-server
         run: |
-          url=$(python "$GITHUB_WORKSPACE/$TOOL/ci_profile.py" installer)
+          url=$(python "$GITHUB_WORKSPACE/$TOOL/ci.py" run ci_profile installer)
           curl -fLSs --retry 3 -o installer.jar "$url"
           if ! java -jar installer.jar --installServer > installer.log 2>&1; then
             tail -n 100 installer.log
             exit 1
           fi
           tail -n 6 installer.log
-          python "$GITHUB_WORKSPACE/$TOOL/installer_check.py" "$SERVER_DIR"
+          python "$GITHUB_WORKSPACE/$TOOL/ci.py" run installer_check "$SERVER_DIR"
       - name: 修复发布包的服务端兼容问题
-        run: python "$TOOL/server_compat.py" "$SERVER_DIR"
+        run: python "$TOOL/ci.py" run server_compat "$SERVER_DIR"
       - name: 启动临时服务端、导出并关服
         env:
           MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
-        run: python "$TOOL/ci_server.py" "$SERVER_DIR"
+        run: python "$TOOL/ci.py" run ci_server "$SERVER_DIR"
       - name: 汇总服务端错误
         if: always() && env.SERVER_DIR != ''
-        run: python "$TOOL/server_log.py" "$SERVER_DIR" "$TOOL/out"
+        run: python "$TOOL/ci.py" run server_log "$SERVER_DIR" "$TOOL/out"
       - name: 用同一组模组执行静态采集并对账
         run: |
           python "$TOOL/ci.py" collect --server "$SERVER_DIR" --compare
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
-          python "$TOOL/runtime_graph.py" "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
+          python "$TOOL/ci.py" run runtime_graph "$SERVER_DIR/kubejs/exported/ubnh_recipes.json"
           python "$TOOL/ci.py" render --out "$live"
       - name: 跟踪同分支的配方差异
         env:
@@ -121,9 +121,9 @@ jobs:
               args+=(--previous "$report" --run "$previous")
             fi
           fi
-          python "$TOOL/runtime_trend.py" "$TOOL/out/runtime_diff.json" --summary "$GITHUB_STEP_SUMMARY" "${args[@]}"
+          python "$TOOL/ci.py" run runtime_trend "$TOOL/out/runtime_diff.json" --summary "$GITHUB_STEP_SUMMARY" "${args[@]}"
       - name: 检查服务端配方和任务循环
-        run: python "$TOOL/cycle_gate.py" "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY"
+        run: python "$TOOL/ci.py" run cycle_gate "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
