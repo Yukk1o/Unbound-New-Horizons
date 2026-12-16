@@ -17,15 +17,19 @@ global.poolApi = {
 	reset: function () {
 		for (var k in poolStore) delete poolStore[k]
 	},
-	// 注册脚本统一入口：照常 event.custom 进 datapack，同时按 recipe_pool 快照捕获
+	// 注册脚本统一入口：先捕获镜像所需数据，只有仍然存在的配方池才注册到 MMCR
 	regPoolRecipe: function (event, obj) {
-		var r = event.custom(obj)
 		if (obj && obj.recipe_pool) {
 			var p = String(obj.recipe_pool)
 			if (!poolStore[p]) poolStore[p] = []
 			poolStore[p].push(obj)
+			// 三台旧机器已移除。保留 .id() 链式调用，基础和高级机器仍从 poolStore 读取配方。
+			if (p === 'unboundmm:plate_roller' || p === 'unboundmm:arc_alloy_furnace' ||
+				p === 'unboundmm:basic_laser_engraver') {
+				return { id: function () { return this } }
+			}
 		}
-		return r
+		return event.custom(obj)
 	},
 	// 镜像脚本（zz_）读取某池全部捕获配方；不存在返回空数组
 	get: function (pool) {

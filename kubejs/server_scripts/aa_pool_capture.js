@@ -6,7 +6,7 @@
 //   "Skipping ... unknown recipe pool" 丢弃 → 基础/高级系列镜像读不到（0 条）。
 //
 //   方案：所有 mmcr:machine_recipe 注册走 global.poolApi.regPoolRecipe() ——
-//   照常 event.custom（活池照常进 MMCR，死池 MMCR 跳过仅告警），
+//   仅为在用配方池调用 event.custom，已移除的配方池只保留镜像数据，
 //   同时把配方 JS 对象快照存入池表。
 //   基础/高级系列镜像（zz_unbound_series_mirror.js，字典序最后）从池表读，
 //   与 MMCR 池存亡彻底解耦。
