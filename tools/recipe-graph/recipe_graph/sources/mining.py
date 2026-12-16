@@ -456,6 +456,8 @@ def build(data, cfg, terrain):
     for dim, names in terrain.items():
         for name in names:
             locations[dim, name, 'mine']['terrain'] = ''
+    for dim, block, event, note in data.get("eventBlocks", ()):
+        locations[dim, block, 'salvage'][event] = note
     extra = defaultdict(list)
     for name, (block, item, chance, notes) in modifiers(data.get('worldLoot', {}), unknown):
         extra[block].append((name, item, chance, notes))
@@ -564,6 +566,8 @@ def build(data, cfg, terrain):
             inputs.extend(slot([x], tool=True) for x in conditions)
             describe = getattr(for_type(block), "mining_notes", None)
             notes = describe(block, evidence, conditions) if describe else []
+            if kind == 'salvage':
+                notes.extend(note for source, note in evidence.items() if source.startswith('@event/'))
             recipe(f'@{kind}/{dim}/{block}/{i}', kind, inputs, item,
                    mining={'dimension': dim, 'block': block, 'sources': evidence, 'conditions': notes})
     for r in recipes:

@@ -46,7 +46,8 @@ python ci.py static --out out/demo
 | `mmcr` | 结构和无原料多方块的条件 |
 | `immersiveengineering` | 多方块模板、矿脉、附加掉落 |
 | `mekanism` | 矿脉和双向转换 |
-| `mekanismelements` | 海水泵，核对版本、主世界海洋群系、水源和机器，供电待实测 |
+| `mekanismelements` | 海水泵和空气压缩机，核对版本、机器和海水泵的主世界海洋及水源条件，供电与摆放待实测 |
+| `unbound` | 土星大白斑事件的临时云塔矿石，复用通行、采掘和掉落检查 |
 | `supplementaries` | 木材变体 |
 | `biomesoplenty` | 地表生成 |
 | `excessive_utilities` | 缺少相邻方块与设备证据时阻止世界交互配方充当无条件来源 |

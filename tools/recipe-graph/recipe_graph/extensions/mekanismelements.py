@@ -1,5 +1,5 @@
-"""TileEntitySeawaterPump.onUpdateServer and SEAWATER_STACK, NeoForge 3.0.19."""
-import hashlib
+"""Mekanism Elements 3.0.19 machine onUpdateServer and static output stacks."""
+from recipe_graph.extensions import inspect_jar_digest
 
 from recipe_graph.sources.spawns import biome_index
 
@@ -11,12 +11,7 @@ DIM = "minecraft:overworld"
 
 
 def inspect_jar(archive, mod):
-    pos = archive.fp.tell()
-    try:
-        archive.fp.seek(0)
-        mod["sha256"] = hashlib.file_digest(archive.fp, "sha256").hexdigest()
-    finally:
-        archive.fp.seek(pos)
+    inspect_jar_digest(archive, mod)
 
 
 def world_data(l0, kubejs, config):
@@ -26,10 +21,31 @@ def world_data(l0, kubejs, config):
             "hashed": "sha256" in mod}
 
 
+COMPRESSOR = "mekanismelements:air_compressor"
+AIR = "chem:mekanismelements:compressed_air"
+
+
 def world_recipes(data, records, tags, dimensions):
     state = data.get("worldLoot", {}).get("mekanismelements", {})
     if not state.get("supported") or (data.get("runtime") and not state.get("hashed")):
-        return [], {"skip": "海水泵实现版本未核对"}
+        return [], {"skip": "海水泵和空气压缩机实现版本未核对"}
+    rows, status = seawater(data, dimensions, state)
+    reason = "机器正前方必须为空气，需持续供电，每次产出 200 单位压缩空气，未实测运行"
+    if not state.get("hashed"):
+        reason += "，离线快照仅匹配文件名"
+    status.setdefault("evidence", {})[AIR] = {
+        "feature": COMPRESSOR, "dimension": "不限", "biome": "不限",
+        "status": "CONDITIONAL", "reason": reason}
+    rows.append({"id": "@salvage/" + COMPRESSOR, "type": "recipe_graph:salvage",
+                 "machineState": "machine", "ok": True,
+                 "inputs": [{"alts": [COMPRESSOR], "raw": [COMPRESSOR], "machine": True}],
+                 "outputs": [AIR], "outputCount": 200,
+                 "mining": {"dimension": "不限", "block": COMPRESSOR,
+                            "sources": {COMPRESSOR: "onUpdateServer"}, "conditions": [reason]}})
+    return rows, status
+
+
+def seawater(data, dimensions, state):
     dims, expand, _ = biome_index(data)
     try:
         oceans = expand("#minecraft:is_ocean")
@@ -37,7 +53,7 @@ def world_recipes(data, records, tags, dimensions):
         oceans = set()
     habitats = sorted(b for b in oceans if DIM in dims[b])
     if DIM not in dimensions or not habitats:
-        return [], {"skip": "未确认主世界海洋群系"}
+        return [], {"skip": "海水泵未确认主世界海洋群系"}
     reason = "海洋群系，泵正下方需原版水源，需持续供电，未实测运行"
     if not state.get("hashed"):
         reason += "，离线快照仅匹配文件名"

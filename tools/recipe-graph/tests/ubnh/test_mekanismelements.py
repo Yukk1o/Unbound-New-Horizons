@@ -34,4 +34,12 @@ class SeawaterTests(unittest.TestCase):
         self.assertFalse(self.rows())
         self.mod["sha256"] = pump.SHA
         self.data["tags/worldgen/biome"]["minecraft:is_ocean"] = ["minecraft:warped_forest"]
-        self.assertFalse(self.rows())
+        self.assertEqual([r["outputs"] for r in self.rows()], [[pump.AIR]])
+
+    def test_compressor_requires_machine(self):
+        rows = self.rows()
+        consumers = index_graph(rows)[1]
+        self.assertNotIn(pump.AIR, build_routes(rows, consumers, [], (), (), ()))
+        routes = build_routes(rows, consumers, [pump.COMPRESSOR], (), (), ())
+        self.assertEqual(routes[pump.AIR][0], 1)
+        self.assertNotIn(pump.FLUID, routes)

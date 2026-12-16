@@ -518,6 +518,14 @@ function draw(){
  for(const e of evidence?.observations?.[focusId]||[]){
   el('p',detail,label('@dim/'+e.dimension)+' · '+e.biome+' · '+e.reason)
  }
+ for(const [item,gap] of Object.entries(evidence?.removedTravel||{})){
+  if(item===focusId){
+   for(const removed of gap.removed)el('p',detail,'通行物品合成已移除 · '+removed.recipe+' · '+removed.file,'bad')
+   for(const x of gap.destinations)btn(detail,'受影响 · '+label(x),()=>go(x),'entry')
+  }else if(gap.destinations.includes(focusId)){
+   btn(detail,'通行物品合成已移除 · '+label(item),()=>go(item),'entry')
+  }
+ }
  for(const [machine,gap] of Object.entries(evidence?.removedMachines||{})){
   if(machine===focusId){
    for(const removed of gap.removed)el('p',detail,'合成已移除 · '+removed.recipe+' · '+removed.file,'bad')

@@ -924,6 +924,10 @@ def main():
     mining = {}
     if "terrain" in config:
         cfg = json.loads(args.audit_config.read_text("utf8"))
+        for mod in enabled.values():
+            if hasattr(mod, "world_blocks"):
+                terrain_data.setdefault("eventBlocks", []).extend(
+                    mod.world_blocks(terrain_data, cfg["progression"]["dimensions"]))
         extra, mining = world.build(terrain_data, cfg["progression"]["dimensions"], config["terrain"])
         graph_recipes.extend(extra)
         for key, mod in enabled.items():

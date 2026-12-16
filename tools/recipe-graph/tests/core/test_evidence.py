@@ -5,6 +5,20 @@ from recipe_graph.graph.mobdrops import index_graph
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_removed_travel_item(self):
+        rows = [{"id": "@travel/test", "inputs": [{"alts": ["rocket"]}], "outputs": ["@dim/test"]}]
+
+        def check():
+            return summarize({"removedOutputs": {"rocket": [{"recipe": "old"}]}}, {},
+                             {}, *index_graph(rows), {}, {})["removedTravel"]
+
+        self.assertEqual(check()["rocket"]["destinations"], ["@dim/test"])
+        rows[0]["inputs"][0]["alts"].append("shuttle")
+        self.assertFalse(check())
+        rows[0]["inputs"][0]["alts"].pop()
+        rows.append({"id": "replacement", "inputs": [], "outputs": ["rocket"]})
+        self.assertFalse(check())
+
     def test_machine_removal_respects_alternatives(self):
         rows = [{"id": "a", "inputs": [{"machine": True, "alts": ["old"]}], "outputs": ["part"]}]
         def check():

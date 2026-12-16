@@ -31,6 +31,7 @@ class Report:
         self.health = data.get("health") or {}
         self.info = data.get("diagnostics", {})
         self.evidence = self.health.get("evidence", {})
+        self.travel_gaps = self.evidence.get("removedTravel", {})
         self.machine_gaps = self.evidence.get("removedMachines", {})
         self.quests = data.get("questReport") or {}
         self.book = self.quests.get("book", {})
@@ -57,7 +58,8 @@ class Report:
         phase = self.info.get("phases", {}).get(x)
         return {"status": self.evidence.get("statuses", {}).get(x),
                 "observations": self.evidence.get("observations", {}).get(x, []),
-                "removedRecipes": self.machine_gaps.get(x, {}).get("removed", []),
+                "removedRecipes": self.machine_gaps.get(x, self.travel_gaps.get(x, {})).get("removed", []),
+                "missingTravelItems": [k for k, v in self.travel_gaps.items() if x in v["destinations"]],
                 "missingMachines": [m for m, gap in self.machine_gaps.items() if x in gap["dependentOutputs"]],
                 "id": x, "reachable": x in self.routes, "via": self.routes.get(x),
                 "phase": PHASES[phase] if phase is not None else None}

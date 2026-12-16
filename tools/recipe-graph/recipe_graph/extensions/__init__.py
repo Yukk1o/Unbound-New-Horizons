@@ -12,6 +12,7 @@ REGISTRY = {
     "excessive_utilities": "excessive_utilities",
     "forestry": "forestry",
     "ltxi": "ltxi",
+    "unbound": "unbound",
     "mmcr": "mmcr",
     "modernfoundry": "modernfoundry",
     "supplementaries": "supplementaries",
@@ -27,6 +28,16 @@ RESOURCES = {
     "forestry": re.compile(r"data/forestry/(?:bee_species|taxon|flower_type)/.+\.json"),
     "modernfoundry": re.compile(r"data/[^/]+/tinkering/tool_definitions/.+\.json"),
 }
+
+
+def inspect_jar_digest(archive, mod):
+    import hashlib
+    pos = archive.fp.tell()
+    try:
+        archive.fp.seek(0)
+        mod["sha256"] = hashlib.file_digest(archive.fp, "sha256").hexdigest()
+    finally:
+        archive.fp.seek(pos)
 
 
 def resource_owner(name):

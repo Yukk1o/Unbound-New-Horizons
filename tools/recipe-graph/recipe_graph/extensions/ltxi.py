@@ -1,6 +1,7 @@
 """LTX Industries vegetation. Match audited pack data after KubeJS overrides."""
 import json
 
+from recipe_graph.extensions import inspect_jar_digest
 from recipe_graph.paths import DATA_DIR
 from recipe_graph.sources.mining import feature_biomes
 
@@ -16,12 +17,7 @@ SERVER_CONTENT = "2b5de82740c893489e95f4849ea7b0a4a35d9f5132cdd958278d9e4fa7626c
 
 def inspect_jar(archive, mod):
     import hashlib
-    pos = archive.fp.tell()
-    try:
-        archive.fp.seek(0)
-        mod["sha256"] = hashlib.file_digest(archive.fp, "sha256").hexdigest()
-    finally:
-        archive.fp.seek(pos)
+    inspect_jar_digest(archive, mod)
     if mod["sha256"] != SHA:
         content = hashlib.sha256()
         for entry in sorted(archive.infolist(), key=lambda e: e.filename):

@@ -29,6 +29,15 @@ def summarize(doc, mining, machines, producers, consumers, routes, mob_items):
                        for row in producers[item]):
                     affected.setdefault(item, []).append(recipe["id"])
         gaps[machine] = {"removed": removals, "dependentOutputs": affected}
+    travel = {}
+    for item, removed in doc.get("removedOutputs", {}).items():
+        if not removed or item in routes or producers.get(item) or mob_items.get(item):
+            continue
+        destinations = sorted({output for row, i in consumers.get(item, ())
+                               if row["id"].startswith("@travel/") and row["inputs"][i]["alts"] == [item]
+                               for output in row["outputs"] if output not in routes})
+        if destinations:
+            travel[item] = {"removed": removed, "destinations": destinations}
     statuses = {}
     for x in set(producers) | set(consumers) | set(routes) | set(observations) | set(gaps):
         if x in routes:
@@ -40,4 +49,4 @@ def summarize(doc, mining, machines, producers, consumers, routes, mob_items):
             status = "UNRESOLVED"
         statuses[x] = status
     return {"skipped": skipped, "counts": dict(Counter(statuses.values())), "observations": observations,
-            "removedMachines": gaps, "statuses": statuses}
+            "removedMachines": gaps, "removedTravel": travel, "statuses": statuses}
