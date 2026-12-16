@@ -317,7 +317,7 @@ def main():
     impact = conflict_impact(graph, result["audit"], result["book"]["quests"])
     result["audit"]["conflictImpact"] = impact
     cycles = write_reports(out, graph, result, rules, records)
-    print("CI 循环检查待处理", len(cycles["active"]), "组")
+    print("CI 循环检查待核对", len(cycles["active"]), "组")
     checks = result["audit"]
     spawn = result.pop("spawnReport")
     (out / "spawn_report.json").write_text(json.dumps(spawn, ensure_ascii=False, indent=1), encoding="utf8")

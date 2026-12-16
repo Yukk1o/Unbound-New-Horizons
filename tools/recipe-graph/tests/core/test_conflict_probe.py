@@ -12,6 +12,17 @@ class ConflictProbeTests(unittest.TestCase):
                     "overlap": "exact"}
         self.case = dict(sample(self.row), matches=["a", "b"], selected="a", output=["dust", 1])
 
+    def test_selector_does_not_prove_choice_or_change_crafter(self):
+        self.row["domain"] = "minecraft:crafting"
+        case = dict(self.case, domain="minecraft:crafting", crafter={"selected": "b", "output": ["part", 2]})
+        server = {"conflicts": [case], "conflictSelectors": ["polymorph"]}
+        graph = {"snapshot": {"source": "runtime"}, "health": {"interactions": {"server": server}}}
+        summary = analyze(graph, {"active": [self.row], "ignored": []}, {})
+        self.assertEqual(summary["channels"]["manual"]["excluded"], [])
+        self.assertEqual(summary["channels"]["crafter"]["excluded"], ["a"])
+        self.assertEqual(self.row["probe"]["status"], "UNVERIFIED")
+        self.assertEqual(self.row["crafter"]["status"], "CONFIRMED")
+
     def test_missing_or_ambiguous_evidence(self):
         for checks in ([], [self.case] * 2, [dict(self.case, grid=["other"])],
                        [dict(self.case, error="probe failed")], [dict(self.case, matches=["a"])],

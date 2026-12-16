@@ -189,15 +189,15 @@ out/quest_report.md 和 .json 记录检查结果。全部任务检查依赖环�
 - 熔炉、高炉、烟熏炉、营火、锻造升级分别检查。Mekanism 粉碎、富集和冶炼各自比较，投入达到双方要求的最大数量时才可能同时匹配。切石机允许玩家选产物，未计入。
 - 同域、同输入规则和数量但结果不同，归入完全相同。其余能构造共同输入且结果或消耗量不同的配方归入部分重叠。相同消耗及产物的重复配方不计。检测不预测优先级、自动化选取和配方切换模组的行为。
 - `audit_report.json` 的 `conflicts` 保存覆盖数、已支持类型中无法解析的数量、白名单过滤后统计和阻断 ID。未支持的配方类型、空标签、动态产物、组件结果和未知谓词不参与匹配。通过 `active` 或 `ignored` 中的 `kind=conflict` 查看明细。AI 可用 `diagnose item` 查任一产物，再用 `diagnose audit` 查检查 ID。
-- 在 `audit_config.json` 设置 `conflicts.failOn`。默认 `none` 仅报告，`exact` 阻断完全相同，`all` 也阻断部分重叠。由 CI 的 `cycle_gate` 步骤统一执行。使用现有白名单的检查 ID 仅忽略一对冲突，配方 ID 通配规则可能同时忽略多对。白名单不改变图上的可达性。
+- 在 `audit_config.json` 设置 `conflicts.failOn`。默认 `none` 不附加阻断策略，统一基线仍检查服务端新确认的冲突。`exact` 阻断完全相同，`all` 也阻断部分重叠。由 CI 的 `cycle_gate` 步骤统一执行。使用现有白名单的检查 ID 仅忽略一对冲突，配方 ID 通配规则可能同时忽略多对。白名单不改变图上的可达性。
 
 ### 服务端默认匹配与独立试算
 
 Docker 和 GitHub Actions 先用同批模组静态采集，再启动临时服务端。手动执行时给 `ci_server` 启动命令加 `--conflicts <静态导出目录>`。工具只在临时实例的交互探针中嵌入最多 512 组不同的输入，不注册、删除或替换游戏配方，不调整顺序。相同摆法可验证多个冲突对。工作台调用原版匹配和组装方法。Mekanism 粉碎使用输入缓存查询和结果栈，不模拟工厂运行、已有缓存或输出槽限制。
 
-在运行时图谱的「任务图 → 异常检查 → 配方冲突」查看默认选择。原始样本见 `interaction_probe.json` 的 `conflicts`。只在两条配方均匹配、默认结果属于其中一条且产物及数量一致时采信。完全重叠的样本标为 `CONFIRMED`，部分重叠标为 `PARTIAL`。缺失、第三条被选中、未支持类型和异常为 `UNVERIFIED`。默认选择只描述当前样本，不证明玩家无法切换配方，也不代表所有标签成员都已实测。
+在运行时图谱的「任务图 → 异常检查 → 配方冲突」查看默认选择。原版合成器额外调用 `CrafterBlock.getPotentialResults`。若检测到 Polymorph，工作台样本降为待核实，不推断玩家一定能切换。未验证其他模组的自动化机器。原始样本见 `interaction_probe.json` 的 `conflicts`。只在两条配方均匹配、默认结果属于其中一条且产物及数量一致时采信。完全重叠的样本标为 `CONFIRMED`，部分重叠标为 `PARTIAL`。缺失、第三条被选中、未支持类型和异常为 `UNVERIFIED`。默认选择只描述当前样本，不证明玩家无法切换配方，也不代表所有标签成员都已实测。
 
-`audit_report.json` 中的 `conflictImpact` 是单独的假设分析。它先复算并核对原图，再假设完全重叠中从未在样本里被选中的配方均不可使用，重算资源、任务物品条件、机器、维度和依赖循环组。白名单仅影响告警，试算保留实际观测。循环按成员集合比较，组拆分可能同时显示新增与移出。原图、配方、任务和 CI 阻断规则不受试算影响。AI 可查看 `diagnose summary` 的 `simulatedConflictLosses`，再用 `diagnose item` 的 `simulatedConflictLoss` 追溯原路线涉及的配方 ID，通过 `diagnose audit` 对照默认结果。
+`audit_report.json` 中的 `conflictImpact` 是单独的假设分析。它先复算并核对原图，再假设完全重叠中从未在样本里被选中的配方均不可使用，重算资源、任务物品条件、机器、维度和依赖循环组。白名单仅影响告警，试算保留实际观测。循环按成员集合比较，组拆分可能同时显示新增与移出。`channels.manual`、`channels.machine` 和 `channels.crafter` 分别模拟工作台、机器加工和原版合成器的独立影响。原版合成器未计入综合试算，三组损失不能相加。原图、配方、任务和 CI 阻断规则不受试算影响。AI 可查看 `diagnose summary` 的 `simulatedConflictLosses`，再用 `diagnose item` 的 `simulatedConflictLoss` 追溯原路线涉及的配方 ID，通过 `diagnose audit` 对照默认结果。
 
 ## 自动检查任务旁路和产量
 
@@ -397,9 +397,25 @@ server_errors.json 按资源 ID 聚合服务端错误并保留原始消息和出
 
 Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水触发火焰合成时，这些条件也会影响火水的可达性。
 
+## 统一 CI 基线
+
+本地 `ci.py static` 和 `ci.py run cycle_gate` 默认采用 `strict`，GitHub 和 Docker 默认采用 `incremental`。GitHub 仓库变量 `RECIPE_GATE_MODE` 或 Docker 主机配置 `gateMode` 可改为 `strict`。更新独立部署时同步更新主机的 worker.sh 和 watch.py。检查器不改游戏配方、选择顺序或白名单。
+
+- 增量模式阻断新增的必需依赖循环、任务循环和服务端默认匹配确认的完全重叠，以及 `config.json` 的目标从可达到不可达的变化。新增但尚不可达的目标会列入报告。部分重叠、往返增殖、产量倍率、疑似任务绕行、专项旁路、解析覆盖及运行时差异只报告。已有的独立洗矿、掉落和显式冲突策略仍生效。
+- 严格模式检查全部上述阻断项，包括当前不可达的目标及未豁免的往返增殖。检查 ID 依赖证据，扫描器变化或大循环拆分也可能产生新增项，需结合配方和来源复核。
+- `ci_baseline.json` 保存当前分类、ID 和目标状态。首轮参考数据位于 `profiles/ubnh/baseline/{static,live}`，来自 a27828d 对应的 UBNH 临时服务器检查。它保留历史问题，未给任何问题添加白名单。GitHub 优先使用同分支最近一次成功推送的独立基线产物，PR 比较目标分支。首次运行或旧工作流缺少该产物时使用随包参考数据。Docker 按远端、分支和配置文件匹配 last-good，分别只读挂载两份文件。没有可用的成功记录时使用随包参考数据。显式指定的基线缺失、损坏或静态与运行时混用时检查失败。
+- `ci_trend.md` 展示每类新增、延续、移出和阻断数。`ci_trend.json` 的 `changes` 和 `blocking` 保存 ID，可回查相应的基线、循环和审计报告。已有 `cycle_trend.json` 仍允许对比失败的运行，不用于决定增量阻断。
+
+在工具目录复核两份已生成的报告时，基线根目录下应包含 static 和 live 子目录。
+
+```sh
+python ci.py run cycle_gate out out/live --mode incremental --baseline profiles/ubnh/baseline
+python ci.py run cycle_gate out/live --mode strict
+```
+
 ### CI 循环检查
 
-运行 `quest_check.py` 后，执行 `python ci.py run cycle_gate out`。GitHub Actions 和 Docker 在生成图谱及对账报告后执行这一步。发现未豁免的问题时退出码为 5，失败时仍保留产物。Docker 查看 `latest/static/` 和 `latest/live/`，`last-good/` 仍指向上次成功结果。
+运行 `quest_check.py` 后，执行 `python ci.py run cycle_gate out`。GitHub Actions 和 Docker 在生成图谱及对账报告后执行这一步。触发阻断策略时退出码为 5，失败时仍保留产物。Docker 查看 `latest/static/` 和 `latest/live/`，`last-good/` 仍指向上次成功结果。
 
 - `dependency` 检查宽松图不可达的资源。逐组验证每条生产配方至少有一个必需槽位的所有候选都在组内，剔除外部入口后重新划分强连通分量。已有生物来源或待解析的生产配方不作为封闭证据。检查覆盖机器、结构、物品、流体和自循环。结果依赖图谱覆盖，游戏里可能还有未建模的首件来源。
 - `quest_cycle` 检查 FTB Quests 前置关系，包括任务依赖自身。
@@ -409,7 +425,7 @@ Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水�
 
 ### 核对首件来源
 
-检查结果的“待核实”表示在当前模型中缺少入口，仍会阻断 CI。补全来源后重新求解，原先相连的大组可能拆成多个小组，因此应同时比较组内资源和具体路线。
+检查结果的“待核实”表示在当前模型中缺少入口，按上面的模式判定。补全来源后重新求解，原先相连的大组可能拆成多个小组，因此应同时比较组内资源和具体路线。
 
 - 采集阶段按 NeoForge 全局掉落修改器列表及 KubeJS 数据覆盖解析 IE 的附加掉落。内置快照从 IE 12.4.2-194 读取，文件为 `data/ie_loot.json`。矮草和高草根据群系里的随机植被生成特征定位。未支持的掉落条件不放行。
 - AE2 19.2.20 的陨石由 Java 放置。检查结构集、群系、维度、`worldGen.spawnPressesInMeteorites`、挖掘工具和方块战利品表。默认值取自这个版本的配置定义。模板由最终的 `ae2:inscriber_presses` 标签展开。配置关闭后仍有陨石石材。
@@ -440,7 +456,7 @@ Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水�
 
 在工具目录执行 `python ci.py run cycle_gate out --previous 上次报告目录 --run 基线名称`。双图模式用 `python ci.py run cycle_gate out out/live --previous 上次产物根目录`，基线下分别放置 `static/cycle_report.json` 和 `live/cycle_report.json`。
 
-- `cycle_trend.json` 按阻断 ID 区分新增、延续、移出和转为豁免。无基线时只写 `baseline: null`。回路成员、配方或槽位证据变化可能改变 ID，移出项需要结合新增项复核。延续项仍阻断 CI。
+- `cycle_trend.json` 按阻断 ID 区分新增、延续、移出和转为豁免。无基线时只写 `baseline: null`。回路成员、配方或槽位证据变化可能改变 ID，移出项需要结合新增项复核。严格模式仍检查延续项。
 - Docker 在本部署的保留结果中选择最近一对完整报告。GitHub 的运行时任务尝试读取同分支上次已完成推送的独立循环产物。两者都允许基线因循环失败。配方对账的历史基线仍取成功运行。
 - 报告中的脚本文件和模组 JAR 来自静态采集，运行时借助同 ID 和已配对的别名回查。涉及对账差异表示组内配方有差异记录，因果关系仍需核实。数量已核对要求按修正值重算后与完整服务端配方内容一致。空编码配方保留警告。
 - 植被扫描从群系引用的放置特征进入花丛、随机选择器及苔藓植被，检查生成状态与方块掉落条件。只识别花卉标签或杜鹃花丛的无工具自身掉落。高花需符合下半部掉落条件。配置证明存在生成途径，未模拟每个世界种子的地形和概率。

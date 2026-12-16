@@ -3,6 +3,8 @@ function rgConflicts(server, report) {
   var cases = __CONFLICT_CASES__
   var checks = []
   report.conflicts = checks
+  report.conflictSelectors = []
+  if (Platform.isLoaded('polymorph')) report.conflictSelectors.push('polymorph')
   var level = server.overworld()
   var manager = server.getRecipeManager()
   for (var i = 0; i < cases.length; i++) {
@@ -19,6 +21,19 @@ function rgConflicts(server, report) {
         var input = Input.of(sample.width, sample.grid.length/sample.width, stacks)
         var matches = manager.getRecipesFor(Type.CRAFTING, input, level).iterator()
         while (matches.hasNext()) obs.matches.push(String(matches.next().id()))
+        // Vanilla automated crafting has its own recipe cache. Never infer modded automation from it.
+        obs.crafter = {}
+        try {
+          var Crafter = Java.loadClass('net.minecraft.world.level.block.CrafterBlock')
+          var auto = Crafter.getPotentialResults(level, input)
+          if (auto.isPresent()) {
+            obs.crafter.selected = String(auto.get().id())
+            var made = auto.get().value().assemble(input, server.registryAccess())
+            obs.crafter.output = [String(made.id), Number(made.getCount())]
+          }
+        } catch (autoError) {
+          obs.crafter.error = String(autoError)
+        }
         var selected = manager.getRecipeFor(Type.CRAFTING, input, level)
         if (selected.isPresent()) {
           obs.selected = String(selected.get().id())

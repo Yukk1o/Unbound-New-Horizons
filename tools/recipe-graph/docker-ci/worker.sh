@@ -22,7 +22,7 @@ finish() {
            "$out"/{runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md}; do
     if [[ -f "$f" ]]; then cp "$f" /result/; fi
   done
-  for f in index.html cycle_report.json cycle_report.md cycle_trend.json audit_report.json audit_report.md normalization_coverage.json mob_drops_report.md quest_report.md; do
+  for f in index.html cycle_report.json cycle_report.md cycle_trend.json ci_baseline.json ci_trend.json ci_trend.md audit_report.json audit_report.md normalization_coverage.json mob_drops_report.md quest_report.md; do
     if [[ -f "$out/$f" ]]; then cp "$out/$f" /result/static/; fi
     if [[ -f "$live/$f" ]]; then cp "$live/$f" /result/live/; fi
   done
@@ -63,6 +63,15 @@ if (( static_status )); then tail -40 /result/static/check.log; fi
 if (( static_status && static_status != 2 )); then exit "$static_status"; fi
 if (( live_status && live_status != 2 )); then exit "$live_status"; fi
 printf '%s\n' "$export_file" > /result/export-name.txt
-stage "cycle gate"
-python ci.py run cycle_gate "$out" "$live" --summary "$GITHUB_STEP_SUMMARY" --previous /cycles --run "${CYCLE_BASELINE:-}"
+stage "regression gate"
+mode=${RECIPE_GATE_MODE:-incremental}
+baseline=()
+if [[ "$mode" == incremental ]]; then
+  if [[ -n "${GATE_BASELINE:-}" ]]; then
+    baseline=(--baseline /baseline --baseline-run "$GATE_BASELINE")
+  else
+    baseline=(--baseline "$(dirname "$RECIPE_CI_PROFILE")/baseline" --baseline-run "profile seed")
+  fi
+fi
+python ci.py run cycle_gate "$out" "$live" --summary "$GITHUB_STEP_SUMMARY" --previous /cycles --run "${CYCLE_BASELINE:-}" --mode "$mode" "${baseline[@]}"
 exit "$(( static_status || live_status ? 2 : 0 ))"

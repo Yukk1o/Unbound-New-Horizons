@@ -17,8 +17,12 @@ on:
       - '.github/workflows/recipe-graph.yml'
   workflow_dispatch:
 
+env:
+  GATE_MODE: ${{ vars.RECIPE_GATE_MODE || 'incremental' }}
+
 permissions:
   contents: read
+  actions: read
 
 jobs:
   collect:
@@ -38,8 +42,20 @@ jobs:
       - name: 配方链路回归测试
         run: python -m unittest discover -s tools/recipe-graph
 
-      - name: 静态采集、模拟、任务分析和循环检查
-        run: python tools/recipe-graph/ci.py static
+      - name: 读取静态检查基线
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/recipe-graph/recipe_graph/checks/github_baseline.sh static
+
+      - name: 静态采集、模拟、任务分析和增量检查
+        run: python tools/recipe-graph/ci.py static --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: recipe-graph-baseline-static
+          path: tools/recipe-graph/out/ci_baseline.json
+          if-no-files-found: error
 
       - name: 上传采集产物
         if: always()
@@ -138,8 +154,18 @@ jobs:
         with:
           name: recipe-graph-cycles
           path: tools/recipe-graph/out/live/cycle_report.json
-      - name: 检查服务端配方和任务循环
-        run: python "$TOOL/ci.py" run cycle_gate "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY" --previous "$RUNNER_TEMP/cycles" --run "$CYCLE_BASELINE"
+      - name: 读取运行时检查基线
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$TOOL/recipe_graph/checks/github_baseline.sh" live
+      - name: 检查服务端配方和任务回归
+        run: python "$TOOL/ci.py" run cycle_gate "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY" --previous "$RUNNER_TEMP/cycles" --run "$CYCLE_BASELINE" --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: recipe-graph-baseline-live
+          path: tools/recipe-graph/out/live/ci_baseline.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -151,6 +177,7 @@ jobs:
             tools/recipe-graph/out/live/audit_report.*
             tools/recipe-graph/out/live/cycle_report.*
             tools/recipe-graph/out/live/cycle_trend.json
+            tools/recipe-graph/out/live/ci_trend.*
             tools/recipe-graph/out/live/normalization_coverage.json
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md

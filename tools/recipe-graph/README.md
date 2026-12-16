@@ -11,7 +11,9 @@ python -m unittest discover -s tools/recipe-graph
 python tools/recipe-graph/ci.py static
 ```
 
-打开 `tools/recipe-graph/out/index.html` 查看配方和任务图。退出码 5 表示存在未豁免的循环或洗矿实测失败，先看 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
+打开 `tools/recipe-graph/out/index.html` 查看配方和任务图。本地命令默认全量严格检查。退出码 5 表示 CI 检查未通过，先看 `out/ci_trend.md` 和 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
+
+GitHub 和 Docker 默认执行增量检查。要在本地复现首次增量检查，执行 `python tools/recipe-graph/ci.py static --mode incremental --baseline tools/recipe-graph/profiles/ubnh/baseline/static`。后续使用同分支成功产物中的对应目录。详见[基线说明](docs/reference.md#统一-ci-基线)。
 
 ## AI 排查
 

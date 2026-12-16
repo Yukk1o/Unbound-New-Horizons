@@ -90,7 +90,12 @@ def main():
     p.add_argument("--compare", action="store_true")
     p.add_argument("--out", type=Path, default=OUT_DIR)
     p.add_argument("--summary", type=Path, default=os.getenv("GITHUB_STEP_SUMMARY"))
+    p.add_argument("--mode", choices=("strict", "incremental"), default="strict")
+    p.add_argument("--baseline", type=Path)
+    p.add_argument("--baseline-run")
     args = p.parse_args()
+    if args.stage != "static" and (args.mode != "strict" or args.baseline or args.baseline_run):
+        p.error("增量参数仅用于 static")
     from recipe_graph.ci_profile import load
     cfg = load()
     if args.stage != "collect" and (args.server or args.compare):
@@ -101,7 +106,8 @@ def main():
         status = render(cfg, args.out, args.summary)
         if args.stage == "static":
             from recipe_graph.checks.cycle_gate import enforce
-            status = enforce([args.out], args.summary) or status
+            status = enforce([args.out], args.summary, mode=args.mode, reference=args.baseline,
+                             reference_run=args.baseline_run) or status
         return status
 
 

@@ -55,7 +55,7 @@ def run(commit):
     result = RESULTS / (stamp + "-" + commit[:12])
     result.mkdir()
     started = time.monotonic()
-    state = dict(commit=commit, started=stamp, result=result.name, status="running")
+    state = dict(branch=BRANCH, remote=REMOTE, profile=PROFILE, commit=commit, started=stamp, result=result.name, status="running")
     publish(ROOT / "status.json", state)
     point("latest", result)
     try:
@@ -84,6 +84,21 @@ def run(commit):
                         command.extend(["-v", f"{f}:/cycles/{f.parent.name}/cycle_report.json:ro"])
                     command.extend(["--env", "CYCLE_BASELINE=" + prior.name])
                     break
+            mode = HOST.get("gateMode", "incremental")
+            if mode not in ("strict", "incremental"):
+                raise ValueError("Invalid gateMode")
+            command.extend(["--env", "RECIPE_GATE_MODE=" + mode])
+            good = (ROOT / "last-good").resolve()
+            if mode == "incremental" and (good / "status.json").is_file():
+                metadata = json.loads((good / "status.json").read_text("utf8"))
+                if (metadata.get("status") == "success"
+                        and all(metadata.get(k) == state[k] for k in ("remote", "branch", "profile"))):
+                    for side in ("static", "live"):
+                        file = good / side / "ci_baseline.json"
+                        if not file.is_file() or not file.resolve().is_relative_to(good):
+                            raise ValueError("Missing CI baseline for " + side)
+                        command.extend(["-v", f"{file}:/baseline/{side}/ci_baseline.json:ro"])
+                    command.extend(["--env", "GATE_BASELINE=" + good.name])
             previous = ROOT / "last-good/runtime_diff.json"
             if previous.is_file():
                 command.extend(["-v", f"{previous.resolve()}:/previous.json:ro",
@@ -98,7 +113,8 @@ def run(commit):
             manifest = result / "export-name.txt"
             export = manifest.read_text().strip() if manifest.is_file() else ""
             if code == 0 and re.fullmatch(r"[A-Za-z0-9_-]+\.json", export) and all((result / f).is_file() for f in
-                                 ["runtime_diff.json", "live/index.html", "static/index.html", export]):
+                                 ["runtime_diff.json", "live/index.html", "static/index.html", export,
+                                  "live/ci_baseline.json", "static/ci_baseline.json"]):
                 state["status"] = "success"
                 point("last-good", result)
     finally:

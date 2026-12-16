@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from recipe_graph.checks.progression import classify
+from recipe_graph.checks import regression
 
 
 def components(edges):
@@ -186,8 +187,8 @@ TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环
 
 def markdown(report, name, limit=None):
     rows = report["active"]
-    lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
-             "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
+    lines = [f"## 循环检查 · {name} · 发现 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
+             "图谱缺少入口时需核对来源，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
     evidence = report.get("evidence", {})
     if evidence:
@@ -313,6 +314,7 @@ def write_reports(folder, graph, quests, rules, records=()):
         report["conflictProbe"] = {"counts": impact["counts"], "lost": len(impact["lost"]) if "lost" in impact else None}
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
+    regression.write_snapshot(folder, graph, report, quests["audit"], data)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
     quests["cycleMembers"] = {row["id"]: sorted(row["inputs"]) for row in report["active"]
@@ -355,7 +357,7 @@ def trend_summary(folder, report, previous, run):
     return message
 
 
-def enforce(folders, summary, previous=None, run=None):
+def enforce(folders, summary, previous=None, run=None, *, mode="strict", reference=None, reference_run=None):
     failed = False
     for folder in folders:
         report = json.loads((folder / "cycle_report.json").read_text("utf8"))
@@ -363,10 +365,16 @@ def enforce(folders, summary, previous=None, run=None):
         if previous and len(folders) > 1:
             baseline = previous / ("live" if folder.name == "live" else "static")
         message = trend_summary(folder, report, baseline, run) + markdown(report, folder.name, 4)
+        if (folder / regression.FILE).is_file() or mode == "incremental":
+            source = "live" if folder.name == "live" else "static"
+            ref = reference / source if reference and len(folders) > 1 else reference
+            blocked, details = regression.evaluate(folder, mode, ref, reference_run)
+            message = details + message
+            failed |= blocked
         if conflicts := report.get("conflicts"):
             message += (f"\n配方冲突 · {folder.name} · 已解析 {conflicts['parsed']}/{conflicts['total']} · "
                         f"完全相同 {conflicts['exact']} 对 · 部分重叠 {conflicts['partial']} 对 · "
-                        f"阻断 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
+                        f"额外策略命中 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
             failed |= bool(conflicts["blocking"])
         if probe := report.get("conflictProbe"):
             message += "默认匹配实测 · " + "、".join(f"{k} {n}" for k, n in probe["counts"].items())
@@ -381,7 +389,7 @@ def enforce(folders, summary, previous=None, run=None):
         if PROBE and (reason := PROBE.failure(result)):
             print(reason)
             failed = True
-        failed |= bool(report["active"])
+        failed |= mode == "strict" and bool(report["active"])
     return 5 if failed else 0
 
 
@@ -391,5 +399,9 @@ if __name__ == "__main__":
     parser.add_argument("--summary", type=Path)
     parser.add_argument("--previous", type=Path, help="上次报告目录，双图模式下需包含 static 和 live 子目录")
     parser.add_argument("--run", help="用于摘要的基线标识")
+    parser.add_argument("--mode", choices=("incremental", "strict"), default="strict")
+    parser.add_argument("--baseline", type=Path, help="阻断基线目录，与循环趋势独立")
+    parser.add_argument("--baseline-run")
     args = parser.parse_args()
-    raise SystemExit(enforce(args.folders, args.summary, args.previous, args.run))
+    raise SystemExit(enforce(args.folders, args.summary, args.previous, args.run, mode=args.mode,
+                             reference=args.baseline, reference_run=args.baseline_run))

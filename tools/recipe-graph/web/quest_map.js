@@ -108,6 +108,18 @@ function showAudit(filter,kind,query=''){
  if(kind==='conflict'&&trial?.counts){
   const c=trial.counts
   el('p',head,'完全重叠实测 '+(c.CONFIRMED||0)+' · 部分重叠实测 '+(c.PARTIAL||0)+' · 待核实 '+(c.UNVERIFIED||0))
+  if(trial.channels){
+   const channelBox=el('details',head)
+   el('summary',channelBox,'手动、机器与原版合成器')
+   for(const [k,title] of [['manual','工作台默认匹配'],['machine','机器加工'],['crafter','原版合成器']]){
+    const ch=trial.channels[k]
+    el('p',channelBox,title+' · 完全重叠实测 '+(ch.counts.CONFIRMED||0)+' · 待核实 '+(ch.counts.UNVERIFIED||0))
+    if(ch.lost)el('p',channelBox,'单独试算失去来源 '+ch.lost.length+' 项')
+    if(ch.error)el('p',channelBox,ch.error,'qWarn')
+   }
+   el('p',channelBox,'各自独立试算，不能相加。原版合成器只验证默认匹配，不代表模组自动化。')
+   if(trial.selectors?.length)el('p',channelBox,'检测到切换模组 · '+trial.selectors.join('、'))
+  }
   if(trial.error)el('p',head,trial.error,'qWarn')
   if(trial.lost){
    const impact=el('details',head)
@@ -169,6 +181,7 @@ function showAudit(filter,kind,query=''){
      if(obs.status==='UNVERIFIED')el('p',body,'待核实 · '+obs.reason,'qWarn')
      else el('p',body,'服务端默认选中 · '+label(obs.output[0])+' ×'+obs.output[1])
     }
+    if(r.crafter)el('p',body,'原版合成器 · '+(r.crafter.output?label(r.crafter.output[0])+' ×'+r.crafter.output[1]:'待核实'))
     el('p',body,r.width?'可复现摆法':'共同输入示例')
     const grid=el('div',body,null,'conflictGrid')
     grid.style.gridTemplateColumns='repeat('+(r.width||Math.min(3,r.inputs.length))+',minmax(0,1fr))'

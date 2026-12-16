@@ -6,13 +6,15 @@ from recipe_graph.checks.cycle_gate import dependencies
 from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
-def observation(row, checks):
+def observation(row, checks, *, automated=False):
     expected = sample(row)
     found = [case for case in checks if all(case.get(k) == v for k, v in expected.items())]
     unknown = {"status": "UNVERIFIED"}
     if len(found) != 1:
         return dict(unknown, reason="缺少唯一的同输入服务端样本")
     case = found[0]
+    if automated:
+        case = dict(case.get("crafter", {}), matches=case.get("matches", []))
     if case.get("error"):
         return dict(unknown, reason=case["error"])
     selected = case.get("selected")
@@ -30,15 +32,45 @@ def analyze(graph, audit, quests):
     if not rows:
         return {}
     live = graph.get("snapshot", {}).get("source") == "runtime"
-    checks = graph.get("health", {}).get("interactions", {}).get("server", {}).get("conflicts", []) if live else []
+    server = graph.get("health", {}).get("interactions", {}).get("server", {}) if live else {}
+    checks = server.get("conflicts", [])
+    selectors = server.get("conflictSelectors", [])
     for row in rows:
         row["probe"] = observation(row, checks)
+        if row["domain"] == "minecraft:crafting":
+            row["crafter"] = observation(row, checks, automated=True)
+            if selectors:
+                row["probe"].update(status="UNVERIFIED", reason="检测到切换模组，未验证玩家选择 " + ", ".join(selectors))
     summary = {"counts": dict(Counter(r["probe"]["status"] for r in rows)),
                "scope": "仅实测样本的默认匹配。假设完全重叠中未选中的配方始终不可用，独立试算，不改变主图或 CI 判定。"}
-    winners = {case.get("selected") for case in checks}
-    excluded = {r["probe"]["other"] for r in rows if r["probe"]["status"] == "CONFIRMED"} - winners
-    if not excluded or not graph.get("solver"):
+    summary["selectors"] = selectors
+    summary["channels"] = {}
+    combined = set()
+    for name, key in (("manual", "probe"), ("machine", "probe"), ("crafter", "crafter")):
+        observations = [r[key] for r in rows if (r["domain"] == "minecraft:crafting") == (name != "machine")]
+        winners = {(case.get("crafter", {}) if name == "crafter" else case).get("selected") for case in checks}
+        excluded = {o["other"] for o in observations if o["status"] == "CONFIRMED"} - winners
+        if name != "crafter":
+            combined.update(excluded)
+        summary["channels"][name] = {"counts": dict(Counter(o["status"] for o in observations)),
+                                     "excluded": sorted(excluded)}
+    if not graph.get("solver") or not live:
         return summary
+    cache = {}
+    for channel in summary["channels"].values():
+        key = tuple(channel["excluded"])
+        if key and key not in cache:
+            cache[key] = replay(graph, quests, set(key))
+        if key:
+            channel.update(cache[key])
+    if combined:
+        key = tuple(sorted(combined))
+        summary.update(cache[key] if key in cache else replay(graph, quests, combined))
+    return summary
+
+
+def replay(graph, quests, excluded):
+    summary = {}
     solver = graph["solver"]
     excluded = excluded.intersection(graph["recipes"]).difference(solver["inactive"])
     if not excluded:
