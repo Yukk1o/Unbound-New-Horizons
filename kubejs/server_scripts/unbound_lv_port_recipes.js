@@ -30,6 +30,8 @@ ServerEvents.recipes(event => {
 	var ARM = 'kubejs:basic_mechanical_arm'              // 基础机械臂
 	var PUMP = 'kubejs:basic_electric_pump'              // 基础电动泵
 	var MOTOR = 'kubejs:basic_electric_motor'            // 基础电动马达
+	var SENSOR = 'kubejs:signal_sensor'                  // 基础传感器（入口方向区分件，2026-12-16）
+	var EMIT = 'kubejs:signal_emitter'                   // 基础发射器（出口方向区分件，2026-12-16）
 	var NS = 'new_horizoncore'
 
 	// 统一登记函数：items 数组 + 工时 + FE/t
@@ -52,25 +54,37 @@ ServerEvents.recipes(event => {
 		}).id('unbound:assembling/' + outId)
 	}
 
+	// ------------------------------------------------------------
+	// 2026-12-16 选方冲突修复（CL #21~#24）：
+	//   in / out 此前共用同一个 common 数组，输入完全相同会互抢配方。
+	//   给入口加基础传感器、出口加基础发射器做方向区分（复用现成件，无焊锡无电路）。
+	// ------------------------------------------------------------
+	function dirItems(common, dir) {
+		var arr = []
+		for (var i = 0; i < common.length; i++) arr.push(common[i])
+		arr.push([dir === 'in' ? SENSOR : EMIT, 1])
+		return arr
+	}
+
 	// ---- 物品输入 / 输出口 ----
 	var itemCommon = [[MCASE, 1], [PLATE, 4], [HOPPER, 2], [BELT, 2], [ARM, 1], [WIRE, 2]]
-	port('lv_item_port_in', itemCommon, 160)
-	port('lv_item_port_out', itemCommon, 160)
+	port('lv_item_port_in', dirItems(itemCommon, 'in'), 160)
+	port('lv_item_port_out', dirItems(itemCommon, 'out'), 160)
 
 	// ---- 流体输入 / 输出口 ----
 	var fluidCommon = [[MCASE, 1], [PLATE, 4], [HOPPER, 2], [PUMP, 2], [WIRE, 2]]
-	port('lv_fluid_port_in', fluidCommon, 160)
-	port('lv_fluid_port_out', fluidCommon, 160)
+	port('lv_fluid_port_in', dirItems(fluidCommon, 'in'), 160)
+	port('lv_fluid_port_out', dirItems(fluidCommon, 'out'), 160)
 
 	// ---- 能量输入 / 输出口 ----
 	var energyCommon = [[MCASE, 1], [PLATE, 4], [HVCOIL, 2], [WIRE, 4], [MOTOR, 1]]
-	port('lv_energy_port_in', energyCommon, 180)
-	port('lv_energy_port_out', energyCommon, 180)
+	port('lv_energy_port_in', dirItems(energyCommon, 'in'), 180)
+	port('lv_energy_port_out', dirItems(energyCommon, 'out'), 180)
 
 	// ---- 化学品输入 / 输出口 ----
 	var chemCommon = [[MCASE, 1], [PLATE, 4], [HOPPER, 2], [PUMP, 2], [WIRE, 3], [HVCOIL, 1]]
-	port('lv_chemical_port_in', chemCommon, 200)
-	port('lv_chemical_port_out', chemCommon, 200)
+	port('lv_chemical_port_in', dirItems(chemCommon, 'in'), 200)
+	port('lv_chemical_port_out', dirItems(chemCommon, 'out'), 200)
 
-	console.info('[LV接口] 基础装配机配方已注册 ×8：物品/流体/能量/化学品 in+out，现代化外壳+复合板+线束+高压线圈+漏斗，无焊锡无电路')
+	console.info('[LV接口] 基础装配机配方 ×8：入口+基础传感器 / 出口+基础发射器区分方向（2026-12-16）')
 })

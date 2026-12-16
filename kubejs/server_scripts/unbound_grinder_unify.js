@@ -10,10 +10,13 @@
 //   · EU 粉碎机      excessive_utilities:crusher
 //   · Abyssia 破碎机 abyssia:crusher
 //
-// 材料上限（2026-11-24 更新：镍放开进 T1，银保持抬一档）：
-//   银   → T1 的 SAG 一律不处理，只能走 IE（T2）
-//   镍   → 已放开（2026-11-24 用户定稿）：T1 SAG 可处理 矿→原矿→粉（锭→粉也补了）
-//   T1 仍可处理：铁/铜/金/镍/锡/铅/铝/锇/铀/煤/钻石/绿宝石/红石/青金石/石英
+// 材料上限（2026-12-16 重写）：
+//   【锭→粉】主世界基础矿物全放开：铁/铜/金/银/镍/锡/铅/铝/铀/锇 的锭都能在
+//           T1 SAG（含 EVO 基础磨粉机，共用 enderio:sag_milling 表）磨成对应粉，
+//           输出统一走 c:dusts/*（MEK/IE 标准粉）。
+//           ⚠ 铁/铜/金/铅/铀/铝/锇 原是被 ore_chain 删除的 EIO 原生配方，本脚本重发。
+//   银矿/原银 富集仍保持抬档（只能走 IE T2），节奏不变。
+//   T1 仍可处理：煤/钻石/绿宝石/红石/青金石/石英等杂项矿物
 //
 // 产出倍率：全部保持原值，本脚本只做"搬运"，不改任何现有倍率
 //   SAG  矿石 1 原矿 + 33% 副产（磨珠可再放大）
@@ -116,19 +119,15 @@ ServerEvents.recipes(event => {
 	}
 
 	// --------------------------------------------------------
-	// 3) 银 / 镍 分级（2026-11-24 用户定稿：镍放开、银保持）
-	//    · 镍：T1 SAG 放开 —— 补三条配方（矿→原矿、原矿→粉、锭→粉），
-	//      产出样式照抄 EVO 银矿 / EIO 原矿、铁锭三条原生配方（原值不改倍率）；
-	//      粉→锭走 IE 自带 dust_nickel→ingot_nickel（unbound_dust_tiers.js 特意保留）
-	//    · 银：保持护栏 —— T1 SAG 一律不处理（EVO 塞了一条银矿配方，兜底删掉），
-	//      富集只能走 IE 粉碎机。银的早期消耗（琥珀金→酚醛板、银螺栓→强化电路、
-	//      生动合金链）都在第一章，正好卡"多走一道 IE 粉碎机"的节奏；
-	//      EVO 银矿 + 熔炉 1:1 烧锭的手动兜底路还在，不会死锁
+	// 3) 银 / 镍 研磨（原 2026-11-24 分级：镍放开、银抬档）
+	//    2026-12-16 用户定稿覆盖旧设定：主世界基础矿物的【锭→粉】
+	//    EIO 半自磨机(sag_mill) 与 EVO 基础磨粉机(basic_sag_mill) 都要能做。
+	//    两者共用 enderio:sag_milling 配方表，所以补两条配方即同时生效。
+	//    现有 SAG 已有 铁/铜/金/锡/铅/铝/锇/铀 锭→粉，本次只补缺的 银、镍。
+	//    ⚠ 只放开「锭→粉」：银矿/原矿 富集仍保持抬档删除（节奏不变），不会死锁。
 	// --------------------------------------------------------
 	if (hasEIO) {
-		// 镍：只保留「矿石 → 粗矿」（原料搬运，不增产出）
-		// ⚠ 2026-11-25：原矿→粉、锭→粉 两条已删 —— 现在所有金属
-		//    统一走 unbound_ore_chain.js 的 粗矿→碎块→污浊粉→洗净→粉
+		// 镍：矿石 → 粗矿（原料搬运，不增产出；沿用原配方）
 		event.custom({
 			type: 'enderio:sag_milling',
 			energy: 2400,
@@ -140,12 +139,46 @@ ServerEvents.recipes(event => {
 			]
 		})
 
-		// 银护栏：兜底删除（防模组更新加回来）
+		// 2026-12-16 新增：银锭 / 镍锭 → 对应粉（2400FE，与其它锭→粉同规格）
+		//   粉输出走 c:dusts/* 标签（包内 IE 粉），与 IE 粉碎机锭→粉一致。
+		event.custom({
+			type: 'enderio:sag_milling',
+			energy: 2400,
+			input: { tag: 'c:ingots/silver' },
+			outputs: [{ item: { count: 1, tag: 'c:dusts/silver' } }]
+		})
+		event.custom({
+			type: 'enderio:sag_milling',
+			energy: 2400,
+			input: { tag: 'c:ingots/nickel' },
+			outputs: [{ item: { count: 1, tag: 'c:dusts/nickel' } }]
+		})
+
+		// 2026-12-16 补全：主世界其余基础矿物【锭→粉】。
+		//   背景：unbound_ore_chain.js 的 METALS.forEach 用
+		//     event.remove({ id: 'enderio:sag_milling/${k}' })
+		//   把 EIO 原生自带的 铁/铜/金/铅/铀/铝/锇 锭→粉全删了（注释「EIO 粉已退役」），
+		//   而 unbound_dust_unify.js 又把 EIO 的 powdered_* 断源隐藏 —— 于是这些
+		//   锭在 SAG/基础磨粉机里彻底磨不出粉。此处按「锭→统一粉」重发。
+		//   输出用 c:dusts/* 标签：dust_unify 后每标签只剩 MEK/IE 标准粉，正是要的粉。
+		//   本段配方 id 走 KubeJS 自动生成（kubejs:...），不会撞 ore_chain 删的 enderio:* id。
+		//   锡(tin)原生未被删，一并覆盖成标签输出，全系口径一致。
+		;[
+			'iron', 'copper', 'gold', 'lead', 'uranium', 'aluminum', 'osmium', 'tin'
+		].forEach(function (m) {
+			event.custom({
+				type: 'enderio:sag_milling',
+				energy: 2400,
+				input: { tag: 'c:ingots/' + m },
+				outputs: [{ item: { count: 1, tag: 'c:dusts/' + m } }]
+			}).id('kubejs:sag_milling/ingot_to_dust/' + m)
+		})
+
+		// 银护栏：仍拦 银矿/原银 富集（保留节奏），但放行银锭→粉
 		;[
 			'enderio_evolution:sag_milling/silver_ore',
 			'enderio:sag_milling/silver_ore',
-			'enderio:sag_milling/raw_silver',
-			'enderio:sag_milling/silver'
+			'enderio:sag_milling/raw_silver'
 		].forEach(id => event.remove({ id: id }))
 	}
 
@@ -180,7 +213,7 @@ ServerEvents.recipes(event => {
 	// 6) 自检
 	// --------------------------------------------------------
 	console.info('[Unbound/研磨] 退役 EU 粉碎机=' + hasEU + ' Abyssia 破碎机=' + hasAbyssia +
-		'；SAG(T1) 新增花 7 + 凋灵玫瑰 1 + 地毯 16 + 镍 3 条（已放开）；银保持 IE(T2)；' +
+		'；SAG(T1) 新增花 7 + 凋灵玫瑰 1 + 地毯 16；2026-12-16 放开银锭/镍锭→粉（基础矿物锭→粉齐全，银矿富集仍走 IE T2）；' +
 		'EVO 处理机器封顶到 2 级（生动）')
 })
 

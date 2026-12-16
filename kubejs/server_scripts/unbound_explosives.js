@@ -31,13 +31,16 @@ ServerEvents.recipes(event => {
 	// ① 甲苯：加氢焦油精馏切高沸程（与苯同塔，110℃ 馏分）
 	//    上游煤焦油链在 unbound_nylon.js 的 ②A/②B，这里只做切分，
 	//    原煤不再直接进炸药链。
+	//    2026-12-16：加「重馏分精馏催化剂」（chance 0.0 不消耗）与苯区分，
+	//    消除与苯精馏的同输入冲突（CL #4）。
 	// --------------------------------------------------------
 	global.UB_CHEM_REACTOR(event, 200, [
 			{ type: 'minecraft:fluid', io: 'input', fluid: { fluid: 'kubejs:hydrotreated_tar' }, amount: 600 },
+			{ type: 'minecraft:item', io: 'input', item: { item: 'kubejs:toluene_catalyst' }, count: 1, consumeChance: 0.0 },
 			{ type: 'minecraft:fluid', io: 'output', stack: { id: 'kubejs:toluene', amount: 500 } },
 			{ type: 'neoforge:energy', io: 'input', fe_per_tick: 210 }
 		])
-	console.info('[炸药链] ① 甲苯：加氢焦油600 → 甲苯500（精馏 200t/32）')
+	console.info('[炸药链] ① 甲苯：加氢焦油600 + 重馏分催化剂(不消耗) → 甲苯500（精馏 200t/32）')
 
 	// --------------------------------------------------------
 	// ② 硝酸：氨氧化（奥斯特瓦尔德法三步压成一锅）

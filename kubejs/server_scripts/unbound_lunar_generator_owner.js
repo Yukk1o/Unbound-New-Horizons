@@ -10,6 +10,7 @@
 //   - mekanism: gas_generator / heat_generator
 //   - unbound: coal_generator / gravity_generator
 //   - new_horizoncore: basic_combustion_engine（基础内燃机）
+//   - immersiveengineering: fluid_pump（2026-12-16 新增：IE 水泵月球禁抽）
 // 绝不记录：太阳能/风能/生物能/裂变聚变/汽轮机，以及
 //   MBD2 太阳能阵列/再生燃料电池/蒸汽一套/真空燃烧器（这些根本不拦）。
 //
@@ -24,7 +25,8 @@ var PREFIXES = [
 	'excessive_utilities:',
 	'mekanism:',
 	'unbound:',
-	'new_horizoncore:'
+	'new_horizoncore:',
+	'immersiveengineering:'   // IE 水泵月球禁抽，需记录放置者用于提示
 ]
 
 // 白名单方块：这些虽在上述 namespace 下，但不记录（放行，不受禁令影响）
@@ -57,6 +59,8 @@ function isFuelGenerator(id) {
 	if (id === 'unbound:coal_generator' || id === 'unbound:gravity_generator') return true
 	// 我们自己的基础内燃机
 	if (id === 'new_horizoncore:basic_combustion_engine') return true
+	// IE 流体泵（月球禁抽，2026-12-16）
+	if (id === 'immersiveengineering:fluid_pump') return true
 	return false
 }
 

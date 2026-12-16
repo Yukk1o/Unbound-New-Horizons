@@ -64,12 +64,24 @@ public final class LunarGeneratorGuard {
     }
 
     /**
-     * 给该方块的放置者发红字提示（带冷却）。
+     * 给该方块的放置者发红字提示（带冷却，使用默认的「常规发电机」文案）。
      * 找不到放置者（旧机器无 owner 记录 / 放置者不在线）时，降级提示机器附近的玩家。
      *
      * @param be 发电机所在方块实体（用于取 NBT 与世界）
      */
     public static void warnOwner(BlockEntity be) {
+        warnOwner(be, MESSAGE);
+    }
+
+    /**
+     * 给该方块的放置者发自定义红字提示（带冷却）。
+     * 供非发电机的月球禁用机器（如 IE 水泵）复用同一套定位 + 冷却逻辑，
+     * 只换提示文案，避免各 Mixin 各自复制一份冷却/兜底代码。
+     *
+     * @param be      被拦下的方块实体（用于取 NBT 与世界）
+     * @param message 要发给玩家的提示文本
+     */
+    public static void warnOwner(BlockEntity be, Component message) {
         if (be == null || be.getLevel() == null || be.getLevel().isClientSide()) {
             return;
         }
@@ -82,15 +94,15 @@ public final class LunarGeneratorGuard {
                 ? null
                 : level.getServer().getPlayerList().getPlayer(owner);
         if (player != null) {
-            warnPlayer(player, owner, level.getGameTime());
+            warnPlayer(player, owner, level.getGameTime(), message);
             return;
         }
         // 兜底：旧机器没有 owner 记录，或放置者当前不在线 → 提示附近的玩家
-        warnNearby(be, level);
+        warnNearby(be, level, message);
     }
 
     /** 提示机器附近半径内的玩家，冷却按各自 UUID 计，避免一台机器每 tick 刷屏。 */
-    private static void warnNearby(BlockEntity be, Level level) {
+    private static void warnNearby(BlockEntity be, Level level, Component message) {
         BlockPos pos = be.getBlockPos();
         double r2 = NEARBY_RADIUS * NEARBY_RADIUS;
         long now = level.getGameTime();
@@ -101,18 +113,28 @@ public final class LunarGeneratorGuard {
             if (p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) > r2) {
                 continue;
             }
-            warnPlayer(p, p.getUUID(), now);
+            warnPlayer(p, p.getUUID(), now, message);
         }
     }
 
     /** 单名玩家发送 + 冷却，冷却 key 用玩家 UUID（新放置与兜底路径共用）。 */
-    private static void warnPlayer(Player player, UUID key, long now) {
+    private static void warnPlayer(Player player, UUID key, long now, Component message) {
         Long last = LAST_WARN.get(key);
         if (last != null && now - last < COOLDOWN_TICKS) {
             return;
         }
         LAST_WARN.put(key, now);
-        player.sendSystemMessage(MESSAGE);
+        player.sendSystemMessage(message);
+    }
+
+    /** 兼容旧调用：默认文案。 */
+    private static void warnNearby(BlockEntity be, Level level) {
+        warnNearby(be, level, MESSAGE);
+    }
+
+    /** 兼容旧调用：默认文案。 */
+    private static void warnPlayer(Player player, UUID key, long now) {
+        warnPlayer(player, key, now, MESSAGE);
     }
 
     /** 从 NBT 读放置者：优先我们写入的键，其次 EU 原生键。 */

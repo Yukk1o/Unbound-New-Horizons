@@ -19,12 +19,15 @@ ServerEvents.recipes(event => {
 	// 煤焦油 600mB + 氢 1500mB → 煤油 600mB（400t / 64FE/t）
 	// 氢量用 1500 而非 1000：尼龙链②B 是「煤焦油600+氢1000→加氢焦油600」，
 	//   若完全同输入会与反应釜配方匹配冲突；1500 对应更深加氢，考据上合理。
+	// 2026-12-16 防串方（CL #29）：与「加氢焦油=氢1000+焦油600」部分重叠。
+	//   MBD2 按 priority 升序取首个匹配，故高阶（氢1500）煤油给 priority=-1 优先：
+	//     投 1500 氢 → 煤油优先命中；投 1000~1499 氢 → 只匹配加氢焦油。
 	global.UB_CHEM_REACTOR(event, 400, [
 			{ type: 'minecraft:fluid', io: 'input', fluid: { fluid: 'kubejs:coal_tar' }, amount: 600 },
 			{ type: 'mekanism:chemical', io: 'input', id: 'mekanism:hydrogen', amount: 1500 },
 			{ type: 'minecraft:fluid', io: 'output', stack: { id: 'unbound:rocket_fuel', amount: 600 } },
 			{ type: 'neoforge:energy', io: 'input', fe_per_tick: 210 }
-		]).id('unboundmm:chem_reactor/kerosene_from_coal_tar')
+		], 'unboundmm:chem_reactor/kerosene_from_coal_tar', -1)
 
 	console.info('[煤油产线] 已删燃料厂/燃料罐3条旧配方；新增 煤焦油600+氢1500 → 煤油600（MMCR反应釜 400t/64FE）')
 })

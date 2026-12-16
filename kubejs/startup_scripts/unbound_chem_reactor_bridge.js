@@ -26,7 +26,9 @@
 //     （与 unbound_assembler_bridge.js 的 UB_ASSEMBLY 同规矩）。
 // ============================================================
 
-global.UB_CHEM_REACTOR = function (event, tickTime, requirements, recipeId) {
+// 第 5 参 priority 可选（2026-12-16）：MBD2 按 priority 升序取首个匹配，
+//   数字越小越优先。缺省 0，老调用不受影响。
+global.UB_CHEM_REACTOR = function (event, tickTime, requirements, recipeId, priority) {
 	if (!requirements || !Array.isArray(requirements)) {
 		console.error('[化学釜桥] 非法 requirements: ' + recipeId)
 		return
@@ -107,7 +109,7 @@ global.UB_CHEM_REACTOR = function (event, tickTime, requirements, recipeId) {
 	var recipe = {
 		type: 'new_horizoncore:chemical_reactor',
 		duration: tickTime || 100,
-		priority: 0
+		priority: priority == null ? 0 : priority
 	}
 	if (Object.keys(inputs).length > 0) recipe.inputs = inputs
 	if (Object.keys(outputs).length > 0) recipe.outputs = outputs

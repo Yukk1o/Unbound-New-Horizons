@@ -422,7 +422,11 @@ ServerEvents.recipes(event => {
 })
 
 // ============================================================
-// 7. 洗净口 ③：炼药锅（前期手动）—— 右键水锅洗 1 个污浊粉，耗 1 格水
+// 7. 洗净口 ③：丢水里洗（前期手动）—— 污浊粉丢进水里 → 自动变干净粉
+//   2026-12-16 三次右键返工全失效（诊断日志一条未打印，RHINO 里 event.item/block
+//   的 Java 对象取值静默失败）→ 改为 LevelEvents.tick 轮询落水物品实体：
+//   每 10 tick 扫一次全世界 item 实体，isInWater() 且物品在洗净表里 → 原地替换。
+//   不消耗水、不消耗炼药锅水位；干净粉数量 = 原堆叠数量。
 // ============================================================
 const CAULDRON_WASH = {
 	'mekanism:dirty_dust_iron': 'mekanism:dust_iron',
@@ -450,29 +454,87 @@ const CAULDRON_WASH = {
 	'kubejs:dirty_gallium_arsenide_dust': 'kubejs:gallium_arsenide_dust'
 }
 
-BlockEvents.rightClicked(event => {
-	if (event.hand !== 'MAIN_HAND') return
-	const block = event.block
-	if (block.id !== 'minecraft:water_cauldron') return
-	const out = CAULDRON_WASH[event.item.id]
-	if (!out) return
+// 物品实体的 id：多通道取值（原生 ItemStack → Item → ResourceLocation），
+//   与 moon_flora 的 mpItemId 同款写法，避免 RHINO 里裸比较静默失败。
+function washStackId(stack) {
+	if (stack == null) return ''
+	try { var s = String(stack.id); if (s && s !== 'undefined' && s !== 'null' && s.length > 0) return s } catch (e) { }
+	try { var i = stack.getItem(); if (i != null) return String(i.builtInRegistryHolder().key().location()) } catch (e1) { }
+	try { return String(stack.kjs$getId()) } catch (e2) { }
+	return ''
+}
 
-	const lvl = Number(block.properties.level)
-	if (lvl !== 1 && lvl !== 2 && lvl !== 3) return
+var _washTick = 0
+var _washDiagN = 0
+LevelEvents.tick(event => {
+	var level = event.level
+	if (level == null || level.isClientSide()) return
+	// 每 10 tick（0.5 秒）扫一次，降低开销
+	_washTick++
+	if (_washTick % 10 !== 0) return
 
-	const nl = lvl - 1
-	try {
-		if (nl <= 0) block.set('minecraft:cauldron')
-		else block.set('minecraft:water_cauldron', { level: String(nl) })
-	} catch (e) {
-		console.error('[矿链] 炼药锅水位更新失败：' + e)
-		return
+	// 实体列表：KubeJS 暴露为 level.entities（kjs$getEntities），兼容 kjs$getMcEntities
+	var entities = null
+	try { entities = level.entities } catch (e0) { }
+	if (entities == null) { try { entities = level.kjs$getEntities() } catch (e0b) { } }
+	if (entities == null) { try { entities = level.kjs$getMcEntities() } catch (e0c) { } }
+	if (entities == null) return
+
+	var it = null
+	try { it = entities.iterator() } catch (e1) { }
+	if (it == null) return
+
+	while (it.hasNext()) {
+		var ent = it.next()
+		if (ent == null) continue
+
+		// 只处理真正在水里的物品实体（isInWater 是 MC 原生 public boolean）
+		var inWater = false
+		try { inWater = ent.isInWater() === true } catch (e2) { }
+		if (!inWater) continue
+
+		// 只看 item 实体：能拿到 ItemStack 且有 getItem()
+		var stack = null
+		try {
+			if (typeof ent.getItem === 'function') stack = ent.getItem()
+		} catch (e3) { }
+		var empty = false
+		try { empty = stack.isEmpty() } catch (ee) { }
+		if (stack == null || empty) continue
+
+		var itemId = washStackId(stack)
+		var out = CAULDRON_WASH[itemId]
+		if (!out) continue
+
+		var count = 1
+		try { count = stack.getCount() } catch (e4) { }
+		if (!(count > 0)) count = 1
+
+		// 记录坐标（item 实体原地替换不需要，兜底生成时用）
+		var x = 0, y = 0, z = 0
+		try { x = ent.getX(); y = ent.getY(); z = ent.getZ() } catch (e5) { }
+
+		var newStack = Item.of(out, count)
+		var done = false
+		// 首选：ItemEntity.setItem() 原位替换（不增删实体，最安全，反编译确认存在）
+		try { ent.setItem(newStack); done = true } catch (e6) { }
+		// 兜底：原地生成干净粉 + 丢弃原实体
+		if (!done) {
+			try {
+				ent.spawnAtLocation(newStack, 0)
+				ent.discard()
+				done = true
+			} catch (e7) { }
+		}
+		if (!done) {
+			console.error('[矿链] 丢水洗净替换失败：' + itemId + ' → ' + out)
+			continue
+		}
+
+		if (_washDiagN < 20) {
+			_washDiagN++
+			console.info('[洗矿·丢水] ' + itemId + ' ×' + count + ' → ' + out + ' @ ' + x.toFixed(1) + ',' + y.toFixed(1) + ',' + z.toFixed(1))
+		}
 	}
-	const held = event.item
-	if (held.shrink) held.shrink(1)
-	else held.setCount(held.count - 1)
-	event.player.give(Item.of(out))
-	// KubeJS 的 cancel() 会立即退出回调，必须在洗矿完成后调用。
-	event.cancel()
 })
-console.info('[矿链] 炼药锅洗净已挂载：水锅右键污浊粉 → 干净粉（每次耗 1 格水）')
+console.info('[矿链] 丢水洗净已挂载（LevelEvents.tick 每10t轮询）：污浊粉丢进水里 → 干净粉（按堆叠数量，不耗水）')

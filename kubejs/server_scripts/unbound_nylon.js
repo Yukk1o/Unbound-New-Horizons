@@ -72,25 +72,31 @@ ServerEvents.recipes(event => {
 
 	// --------------------------------------------------------
 	// ②C 苯：加氢焦油精馏切低沸程馏分（苯 80℃ / 甲苯 110℃）
-	//     同一塔两种切法，跑哪条由玩家决定。
+	//     2026-12-16：与甲苯共用同一塔、同一 600mB 输入会抢方（CL #4）；
+	//     加「轻馏分精馏催化剂」（chance 0.0 不消耗）作为专属输入，
+	//     两条精馏输入签名分离，设备可稳定选方。
 	// --------------------------------------------------------
 	global.UB_CHEM_REACTOR(event, 200, [
 			{ type: 'minecraft:fluid', io: 'input', fluid: { fluid: 'kubejs:hydrotreated_tar' }, amount: 600 },
+			{ type: 'minecraft:item', io: 'input', item: { item: 'kubejs:benzene_catalyst' }, count: 1, consumeChance: 0.0 },
 			{ type: 'minecraft:fluid', io: 'output', stack: { id: 'kubejs:benzene', amount: 500 } },
 			{ type: 'neoforge:energy', io: 'input', fe_per_tick: 210 }
 		])
-	console.info('[尼龙链] ②C 苯：加氢焦油600 → 苯500（精馏 200t/32）')
+	console.info('[尼龙链] ②C 苯：加氢焦油600 + 轻馏分催化剂(不消耗) → 苯500（精馏 200t/32）')
 
 	// --------------------------------------------------------
 	// ③ 环己烷：苯加氢（工业标准反应，3 当量氢）
+	//   2026-12-16 防串方（CL #30）：与「氨=苯250+氢500」部分重叠。
+	//   环己烷用量更高（苯500+氢1500），给 priority=-1 优先命中：
+	//     投足 苯500+氢1500 → 环己烷；投少量 → 氨。
 	// --------------------------------------------------------
 	global.UB_CHEM_REACTOR(event, 200, [
 			{ type: 'minecraft:fluid', io: 'input', fluid: { fluid: 'kubejs:benzene' }, amount: 500 },
 			{ type: 'mekanism:chemical', io: 'input', id: 'mekanism:hydrogen', amount: 1500 },
 			{ type: 'minecraft:fluid', io: 'output', stack: { id: 'kubejs:cyclohexane', amount: 500 } },
 			{ type: 'neoforge:energy', io: 'input', fe_per_tick: 210 }
-		])
-	console.info('[尼龙链] ③ 环己烷：苯500+氢1500 → 环己烷500（反应釜 200t/48）')
+		], 'kubejs:chem/ammonia_to_cyclohexane_guard', -1)
+	console.info('[尼龙链] ③ 环己烷：苯500+氢1500 → 环己烷500（priority=-1 优先，防串氨）')
 
 	// --------------------------------------------------------
 	// ④ 环己酮：环己烷液相空气氧化（KA 油简化，直接得酮）

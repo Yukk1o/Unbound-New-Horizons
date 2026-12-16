@@ -88,5 +88,12 @@ StartupEvents.registry('item', event => {
 		.texture('kubejs:item/cutter_grip_mold')   // 专用：双 C 握把型腔
 		.maxStackSize(1)
 
-	console.info('[现代化复合合金] 注册 材料锭 + 2 粉 + 材料坯 + 材料板 + 材料棒 + 材料环 + 环模具 + 条模具 + 剪线钳头/把模具')
+	// 电极模具（2026-12-16 用户定稿）：冲压机压阳极芯/阴极芯专用
+	//   贴图：tmp_tex/gen_electrode_mold.py（钢板 + 双竖电极型腔 + 1px 纯黑外框）
+	//   与 cube_mold / bolt_mold 同规格：属工具、不消耗、最大堆叠 1
+	event.create('electrode_mold')
+		.texture('kubejs:item/electrode_mold')
+		.maxStackSize(1)
+
+	console.info('[现代化复合合金] 注册 材料锭 + 2 粉 + 材料坯 + 材料板 + 材料棒 + 材料环 + 环模具 + 条模具 + 剪线钳头/把模具 + 电极模具')
 })

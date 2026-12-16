@@ -158,6 +158,23 @@ ServerEvents.recipes(event => {
 		console.info('[电路元件] 螺栓模具：装配台模具蓝图（钢板×2 + 剪线钳，工作台配方已删）')
 
 		// ----------------------------------------------------
+		// 3b) 电极模具（2026-12-16 用户定稿）：压阳极芯/阴极芯专用
+		//     工程师装配台【模具蓝图 molds】钢板×3 + 剪线钳 → ×1
+		//     与 IE 原生 8 种模具同工序（模具蓝图、工具不消耗）
+		// ----------------------------------------------------
+		event.remove({ output: 'kubejs:electrode_mold' })
+		global.poolApi.regPoolRecipe(event, {
+			type: 'immersiveengineering:blueprint',
+			category: 'molds',
+			inputs: [
+				{ basePredicate: { tag: 'c:plates/steel' }, count: 3 },
+				{ tag: 'immersiveengineering:tools/wirecutters' }
+			],
+			result: { id: 'kubejs:electrode_mold', count: 1 }
+		})
+		console.info('[电路元件] 电极模具：装配台模具蓝图（钢板×3 + 剪线钳）')
+
+		// ----------------------------------------------------
 		// 4) 银螺栓：辊压机 + 螺栓模具
 		//    ⚠ 模具永不消耗（用户硬性规则）：模具 input×1 + output×1，净零
 		//    银锭×1 → 银螺栓×4（8 秒，28 FE/t，与板材同配置）

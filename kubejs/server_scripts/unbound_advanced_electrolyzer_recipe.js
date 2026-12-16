@@ -37,11 +37,12 @@ ServerEvents.recipes(event => {
 	function fluidOut(id, amount) { return { content: { fluid: id, amount: amount } } }
 	function chemOut(id, amount) { return { content: { chemical: id, amount: amount } } }
 
-	function reg(id, duration, inputs, outputs) {
+	// 第 5 参 priority 可选（2026-12-16）：MBD2 按 priority 升序取首个匹配，数字越小越优先。
+	function reg(id, duration, inputs, outputs, priority) {
 		inputs.forge_energy = ENERGY
 		event.custom({
 			type: TYPE,
-			priority: 0,
+			priority: priority == null ? 0 : priority,
 			duration: duration,
 			inputs: inputs,
 			outputs: outputs
@@ -71,9 +72,12 @@ ServerEvents.recipes(event => {
 
 	// ── ② LTX 原包电解离心（仅非泥巴 / 非染料）───────────────────────────
 	// 水电解：LTX 氢氧流体版本
+	//   2026-12-16 防串方（CL #25）：与 MEK「水2→化学品」部分重叠。
+	//   LTX 需水 1000（用量更高、产流体氢氧），给 priority=-1 优先命中：
+	//     投 ≥1000 水 → LTX 流体版；投少量水 → MEK 化学品版。
 	reg('ltx_water_electrolyzing', 255,
 		{ fluid: [fluid('minecraft:water', 1000)] },
-		{ fluid: [fluidOut('ltxi:hydrogen', 1000), fluidOut('ltxi:oxygen', 500)] })
+		{ fluid: [fluidOut('ltxi:hydrogen', 1000), fluidOut('ltxi:oxygen', 500)] }, -1)
 
 	//  chorus 果提取
 	reg('ltx_chorus_fruit_extraction', 255,
