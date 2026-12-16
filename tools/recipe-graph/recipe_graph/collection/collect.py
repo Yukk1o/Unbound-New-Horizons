@@ -1071,7 +1071,15 @@ def main():
         if args.mods and (Path(args.mods).parent / "config").is_dir():
             config = Path(args.mods).parent / "config"
         mark_missing_outputs(eff_recipes, absent)
+        removals = json.loads((out_dir / "removed.json").read_text("utf8"))["removed"]
+        removed_outputs = {}
+        for rid, event in removals.items():
+            result = original.get(rid, {}).get("json", {}).get("result")
+            item = result.get("id") if isinstance(result, dict) else result
+            if isinstance(item, str) and item and rid not in eff_recipes:
+                removed_outputs.setdefault(item, []).append({"recipe": rid, "file": event.get("file")})
         export_doc = {
+            "removedOutputs": removed_outputs,
             "interactions": hr.get("interactions", {}),
             "washing": hr.get("washing", []),
             "extensions": select(l0["mods"]),

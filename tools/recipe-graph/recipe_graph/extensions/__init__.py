@@ -11,6 +11,7 @@ REGISTRY = {
     "enderio": "enderio",
     "excessive_utilities": "excessive_utilities",
     "forestry": "forestry",
+    "ltxi": "ltxi",
     "mmcr": "mmcr",
     "modernfoundry": "modernfoundry",
     "supplementaries": "supplementaries",

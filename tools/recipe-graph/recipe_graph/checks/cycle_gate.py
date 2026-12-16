@@ -177,7 +177,9 @@ def inspect(graph, quests, rules, aliases=None):
             row["verification"] = "任务配置存在回路"
         else:
             row["verification"] = "期望产量待核实" if row.get("uncertain") else "配方收支存在增殖"
-    return {"active": active, "ignored": ignored, "interactions": health.get("interactions", {})}
+    evidence = health.get("evidence", {})
+    return {"active": active, "ignored": ignored, "interactions": health.get("interactions", {}),
+            "evidence": {k: v for k, v in evidence.items() if k != "statuses"}}
 
 TITLES = {"dependency": "缺少首件来源", "quest_cycle": "任务前置循环", "cycle": "往返净增殖"}
 
@@ -187,6 +189,25 @@ def markdown(report, name, limit=None):
     lines = [f"## 循环检查 · {name} · 阻断 {len(rows)} 组 · 已豁免 {len(report['ignored'])} 组", "",
              "图谱缺少入口时仍阻断 CI，尚不能据此断定游戏内无法取得。依赖箭头表示左侧需要右侧。每组展示一条回路，全部配方和必需槽位见 cycle_report.json。",
              "检查特殊来源时请核对任务奖励、遗迹、维度、掉落及模组交互。增殖按期望产量计算。", ""]
+    evidence = report.get("evidence", {})
+    if evidence:
+        lines.extend(["### 来源证据", "", " · ".join(f"{k} {v}" for k, v in sorted(evidence["counts"].items())),
+                      "", "实测只覆盖指定行为。区块生成、前置和替代取得途径需分别核实。", ""])
+        for mod, reason in evidence.get("skipped", {}).items():
+            lines.append(f"- `{mod}` · UNSUPPORTED · {reason}")
+        for item, entries in evidence["observations"].items():
+            for entry in entries:
+                lines.append(f"- `{item}` · {entry['status']} · `{entry['dimension']}` · "
+                             f"`{entry['biome']}` · {entry['reason']}")
+        for machine, gap in evidence["removedMachines"].items():
+            outputs = sorted(gap["dependentOutputs"])
+            lines.append(f"- `{machine}` 合成已移除，暂未找到其他机器来源。"
+                         f"已知配方仅依赖该设备的未解锁产物 {len(outputs)} 项。")
+            for entry in gap["removed"]:
+                lines.append(f"  - `{entry['recipe']}` · `{entry.get('file')}`")
+            for output in outputs[:limit]:
+                lines.append(f"  - `{output}` · " + "、".join(gap["dependentOutputs"][output]))
+        lines.append("")
     trial = report.get("trial")
     if trial and not limit:
         lines.extend(["### 首件来源试算", "", "仅增加候选路线，保留其他原料和设备条件。试算不改变实际可达性和 CI 判定。", ""])

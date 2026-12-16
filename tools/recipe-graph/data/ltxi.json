@@ -1,0 +1,287 @@
+{
+  "worldgen/placed_feature": {
+    "kubejs:basin_bilevine": {
+      "feature": "ltxi:bilevine",
+      "placement": [
+        {
+          "type": "minecraft:count",
+          "count": 6
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "type": "minecraft:height_range",
+          "height": {
+            "type": "minecraft:uniform",
+            "min_inclusive": {
+              "absolute": 6
+            },
+            "max_inclusive": {
+              "absolute": 48
+            }
+          }
+        },
+        {
+          "type": "minecraft:environment_scan",
+          "direction_of_search": "up",
+          "max_steps": 24,
+          "allowed_search_condition": {
+            "type": "minecraft:matching_blocks",
+            "blocks": "minecraft:air"
+          },
+          "target_condition": {
+            "type": "minecraft:solid"
+          }
+        },
+        {
+          "type": "minecraft:random_offset",
+          "xz_spread": 0,
+          "y_spread": -1
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ltxi:underground_gloom_shrooms": {
+      "feature": "ltxi:underground_gloom_shrooms",
+      "placement": [
+        {
+          "count": 2,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 0
+            },
+            "min_inclusive": {
+              "above_bottom": 0
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "radius": 16,
+          "search_axis": "y",
+          "target_condition": {
+            "predicates": [
+              {
+                "blocks": "minecraft:sculk",
+                "type": "minecraft:matching_blocks"
+              },
+              {
+                "blocks": "minecraft:air",
+                "offset": [
+                  0,
+                  1,
+                  0
+                ],
+                "type": "minecraft:matching_blocks"
+              }
+            ],
+            "type": "minecraft:all_of"
+          },
+          "type": "limacore:random_axis_scan"
+        },
+        {
+          "type": "minecraft:random_offset",
+          "xz_spread": 0,
+          "y_spread": 1
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    }
+  },
+  "worldgen/configured_feature": {
+    "ltxi:bilevine": {
+      "config": {
+        "allowed_placement": {
+          "blocks": "minecraft:air",
+          "type": "minecraft:matching_blocks"
+        },
+        "direction": "down",
+        "layers": [
+          {
+            "height": {
+              "max_inclusive": 7,
+              "min_inclusive": 0,
+              "type": "minecraft:uniform"
+            },
+            "provider": {
+              "entries": [
+                {
+                  "data": {
+                    "Name": "ltxi:bilevine_plant",
+                    "Properties": {
+                      "berries": "false"
+                    }
+                  },
+                  "weight": 5
+                },
+                {
+                  "data": {
+                    "Name": "ltxi:bilevine_plant",
+                    "Properties": {
+                      "berries": "true"
+                    }
+                  },
+                  "weight": 1
+                }
+              ],
+              "type": "minecraft:weighted_state_provider"
+            }
+          },
+          {
+            "height": 1,
+            "provider": {
+              "property": "age",
+              "source": {
+                "entries": [
+                  {
+                    "data": {
+                      "Name": "ltxi:bilevine",
+                      "Properties": {
+                        "age": "0",
+                        "berries": "false"
+                      }
+                    },
+                    "weight": 5
+                  },
+                  {
+                    "data": {
+                      "Name": "ltxi:bilevine",
+                      "Properties": {
+                        "age": "0",
+                        "berries": "true"
+                      }
+                    },
+                    "weight": 1
+                  }
+                ],
+                "type": "minecraft:weighted_state_provider"
+              },
+              "type": "minecraft:randomized_int_state_provider",
+              "values": {
+                "max_inclusive": 25,
+                "min_inclusive": 23,
+                "type": "minecraft:uniform"
+              }
+            }
+          }
+        ],
+        "prioritize_tip": true
+      },
+      "type": "minecraft:block_column"
+    },
+    "ltxi:underground_gloom_shrooms": {
+      "config": {
+        "to_place": {
+          "state": {
+            "Name": "ltxi:gloom_shroom"
+          },
+          "type": "minecraft:simple_state_provider"
+        }
+      },
+      "type": "minecraft:simple_block"
+    }
+  },
+  "loot_table/blocks": {
+    "ltxi:bilevine": {
+      "pools": [
+        {
+          "bonus_rolls": 0.0,
+          "entries": [
+            {
+              "conditions": [
+                {
+                  "condition": "minecraft:any_of",
+                  "terms": [
+                    {
+                      "block": "ltxi:bilevine",
+                      "condition": "minecraft:block_state_property",
+                      "properties": {
+                        "berries": "true"
+                      }
+                    },
+                    {
+                      "ability": "shears_dig",
+                      "condition": "neoforge:can_item_perform_ability"
+                    }
+                  ]
+                }
+              ],
+              "name": "ltxi:vitriol_berries",
+              "type": "minecraft:item"
+            }
+          ],
+          "rolls": 1.0
+        }
+      ],
+      "random_sequence": "ltxi:blocks/bilevine",
+      "type": "minecraft:block"
+    },
+    "ltxi:gloom_shroom": {
+      "pools": [
+        {
+          "bonus_rolls": 0.0,
+          "conditions": [
+            {
+              "condition": "minecraft:survives_explosion"
+            }
+          ],
+          "entries": [
+            {
+              "name": "ltxi:gloom_shroom",
+              "type": "minecraft:item"
+            }
+          ],
+          "rolls": 1.0
+        }
+      ],
+      "random_sequence": "ltxi:blocks/gloom_shroom",
+      "type": "minecraft:block"
+    }
+  },
+  "witnesses": [
+    {
+      "feature": "kubejs:basin_bilevine",
+      "biome": "new_horizoncore:moon_impact_basin",
+      "dimension": "unbound:moon",
+      "block": "ltxi:bilevine",
+      "item": "ltxi:vitriol_berries",
+      "states": {
+        "ltxi:bilevine/0": [],
+        "ltxi:bilevine/1": [
+          "ltxi:vitriol_berries"
+        ]
+      },
+      "conditions": [
+        "撞击盆地地下，向上寻找坚固顶面",
+        "只采集带果藤蔓（berries=true）"
+      ]
+    },
+    {
+      "feature": "ltxi:underground_gloom_shrooms",
+      "biome": "minecraft:deep_dark",
+      "dimension": "minecraft:overworld",
+      "block": "ltxi:gloom_shroom",
+      "item": "ltxi:gloom_shroom",
+      "states": {
+        "ltxi:gloom_shroom": [
+          "ltxi:gloom_shroom"
+        ]
+      },
+      "conditions": [
+        "深暗之域，寻找上方有空气的幽匿块"
+      ]
+    }
+  ]
+}

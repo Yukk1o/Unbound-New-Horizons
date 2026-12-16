@@ -38,6 +38,7 @@ def live_document(static, runtime):
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
     tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
     return {**({"extensions": static["extensions"]} if "extensions" in static else {}),
+            'removedOutputs': static.get('removedOutputs', {}),
             'interactions': static.get('interactions', {}),
             'washing': static.get('washing', []), 'worldLoot': static.get('worldLoot', {}),
             'toolParts': static.get('toolParts', {}), 'recipes': records, 'tags': tags, 'mobDrops': static['mobDrops'],

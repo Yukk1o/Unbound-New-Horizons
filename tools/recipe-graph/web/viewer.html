@@ -248,6 +248,14 @@ if(data.health){
   if(h.extensions?.length){
    const mods=section('已加载模组扩展 · '+h.extensions.length)
    el('p',mods,h.extensions.join(' · '))
+   const ltx=data.mining.extensions?.ltxi
+   if(ltx?.skip)el('p',mods,ltx.skip,'bad')
+   for(const [item,observations] of Object.entries(h.evidence?.observations||{})){
+    for(const e of observations)jump(mods,item,label(item)+' · '+label('@dim/'+e.dimension)+' · '+e.reason)
+   }
+   for(const [machine,gap] of Object.entries(h.evidence?.removedMachines||{})){
+    jump(mods,machine,label(machine)+' · 合成移除 · 仅此设备加工的未解锁产物 '+Object.keys(gap.dependentOutputs).length)
+   }
    const bees=data.mining.extensions?.forestry
    if(bees?.skip)el('p',mods,bees.skip,'bad')
    if(bees?.stock)el('p',mods,'林业 · 蜂种 '+bees.stock.length+' · 杂交路线 '+(bees.counts['recipe_graph:bee_mutation']||0)+' · 养殖路线 '+(bees.counts['recipe_graph:apiary']||0)+' · 条件未解析 '+(bees.skipped.conditionalOrUnsupported||0)+' · 缺少亲本 '+bees.missingParents)
@@ -506,6 +514,18 @@ function draw(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='edges';world.append(svg)
  svg.innerHTML='<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#608e84"/></marker></defs>'
  const detail=$('detail');detail.replaceChildren();el('h2',detail,'当前配方')
+ const evidence=data.health?.evidence
+ for(const e of evidence?.observations?.[focusId]||[]){
+  el('p',detail,label('@dim/'+e.dimension)+' · '+e.biome+' · '+e.reason)
+ }
+ for(const [machine,gap] of Object.entries(evidence?.removedMachines||{})){
+  if(machine===focusId){
+   for(const removed of gap.removed)el('p',detail,'合成已移除 · '+removed.recipe+' · '+removed.file,'bad')
+   for(const x of Object.keys(gap.dependentOutputs))btn(detail,'受影响 · '+label(x),()=>go(x),'entry')
+  }else if(gap.dependentOutputs[focusId]){
+   btn(detail,'设备合成已移除 · '+label(machine),()=>go(machine),'entry')
+  }
+ }
  const inputs=[],outputs=[],mid=[]
  if(!selected){outputs.push({id:focusId,role:'当前资源'});el('p',detail,'没有选中的配方')}
  else if(mob){
@@ -538,7 +558,7 @@ function draw(){
    el('p',detail,label('@dim/'+origin.dimension)+' · '+label(origin.block)+' → '+outs.map(label).join('、'))
    if(origin.modifier)el('p',detail,'全局掉落修改器 · '+origin.modifier)
    if(origin.conditions?.length)el('p',detail,origin.conditions.join(' · '))
-   if(salvage)el('p',detail,selected.includes('/loot/')?'探索路线只用于宽松分析，不保证每座遗迹都有此物品。':'结构可能含此方块，实际生成受位置和结构处理器影响。','bad')
+   if(salvage)el('p',detail,selected.includes('/plant/')?'探索路线仅用于宽松分析，还需要到达对应维度并找到植株。':selected.includes('/loot/')?'探索路线只用于宽松分析，不保证每座遗迹都有此物品。':'结构可能含此方块，实际生成受位置和结构处理器影响。','bad')
    const paths=Object.entries(origin.sources)
    const info=el('details',detail)
    el('summary',info,(salvage?'遗迹与模板':'生成来源')+' · '+paths.length)

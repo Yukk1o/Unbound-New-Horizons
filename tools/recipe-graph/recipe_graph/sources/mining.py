@@ -192,7 +192,7 @@ def sapling_chance(table):
                     yield second['name'], chances[0]
 
 
-def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, plants=None):
+def feature_biomes(data, unknown):
     placed = defaultdict(set)
     for biome, features in data.get('features', {}).items():
         for key in features:
@@ -229,6 +229,11 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, pla
                         placed[key].difference_update(biomes)
             except (KeyError, ValueError) as e:
                 unknown[rid] = str(e)
+    return placed, dims
+
+
+def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, plants=None):
+    placed, dims = feature_biomes(data, unknown)
     for key, biomes in sorted(placed.items()):
         placement = data.get('worldgen/placed_feature', {}).get(key, {})
         ref = placement.get('feature')
@@ -243,6 +248,18 @@ def ore_sources(data, unknown, patch_blocks=(), columns=None, surfaces=None, pla
         if surfaces is not None and (state := surface_state(feature)) and state.get('Name'):
             for dim in sorted({d for b in biomes for d in dims[b]}):
                 surfaces.append((dim, key, state))
+        # BambooFeature places the block in Java. Require the audited jungle placement;
+        # the ordinary mining path still checks its loot table and tool requirements.
+        if (key == "minecraft:bamboo" and "minecraft:bamboo_jungle" in biomes
+                and "minecraft:overworld" in dims["minecraft:bamboo_jungle"]
+                and feature == {"type": "minecraft:bamboo", "config": {"probability": 0.2}}
+                and placement == {"feature": "minecraft:bamboo_some_podzol", "placement": [
+                    {"type": "minecraft:noise_based_count", "noise_factor": 80.0,
+                     "noise_offset": 0.3, "noise_to_count_ratio": 160},
+                    {"type": "minecraft:in_square"},
+                    {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
+                    {"type": "minecraft:biome"}]}):
+            yield "minecraft:overworld", "minecraft:bamboo", key
         if feature.get('type') == 'minecraft:random_patch':
             cfg = feature['config']
             nested = cfg.get('feature')

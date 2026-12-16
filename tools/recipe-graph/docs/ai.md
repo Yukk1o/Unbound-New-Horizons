@@ -33,6 +33,22 @@ python ci.py run diagnose trial
 5. 取 `item` 返回的 ID，使用 `python ci.py run diagnose cycle 循环ID` 查看必需槽位和成员，使用 `python ci.py run diagnose audit 异常ID` 查看任务旁路、倍率或增殖证据。编号会随图谱变化。用 `quest` 逐级核对任务的 `parents`，任务依赖本身不保证游戏内锁定。
 6. `trial` 读取当前配置已计算的候选组合和逐项排除结果。没有配置时返回 null。试算不会修改配方，不能代替服内交互验证。
 
+## 区分行为证据和可达性
+
+在新版图谱执行以下查询。使用同一次运行的报告对照原配方与假设。
+
+```sh
+python ci.py run diagnose item ltxi:vitriol_berries --out out/live
+python ci.py run diagnose item ltxi:grinder --out out/live
+python ci.py run diagnose trace ltxi:t3_circuit --out out/live --limit 20
+python ci.py run diagnose suggest ltxi:t3_circuit --out out/live --max-changes 5
+```
+
+- 资源的 `status` 为 `REACHABLE` 时有严格图路径，`CONDITIONAL` 表示依赖探索、宽松假设或掉落。无已知可行路径时，全部生产配方被阻止或扩展证据未通过的项目标记 `UNSUPPORTED`，其余标记 `UNRESOLVED`。缺少字段的旧报告不参与分级。
+- `observations` 对单个行为记录证据。例如浆果的 `VERIFIED` 说明服务端已核实群系注册和带果藤蔓掉落。它不证明区块中实际生成了藤蔓，也不能跳过月球火箭。查看 `phase` 和 `via` 判断是否已有完整路径。
+- `removedRecipes` 记录设备配方的删除脚本。`dependentOutputs` 仅列出所有已知生产配方都要求这台设备的未解锁直接产物。`missingMachines` 从产物反查设备。另有掉落或独立加工路线时不标记为独占。
+- `summary` 的 `evidenceCounts` 统计图谱节点，包含流体和维度等节点。`skippedExtensions` 列出版本或数据不支持的扫描。证据等级不改变 CI 阻断与豁免规则。图上循环和期望增殖仍需单独核对，不能自动视为已确认的游戏漏洞。
+
 ## 自定义影响试算
 
 新版 HTML 保存求解时的四组来源、掉落维度门槛和停用配方。旧版报告可继续查询，缺少求解快照时请重新运行 `python ci.py static`。先通过 `item` 和 `recipe` 核对 ID、槽位的 `raw` 和设备条件。用以下命令重放[主线四项假设](../profiles/ubnh/impact-example.json)。

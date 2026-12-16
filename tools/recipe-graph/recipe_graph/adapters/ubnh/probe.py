@@ -94,6 +94,8 @@ def install_probe(base):
     if not cases:
         raise ValueError('炼药锅测试用例为空')
     template = (PROFILE_DIR / 'interaction_probe.js').read_text('utf8')
+    from pathlib import Path
+    template = (Path(__file__).parents[2] / 'extensions/ltxi_probe.js').read_text('utf8') + '\n' + template
     with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
         f.write(template.replace('__WASHING__', json.dumps(cases)))
 

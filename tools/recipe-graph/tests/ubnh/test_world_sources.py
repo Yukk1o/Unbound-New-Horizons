@@ -53,6 +53,20 @@ class WorldTests(unittest.TestCase):
             l0["mods"]["ae2"]["jar"] = "other.jar"
             self.assertNotIn("meteorite", prepare(l0, p, p))
 
+    def test_bamboo_requires_placement_and_loot(self):
+        d = mining.load()
+        def bamboo():
+            rows, _ = mining.build(d, {"minecraft:overworld": {"start": True}}, {})
+            return [r for r in rows if "minecraft:bamboo" in r["outputs"] and r["id"].startswith("@mine/")]
+        self.assertTrue(bamboo())
+        table = d["loot_table/blocks"].pop("minecraft:bamboo")
+        self.assertFalse(bamboo())
+        d["loot_table/blocks"]["minecraft:bamboo"] = table
+        d["neoforge/biome_modifier"]["test:disable"] = {
+            "type": "neoforge:remove_features", "features": "minecraft:bamboo",
+            "biomes": "minecraft:bamboo_jungle"}
+        self.assertFalse(bamboo())
+
     def test_mod_ores_respect_configs(self):
         mods = {"mekanism": {"jar": "Mekanism-1.21.1-10.7.19.85.jar"},
                 "immersiveengineering": {"jar": "ImmersiveEngineering-1.21.1-12.4.2-194.jar"}}

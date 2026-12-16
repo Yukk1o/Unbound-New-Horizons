@@ -30,6 +30,8 @@ class Report:
         self.routes = data["views"]["graph"]
         self.health = data.get("health") or {}
         self.info = data.get("diagnostics", {})
+        self.evidence = self.health.get("evidence", {})
+        self.machine_gaps = self.evidence.get("removedMachines", {})
         self.quests = data.get("questReport") or {}
         self.book = self.quests.get("book", {})
         self.names = data.get("names", {})
@@ -53,7 +55,11 @@ class Report:
 
     def state(self, x):
         phase = self.info.get("phases", {}).get(x)
-        return {"id": x, "reachable": x in self.routes, "via": self.routes.get(x),
+        return {"status": self.evidence.get("statuses", {}).get(x),
+                "observations": self.evidence.get("observations", {}).get(x, []),
+                "removedRecipes": self.machine_gaps.get(x, {}).get("removed", []),
+                "missingMachines": [m for m, gap in self.machine_gaps.items() if x in gap["dependentOutputs"]],
+                "id": x, "reachable": x in self.routes, "via": self.routes.get(x),
                 "phase": PHASES[phase] if phase is not None else None}
 
     def recipe(self, rid, chosen=None):
@@ -99,7 +105,9 @@ class Report:
                                          else None) for key in producers["rows"]]
         quests = [key for key, q in self.book.get("quests", {}).items()
                   if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
-        return {**self.state(x), "names": self.label(x), "cycles": self.cycles(x),
+        return {**self.state(x),
+                "dependentOutputs": self.page(sorted(self.machine_gaps.get(x, {}).get("dependentOutputs", {}))),
+                "names": self.label(x), "cycles": self.cycles(x),
                 "producers": producers, "consumers": self.page(sorted(self.consumers.get(x, ()))),
                 "quests": self.page(quests), "drops": self.page(sorted(self.data.get("drops", {}).get(x, []))),
                 "audit": self.page([{"id": row["id"], "kind": row["kind"], "status": category}
@@ -144,6 +152,9 @@ class Report:
             diff = self.data.get("runtime") or {}
             return {"recipes": len(self.recipes), "reachable": len(self.routes),
                     "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
+                    "skippedExtensions": self.evidence.get("skipped"),
+                    "evidenceCounts": self.evidence.get("counts"),
+                    "removedMachines": sorted(self.machine_gaps),
                     "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
                     "runtime": diff.get("message"), "dependencyCycles": self.page([

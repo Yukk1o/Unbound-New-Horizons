@@ -855,6 +855,7 @@ def main():
     if "terrain" in config:
         from recipe_graph.sources import mining as world
         terrain_data = world.load()
+        terrain_data["runtime"] = doc.get("meta", {}).get("source") == "runtime"
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
         terrain_data["structureLoot"] = config.get("structureLoot", [])
@@ -1083,6 +1084,8 @@ def main():
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
                             targets, config.get("startupProbes", []))
+    from recipe_graph.graph.evidence import summarize
+    health["evidence"] = summarize(doc, mining, machines, producers, consumers, routes, mob_items)
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)

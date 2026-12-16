@@ -41,6 +41,7 @@ python ci.py static --out out/demo
 | `ae2` | 陨石、物质聚合器、浸水转化 |
 | `cyber_ware_port` | 生物来源、扫描和蓝图前置 |
 | `enderio` | 点火行为和炉类配方 |
+| `ltxi` | 植物放置、群系覆盖、指定状态掉落，核对下界移除与月球迁移 |
 | `forestry` | 野生蜂巢、杂交、养蜂产出 |
 | `mmcr` | 结构和无原料多方块的条件 |
 | `immersiveengineering` | 多方块模板、矿脉、附加掉落 |

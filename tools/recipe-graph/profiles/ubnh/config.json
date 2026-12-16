@@ -48,6 +48,7 @@
     "unbound:rocket_fuel"
   ],
   "repairRules": [
+    {"output": "ltxi:acidic_biomass", "type": "ltxi:grinding", "from": "ltxi:grinder", "to": "enderio:sag_mill", "machine": true},
     {"output": "new_horizoncore:basic_*", "type": "unbound:advanced_assembling", "from": "unbound:advanced_assembler", "to": "unbound:basic_assembler", "machine": true},
     {"output": "mekanism:basic_*_factory", "type": "minecraft:crafting_shaped", "from": "#item:c:circuits/mv", "to": "#item:c:circuits/lv"}
   ],
