@@ -5,6 +5,7 @@ from pathlib import Path
 
 from mobdrops import build_routes, index_graph, pat_match
 from quests import load_book
+from cycle_gate import write_reports
 from spawns import load_spawns
 from progression import scan_progression, classify, needs_table, assess_paths, world_rules
 from yield_check import yield_scan
@@ -267,7 +268,10 @@ def main():
     records = load(out / "ubnh_recipes.json")["recipes"]
     if isinstance(records, dict):
         records = [{"id": k, **v} for k, v in records.items()]
-    run_audit(result, graph, records, tags, load(args.audit_config), load(args.whitelist))
+    rules = load(args.whitelist)
+    run_audit(result, graph, records, tags, load(args.audit_config), rules)
+    cycles = write_reports(out, graph, result, rules)
+    print("CI 循环检查待处理", len(cycles["active"]), "组")
     checks = result["audit"]
     spawn = result.pop("spawnReport")
     (out / "spawn_report.json").write_text(json.dumps(spawn, ensure_ascii=False, indent=1), encoding="utf8")
@@ -278,7 +282,7 @@ def main():
     (out / "quest_report.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
     (out / "quest_report.md").write_text(report(result), encoding="utf8")
     print(out / "quest_report.md")
-    if args.strict and (result["issues"] or checks["active"]):
+    if args.strict and (result["issues"] or checks["active"] or cycles["active"]):
         raise SystemExit(4)
 
 

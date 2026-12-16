@@ -214,7 +214,23 @@ if(data.health){
   const goals=Object.entries(h.targets)
   const group=section('目标不可达 · '+goals.filter(([,ok])=>!ok).length+' / '+goals.length,true)
   for(const [id,ok] of goals)jump(group,id,(ok?'✓ ':'○ ')+label(id))
-  const closed=section('缺少首件来源的闭环 · '+h.closedCycles.length,true)
+  const gate=data.questReport?.cycleGate
+  if(gate){
+   const panel=section('CI · 缺少首件来源的闭环 · '+gate.length,false)
+   el('p',panel,'从产物向前追溯。每组展示一条回路，点击步骤查看配方。完整证据见 cycle_report.json。')
+   for(const row of gate){
+    const d=el('details',panel)
+    el('summary',d,label(row.item)+' · '+row.steps.length+' 步')
+    el('code',d,row.id)
+    for(const step of row.steps){
+     const b=btn(d,label(step.output)+' 需要 '+label(step.input)+' ↗',()=>{
+      dialog.close();$('view').value='graph';go(step.output,step.recipe)
+     },'entry')
+     el('code',b,step.recipe)
+    }
+   }
+  }
+  const closed=section('设备短回路复核 · '+h.closedCycles.length,false)
   if(h.closedCycles.length)el('p',closed,'环内所有已知配方都需要至少一种环内资源。请核对奖励、掉落和未解析的配方。')
   for(const id of h.closedCycles)jump(closed,id,label(id)+' · '+data.machineCycles[id].length+' 步',true)
   if(data.mining.sources){

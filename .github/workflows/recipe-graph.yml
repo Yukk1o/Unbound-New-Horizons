@@ -64,6 +64,9 @@ jobs:
           fi
           python tools/recipe-graph/visualize.py "${args[@]}"
 
+      - name: 检查静态配方和任务循环
+        run: python tools/recipe-graph/cycle_gate.py tools/recipe-graph/out --summary "$GITHUB_STEP_SUMMARY"
+
       - name: 上传采集产物
         if: always()
         uses: actions/upload-artifact@v4
@@ -148,6 +151,8 @@ jobs:
             fi
           fi
           python "$TOOL/runtime_trend.py" "$TOOL/out/runtime_diff.json" --summary "$GITHUB_STEP_SUMMARY" "${args[@]}"
+      - name: 检查服务端配方和任务循环
+        run: python "$TOOL/cycle_gate.py" "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -157,6 +162,7 @@ jobs:
             tools/recipe-graph/out/runtime_trend.json
             tools/recipe-graph/out/live/index.html
             tools/recipe-graph/out/live/audit_report.json
+            tools/recipe-graph/out/live/cycle_report.*
             tools/recipe-graph/out/live/normalization_coverage.json
             tools/recipe-graph/out/server_errors.json
             tools/recipe-graph/out/collect_report.md
