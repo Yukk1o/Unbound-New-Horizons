@@ -98,6 +98,44 @@ def conflict_process(kind, raw, tags):
     return process
 
 
+def first_machine_cases(records, tags, rules):
+    """Bounded recipe witnesses, including comparison on another configured machine."""
+    from itertools import islice, product
+    targets = rules.get("firstMachineProbes", {})
+    cases, seen = [], set()
+    for row in records:
+        raw = row.get("json")
+        if not isinstance(raw, dict) or not matches(row["type"], raw):
+            continue
+        try:
+            process = conflict_process(row["type"], raw, tags)
+            process.finish()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if len(process.outputs) != 1 or any(s.role != "input" for s in process.slots):
+            continue
+        target, count = process.outputs[0]
+        domains = targets.get(target, [])
+        if process.domain[5:] not in domains:
+            continue
+        choices = [sorted(s.choices) for s in process.slots]
+        if (any(x.startswith("chem:") for xs in choices for x in xs)
+                or sum(xs[0].startswith("fluid:") for xs in choices) > 1):
+            continue
+        for materials in islice(product(*choices), 8):
+            for domain in domains:
+                blocks = rules.get("machinesByType", {}).get(domain, [])
+                if len(blocks) == 1 and isinstance(blocks[0], str):
+                    key = (target, domain, materials, tuple(s.count for s in process.slots))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    cases.append(dict(target=target, count=count, template=row["id"], block=blocks[0],
+                                      domain="mbd2:" + domain, materials=list(materials),
+                                      amounts=[s.count for s in process.slots], energy=process.conditions.get("fePerTick", 0)))
+    return cases
+
+
 def balance(typ, raw, add):
     if not isinstance(raw, dict) or not matches(typ, raw):
         return False

@@ -98,8 +98,9 @@ function rgCraft(server, level, report) {
     for(var j=0; j<grid.length; j++) items.add(Item.of(grid[j]))
     var input = Input.of(3, 3, items)
     var match = server.getRecipeManager().getRecipeFor(Type.CRAFTING, input, level)
-    report.crafts.push({circuit:circuit, sensor:sensor, recipe:match.isPresent()?String(match.get().id()):null,
-      result:match.isPresent()?String(match.get().value().assemble(input,server.registryAccess()).id):null})
+    var made=match.isPresent()?match.get().value().assemble(input,server.registryAccess()):null
+    report.crafts.push({count:made?Number(made.getCount()):0,target:'unbound:advanced_assembler',grid:grid,circuit:circuit, sensor:sensor, recipe:match.isPresent()?String(match.get().id()):null,
+      result:made?String(made.id):null})
   }
 }
 
@@ -509,9 +510,59 @@ ServerEvents.tick(function (event) {
       rgTradeTrials(server,report.trades,plans)
     } catch(e) {report.trades.trialError=String(e)+' '+e.stack}
   }
+  var machineCases=/*RG_FIRST_MACHINES*/[]
+  report.firstMachines=[]
+  for(var mc=0;mc<machineCases.length;mc++) {
+    var witness=machineCases[mc], observation={sample:witness,matches:[]}
+    report.firstMachines.push(observation)
+    try {rgMBDSearch(server.getRecipeManager(),witness,observation,server.overworld())}
+    catch(e) {observation.error=String(e)}
+  }
+  try {rgStructureItems(server,report)} catch(e) {report.structureScan.error=String(e)}
   rgCodecEvidence(server, report)
   report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-LTXI] ' + JSON.stringify(report.ltxi))
   console.info('[RG-PROBE] water='+(report.water||[]).length+' clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))
   JsonIO.write('kubejs/exported/interaction_probe.json', report)
 })
+
+// Scan the effective resource pack, including fixed inventory stacks in block entities.
+function rgStructureItems(server, report) {
+  var scan=report.structureScan={checked:0,failed:[],hits:[],targets:report.targets.slice()}
+  var Nbt=Java.loadClass('net.minecraft.nbt.NbtIo')
+  var Limit=Java.loadClass('net.minecraft.nbt.NbtAccounter')
+  var entries=server.getResourceManager().listResources('structure',function(id){
+    return String(id.getPath()).endsWith('.nbt')
+  }).entrySet().iterator()
+  var targets={}
+  for(var i=0;i<scan.targets.length;i++) targets[scan.targets[i]]=true
+  function hit(item,kind,id) {
+    if(targets[item]) scan.hits.push({item:item,kind:kind,template:id})
+  }
+  function palette(list,used,id) {
+    for(var i=0;i<list.size();i++) if(used[i]) hit(String(list.getCompound(i).getString('Name')),'block',id)
+  }
+  while(entries.hasNext()) {
+    var entry=entries.next(), id=String(entry.getKey())
+    try {
+      var stream=entry.getValue().open(), root=null
+      try {root=Nbt['readCompressed(java.io.InputStream,net.minecraft.nbt.NbtAccounter)'](stream,Limit.create(33554432))} finally {stream.close()}
+      var blocks=root.getList('blocks',10), used={}
+      for(var b=0;b<blocks.size();b++) {
+        var block=blocks.getCompound(b)
+        used[block.getInt('state')]=true
+        if(!block.contains('nbt')) continue
+        var items=block.getCompound('nbt').getList('Items',10)
+        for(var j=0;j<items.size();j++) hit(String(items.getCompound(j).getString('id')),'inventory',id)
+      }
+      var palettes=root.getList('palettes',9)
+      if(palettes.size()) {
+        for(var n=0;n<palettes.size();n++) palette(palettes.getList(n),used,id)
+      } else palette(root.getList('palette',10),used,id)
+      scan.checked++
+    } catch(e) {
+      if(!scan.failed.length) scan.firstError=String(e)
+      scan.failed.push(id)
+    }
+  }
+}

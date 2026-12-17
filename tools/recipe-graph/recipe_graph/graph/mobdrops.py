@@ -889,6 +889,7 @@ def main():
         from recipe_graph.sources import mining as world
         terrain_data = world.load()
         terrain_data["runtime"] = doc.get("meta", {}).get("source") == "runtime"
+        terrain_data["firstProbes"] = config.get("startupProbes", [])
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
         terrain_data["structureLoot"] = config.get("structureLoot", [])

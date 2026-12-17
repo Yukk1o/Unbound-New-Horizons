@@ -155,7 +155,7 @@ function rgMBDSearch(manager, s, obs, level) {
     if (ok) obs.matches.push(String(holder.id()))
   }
   if (obs.matches.length) obs.first = obs.matches[0]
-  if (!s.block || !obs.matches.length || obs.matches.length>32) return
+  if (!s.block || (!s.template && !obs.matches.length) || obs.matches.length>32) return
   obs.block=s.block
   if (s.ports) obs.ports=s.ports
   // Detached block entities, never installed in the world. The level supplies
@@ -258,6 +258,7 @@ function rgMBDSearch(manager, s, obs, level) {
   }
   try {
     obs.execution=run(null)
+    if(s.template) return  // First-copy probes use only a fresh machine.
     if(stacks.length>1) obs.reversed=run(null,null,true)
     obs.trials=[]
     for(var c=0;c<obs.matches.length;c++) {

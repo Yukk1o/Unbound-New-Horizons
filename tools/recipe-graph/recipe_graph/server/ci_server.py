@@ -118,7 +118,7 @@ def run(base, timeout=600):
                         time.sleep(1)
                         continue
                     PROBE.verify(results)
-                    if results.get('codecEvidence'):
+                    if results.get('codecEvidence') or results.get('firstMachines') or results.get('structureScan'):
                         # Bind the sidecar to the exact bytes exported by this disposable server.
                         results['codecSnapshot'] = hashlib.sha256(target.read_bytes()).hexdigest()
                         probe.write_text(json.dumps(results, ensure_ascii=False), 'utf8')
@@ -162,6 +162,10 @@ if __name__ == '__main__':
                 text = text.replace("/*RG_TARGETS*/[]", json.dumps(sorted(targets)))
                 if MACHINES.is_file():
                     config = json.loads(MACHINES.read_text("utf-8-sig"))
+                    if config.get("firstMachineProbes"):
+                        from recipe_graph.extensions.mbd2 import first_machine_cases
+                        witnesses = first_machine_cases(doc["recipes"], doc["tags"], config)
+                        text = text.replace("/*RG_FIRST_MACHINES*/[]", json.dumps(witnesses))
                     machines = config.get("machinesByType", {})
                     for case in cases:
                         if case["domain"].startswith("mbd2:"):

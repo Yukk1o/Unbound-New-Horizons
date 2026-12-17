@@ -157,6 +157,10 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 
 例如 `python ci.py run diagnose first @built/unboundmm:assembly_foundry --out out/live`。`commonMissing` 列出共同缺少的直接单选槽，`upstreamProbes` 补充所有启用路线都需要的未到达核对项。每个槽位对候选取交集，同一配方对必需槽取并集，再对所有配方取交集，直到集合不变。范围限于已建图来源和 `startupProbes`，列表不代表先后顺序。应结合 `trial` 的补入结果和 `loot` 的具体战利品表判断。方块掉落自身不证明世界中存在可挖掘的首件。
 
+用 `python ci.py run diagnose first new_horizoncore:basic_laser_cutter --out out/live` 核对单一机器来源。`machineTrials` 记录同一组输入在不同设备上的结果。`sample.template` 是构造样本的配方，实际执行 ID 见 `execution.id`。`PRODUCED` 表示机器已完成并输出预期物品和数量，`NO_START` 表示这组输入在空机器中没有启动，`UNVERIFIED` 表示中断、异常或结果无法核实。测试直接提供原料、流体和电力，不代表玩家能取得首件。`crafts` 记录工作台配方和去掉前置的对照组。
+
+`placement` 核对静态生成配置与结构引用，不要求方块已有掉落表。`structureScan` 来自临时服务端生效的结构 NBT，检查实际引用的方块状态及方块实体 `Items` 内的固定物品。`null` 表示没有核对该目标，`failed` 或 `error` 表示扫描不完整。模板命中不保证会生成、能到达或能拆下。随机战利品、交易样本、任务奖励和生物来源分别查 `loot`、`trades`、`rewards`、`mobs`。代码动态放置、特殊容器和外部商店仍可能遗漏。
+
 用 `python ci.py run diagnose first ltxi:t2_circuit --out out/live` 或 MCP 的 `diagnose(action="first", key="ltxi:t2_circuit")` 查询。`summary` 的 `firstProbes` 列出报告中预先检查的物品，来自 `config.json` 的 `startupProbes`。网页入口为「主线检查 → 首件来源核对」。
 
 - `commonMissing` 取所有启用配方共同缺失的单选项。多选标签和机器候选保留在 `sources[].missing`。空交集仍可能有不同缺口。`literalLines` 是物品 ID 在来源脚本的引用行，动态生成的配方可能没有对应行。

@@ -14,6 +14,12 @@ from tests.ubnh.test_runtime import snapshot
 
 
 class CodecEvidenceTests(unittest.TestCase):
+    def test_machine_targets_have_first_copy_reports(self):
+        from recipe_graph.paths import MACHINES, rule_path
+        probes = json.loads(MACHINES.read_text('utf8'))['firstMachineProbes']
+        targets = json.loads(rule_path('graph').read_text('utf8'))['startupProbes']
+        self.assertFalse(set(probes) - set(targets))
+
     def test_toast_needs_same_snapshot_and_registry(self):
         rid = 'cookingforblockheads:croptopia/toast'
         kind = 'cookingforblockheads:toaster'

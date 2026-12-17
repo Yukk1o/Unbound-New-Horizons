@@ -23,6 +23,23 @@ def recipe():
 
 
 class MBD2Tests(unittest.TestCase):
+    def test_first_machine_cases_include_alternatives_and_control(self):
+        from recipe_graph.extensions.mbd2 import first_machine_cases
+        row = recipe()
+        row['json']['inputs'] = {'item': [{'content': {'tag': 'a:chips', 'count': 2}}],
+                                 'fluid': [{'content': {'fluid': 'a:solder', 'amount': 20}}]}
+        rules = dict(firstMachineProbes={'x:plate': ['pack:press', 'pack:other']},
+                     machinesByType={'pack:press': ['a:block'], 'pack:other': ['a:control']})
+        tags = {'item': {'a:chips': ['a:c1', 'a:c2']}}
+        cases = first_machine_cases([row, row], tags, rules)
+        self.assertEqual(len(cases), 4)
+        self.assertEqual({c['block'] for c in cases}, {'a:block', 'a:control'})
+        self.assertEqual(cases[0]['amounts'], [2, 20])
+        self.assertIn('fluid:a:solder', cases[0]['materials'])
+        self.assertEqual(first_machine_cases([row], {}, rules), [])
+        row['json']['inputs']['fluid'][0]['perTick'] = True
+        self.assertEqual(first_machine_cases([row], tags, rules), [])
+
     def test_serializer_and_machine_share_material_batches(self):
         row = recipe()
         for typ in ("pack:press", SERIALIZER):

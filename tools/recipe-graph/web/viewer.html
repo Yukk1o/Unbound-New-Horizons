@@ -460,7 +460,19 @@ if(data.health){
      el('code',d,r.recipe)
      if(r.origin)el('code',d,r.origin+(r.literalLines.length?' · 引用行 '+r.literalLines.join('、'):''))
     }
-    for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):'完整输入')+' → '+(c.result?label(c.result)+' × '+c.count:'未匹配'))
+    if(check.placement)el('p',d,`生成位置 ${check.placement.locations.length} · 配置与模板引用 ${check.placement.references.length}`)
+    const scan=check.structureScan
+    if(scan){
+     el('p',d,`服务端结构 ${scan.checked} · 失败 ${scan.failed} · 方块与固定物品命中 ${scan.hits.length}`+(scan.error||!scan.checked?' · 扫描不完整':''))
+     for(const h of scan.hits)el('code',d,h.template+' · '+h.kind)
+    }
+    for(const trial of check.machineTrials||[]){
+     const s=trial.sample, t=el('details',d)
+     el('summary',t,label(s.block)+' · '+({PRODUCED:'产出目标',NO_START:'样本未启动',UNVERIFIED:'待核实'})[trial.status])
+     el('p',t,s.materials.map((x,i)=>label(x)+' × '+s.amounts[i]).join('、'))
+     el('code',t,trial.error||trial.executionError||(trial.status==='NO_START'?'样本配方 · '+s.template:trial.execution?.id||s.template))
+    }
+    for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):c.chip==='minecraft:air'?'电路槽为空':'完整输入')+' → '+(c.result?label(c.result)+(c.count?' × '+c.count:''):'未匹配'))
    }
   }
   const trials=section('单独补入一种资源 · '+h.trials.length,true)

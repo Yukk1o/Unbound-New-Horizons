@@ -40,6 +40,28 @@ def required_probes(graph, inactive, probes):
     return required
 
 
+def machine_trial(row):
+    sample = row['sample']
+    run = row.get('execution') or {}
+    status = 'UNVERIFIED'
+    if not (row.get('error') or row.get('executionError')) and run.get('status') == 'IDLE':
+        if (run.get('outputs') == [[sample['target'], sample['count']]] and run.get('id') not in (None, 'null', '')
+                and run.get('ticks', 0) > 0):
+            status = 'PRODUCED'
+        elif run.get('ticks') == 0 and run.get('outputs') == [] and run.get('id') == 'null':
+            status = 'NO_START'
+    return dict(row, status=status)
+
+
+def structure_scan(server, item):
+    scan = server.get('structureScan', {})
+    if item not in scan.get('targets', []):
+        return None
+    failed = len(scan.get('failed', []))
+    return dict(checked=scan.get('checked', 0), failed=failed, error=scan.get('error') or scan.get('firstError'),
+                hits=[x for x in scan.get('hits', []) if x['item'] == item])
+
+
 def collect(graph, quests):
     health = graph.get('health', {})
     server = health.get('interactions', {}).get('server', {})
@@ -74,7 +96,12 @@ def collect(graph, quests):
                   if item in server.get('targets', []) and loot.get('checked') else None),
             trades=([r for r in server['trades']['offers'] if r['result'][0] == item]
                     if server.get('trades', {}).get('complete') else None),
-            crafts=[r for r in server.get('firstCrafts', []) if r['target'] == item])
+            placement=graph.get('mining', {}).get('placements', {}).get(item),
+            structureScan=structure_scan(server, item),
+            machineTrials=[machine_trial(r) for r in server.get('firstMachines', []) if r['sample']['target'] == item],
+            crafts=[r for r in server.get('firstCrafts', []) if r['target'] == item] +
+                   [dict(r, chip=r['circuit'], omit='传感器' if r['sensor'] == 'minecraft:air' else None)
+                    for r in server.get('crafts', []) if r.get('target') == item])
     return checks
 
 
@@ -96,9 +123,20 @@ def describe(checks):
             missing = ['机器 ' + ' 或 '.join(s['choices']) if s['machine'] else ' 或 '.join(s['choices']) or '空槽' for s in r['missing']]
             note = '未启用' if r['inactive'] else '缺少 ' + '、'.join(missing) if missing else '槽位已满足'
             lines.append(f"  - `{r['recipe']}` · {origin} · {note}")
+        if (placement := check.get('placement')) is not None:
+            lines.append(f"  - 生成位置 {len(placement['locations'])}，生成配置与结构引用 {len(placement['references'])}")
+        if scan := check.get('structureScan'):
+            lines.append(f"  - 服务端结构模板 {scan['checked']}，失败 {scan['failed']}，方块与固定物品命中 {len(scan['hits'])}"
+                         + ('，扫描不完整' if scan['error'] or not scan['checked'] else ''))
+            lines.extend(f"    - `{row['template']}` · {row['kind']}" for row in scan['hits'][:8])
+        for obs in check.get('machineTrials', []):
+            sample = obs['sample']
+            inputs = '、'.join(f"{x} × {n}" for x, n in zip(sample['materials'], sample['amounts']))
+            lines.append(f"  - 机器实测 `{sample['block']}` · {obs['status']} · {inputs}")
         for r in check['crafts']:
-            case = '去掉 ' + r['omit'] if r['omit'] else '完整输入'
-            lines.append(f"  - 工作台实测 `{r['chip']}` · {case} → {r['result'] or '未匹配'} × {r['count']}")
+            case = '去掉 ' + r['omit'] if r['omit'] else '电路槽为空' if r['chip'] == 'minecraft:air' else '完整输入'
+            quantity = f" × {r['count']}" if r.get('count') else ''
+            lines.append(f"  - 工作台实测 `{r['chip']}` · {case} → {r['result'] or '未匹配'}{quantity}")
         lines.append('  - ' + ' · '.join(title + ('未核对' if check[k] is None else str(len(check[k])))
                      for k, title in [('rewards','任务奖励 '),('mobs','生物 '),('loot','战利品命中 '),('trades','交易样本命中 ')]))
     return lines + ['']

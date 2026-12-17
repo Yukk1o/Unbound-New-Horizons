@@ -48,6 +48,26 @@ class FirstCopyTests(unittest.TestCase):
         graph['routes']['b'] = {'phase': 0}
         self.assertEqual(collect(graph, quests)['target']['upstreamProbes'], [])
 
+    def test_trials_are_evidence_not_acquisition(self):
+        sample = dict(target='machine', count=1, block='assembler', materials=['a'], amounts=[1])
+        completed = dict(status='IDLE', ticks=10, outputs=[['machine', 1]], id='recipe')
+        idle = dict(status='IDLE', ticks=0, outputs=[], id='null')
+        server = dict(firstMachines=[dict(sample=sample, execution=run) for run in
+                                     [completed, idle, dict(completed, status='WORKING'), dict(completed, outputs=[])]],
+                      structureScan=dict(targets=['machine'], checked=4, failed=['broken'],
+                                         hits=[dict(item='machine', template='ruin', kind='inventory')]),
+                      crafts=[dict(target='machine', sensor='minecraft:air', circuit='chip', result=None)])
+        graph = dict(health=dict(firstProbes=['machine','other'], interactions=dict(server=server)), routes={}, producers={})
+        checks = collect(graph, {'book': {'quests': {}}})
+        check = checks['machine']
+        self.assertEqual(check['status'], 'UNSUPPORTED')
+        self.assertEqual([t['status'] for t in check['machineTrials']],
+                         ['PRODUCED', 'NO_START', 'UNVERIFIED', 'UNVERIFIED'])
+        self.assertEqual(check['structureScan']['failed'], 1)
+        self.assertEqual(check['structureScan']['hits'][0]['template'], 'ruin')
+        self.assertIsNone(checks['other']['structureScan'])
+        self.assertEqual(check['crafts'][0]['omit'], '传感器')
+
     def test_first_query(self):
         report = Report({'recipes': {}, 'views': {'graph': {}}, 'questReport': {
             'firstCopy': {'chip': {'commonMissing': ['board']}}}})

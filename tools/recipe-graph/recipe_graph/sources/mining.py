@@ -36,7 +36,11 @@ def add(data, name, raw):
         if group == 'structure' and not path.startswith('multiblocks/'):
             data.setdefault(group, {})[key] = template_info(raw)
         return
-    obj = load_json_text(raw.decode('utf-8-sig'))
+    text = raw.decode('utf-8-sig')
+    if group.startswith('worldgen/'):
+        # Some template pools contain whole-line comments. Preserve URLs inside strings.
+        text = re.sub(r'(?m)^[ \t]*//[^\n]*', '', text)
+    obj = load_json_text(text)
     if group in ('worldgen/biome', 'tags/worldgen/biome', 'dimension', 'neoforge/biome_modifier'):
         ingest(data, name, obj)
         if group == 'worldgen/biome':
@@ -455,6 +459,8 @@ def placement_evidence(data, locations):
     owners = data.get("interactions", {}).get("server", {}).get("loot", {}).get("owners", {})
     targets = {row["block"] for entry in owners.values() for row in entry["blocks"]
                if row["block"] == row["item"] and row["block"] in data.get("loot_table/blocks", {})}
+    # Machines may lack a block loot table (e.g. wrench-only dismantling).
+    targets.update(x for x in data.get("firstProbes", []) if x.count(":") == 1 and not x.startswith("@"))
     if not targets or not data.get("structure") or not data.get("worldgen/configured_feature"):
         return {}
     result = {key: {"locations": [], "references": []} for key in sorted(targets)}

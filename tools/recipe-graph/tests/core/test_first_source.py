@@ -116,6 +116,19 @@ class FirstSourceTests(unittest.TestCase):
         world = placement_evidence(data, {("moon", "y", "ore"): ["vein"]})["y"]
         self.assertEqual(world["locations"], [{"dimension": "moon", "kind": "ore", "sources": ["vein"]}])
 
+    def test_first_probe_scans_even_without_block_loot(self):
+        data = {'firstProbes': ['pack:machine', '@built/pack:machine', 'fluid:pack:oil'],
+                'structure': {'ruin': {'blocks': ['pack:machine']}}, 'worldgen/configured_feature': {'ore': {}}}
+        self.assertEqual(placement_evidence(data, {}), {
+            'pack:machine': {'locations': [], 'references': ['structure/ruin']}})
+
+    def test_template_pool_comment_preserves_strings(self):
+        from recipe_graph.sources.mining import add
+        data = {}
+        add(data, 'data/example/worldgen/template_pool/sign.json',
+            b'{\n // docs\n "name":"example:road//sign", "elements":[] }')
+        self.assertEqual(data['worldgen/template_pool']['example:sign']['name'], 'example:road//sign')
+
     def test_growth_substrate_is_not_generated(self):
         owners = {"pack:custom": {"blocks": [{"block": "y", "item": "y"}]}}
         config = {"block": "moss", "can_be_placed_on": "y", "cant_be_placed_on": "#pack:glass"}
