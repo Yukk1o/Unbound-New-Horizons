@@ -3,15 +3,15 @@
 #viewer>[hidden]{display:none}
 #viewer>[inert]{visibility:hidden}
 #recipeMap,#questMap,#reportMain{grid-area:3/1;min-width:0;min-height:0}
-#navToggle{display:none}
+#scopeBar{display:none}
 #report svg,#reportNav svg,#navToggle svg{width:1.15rem;height:1.15rem;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .reportHead{grid-column:1/-1;display:flex;align-items:center;gap:.6rem;background:#103833;color:white;padding:.7rem .85rem}
-.reportHead svg{color:#a1edbd;width:1.65rem;height:1.65rem}
-.reportHead strong{font-size:1.1rem;white-space:nowrap}
+.pageContext{min-width:0;gap:.85rem}
+.pageContext strong{font-size:1.08rem;letter-spacing:.02em;white-space:nowrap}
+.pageContext .packLabel{display:none;min-width:0;max-width:min(22vw,18rem);padding-left:.85rem;border-left:1px solid #467169;color:#bfdad4;font:500 .84rem/1.25 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reportHead button{color:white;background:#24514a;border:1px solid #65968c;white-space:nowrap}
 .reportHead button:hover{background:#36675f}
-#reportPack,#reportTime{display:none;color:#abd1c7;font-size:.8rem}
-#reportPack{font-family:Consolas,monospace;letter-spacing:.1rem}
+#reportTime{display:none;color:#abd1c7;font-size:.8rem;white-space:nowrap}
 #reportSource{font-size:.8rem;white-space:nowrap}
 #health.hasBlock:before{content:'';display:inline-block;background:#ca582e;width:.5rem;height:.5rem;border-radius:50%;margin-right:.4rem}
 #reportNav{grid-area:2/1;position:relative;display:flex;gap:.3rem;overflow:auto;overscroll-behavior:contain;min-width:0;padding:.4rem .6rem;background:white;border-bottom:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#bdd4cc transparent}
@@ -118,7 +118,7 @@
 }
 @media(min-width:40rem){
  .reportHead{padding:.8rem 1.25rem}
- #reportPack,#reportTime{display:inline}
+ #reportPack,#reportTime{display:block}
  .reportPage{padding:1.5rem 1.5rem 4rem}
  .reportPage h1{font-size:1.55rem;margin-bottom:1rem}
  .reportTable{font-size:.9rem}
@@ -133,18 +133,28 @@
  .finding>summary{padding:1rem 1.15rem}
 }
 @media(min-width:70rem){
- #viewer{grid-template-rows:auto minmax(0,1fr);grid-template-columns:clamp(13rem,18vw,16rem) minmax(0,1fr)}
- #viewer>header,#viewer>.reportHead{padding-left:4rem}
+ #viewer{grid-template-rows:auto minmax(0,1fr);grid-template-columns:clamp(14.5rem,18vw,16rem) minmax(0,1fr)}
+ #viewer>header,#viewer>.reportHead{grid-area:1/2;min-width:0;padding-left:1.5rem}
+ #scopeBar{grid-area:1/1;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:0 .65rem 0 1.15rem;background:#103833;border-right:1px solid #ffffff26}
+ .scopeMark{display:flex;align-items:center;gap:.58rem;white-space:nowrap;color:#f4fffb;font:650 1.04rem/1.1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.028em}
+ .scopeMark svg{width:1.85rem;height:1.85rem;color:#96eac3}
+ .scopeMark span span{color:#a4ecd0}
+ #questHeader .packLabel{display:block}
+ #graphHeader .packLabel{display:block;max-width:12vw}
+ #graphHeader #searchbox{min-width:8rem}
+ #graphHeader #view{max-width:11rem}
  #recipeMap,#questMap,#reportMain{grid-area:2/2}
- #navToggle{grid-area:1/1;display:grid;place-items:center;align-self:center;justify-self:start;z-index:1;margin-left:.7rem;width:2.6rem;padding:0;color:#dcf4ec;border:0;background:none}
- #navToggle:hover{background:#27544b}
- #navToggle svg{width:1.35rem;height:1.35rem}
+ #navToggle{display:grid;place-items:center;flex:none;width:2.15rem;min-height:2.15rem;padding:0;color:#b4d1ca;border:0;background:none}
+ #navToggle:hover{color:#fff;background:#27544b}
+ #navToggle svg{width:1.2rem;height:1.2rem}
  #navToggle[aria-expanded=false] svg{transform:scaleX(-1)}
  #reportNav{grid-area:2/1;flex-direction:column;padding:.75rem;border:0;border-right:1px solid var(--line);gap:.12rem}
  #reportNav>small{display:block;padding:.65rem .85rem .35rem;color:#55746e;font-size:.78rem}
  #reportNav>small:first-child{padding-top:.3rem}
  #reportNav button{min-height:2.5rem}
  #viewer.navCompact{grid-template-columns:4rem minmax(0,1fr)}
+ .navCompact #scopeBar{justify-content:center;padding:0}
+ .navCompact .scopeMark{display:none}
  .navCompact #reportNav{padding:.65rem .45rem}
  .navCompact #reportNav button{justify-content:center;padding:0}
  .navCompact #reportNav button :is(small,span),.navCompact #reportNav>small:first-child{display:none}
@@ -154,6 +164,10 @@
  .reportMetrics{gap:.9rem}
  .reportMetrics>*{padding:1rem 1.1rem}
  .finding>div{padding:1rem 1.5rem 1.25rem}
+}
+@media(min-width:70rem) and (max-width:82rem){
+ #graphHeader .packLabel{display:none}
+ #graphHeader{gap:.55rem}
 }
 @media(max-width:39.99rem){
  #reportNav{padding:.28rem .42rem;gap:.15rem}

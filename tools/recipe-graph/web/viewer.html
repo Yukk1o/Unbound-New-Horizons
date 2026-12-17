@@ -8,7 +8,7 @@ button,select,input{color:inherit;font:inherit;border:1px solid var(--line);bord
 button:hover,select:hover{background:#edf7f3;border-color:#8fbfb3}button:disabled{opacity:.38;cursor:default}
 :focus-visible{outline:3px solid #59bda6;outline-offset:1px}header,.row,nav,footer,.bar{display:flex;gap:10px;align-items:center}
 header{background:#103833;color:white;padding:14px 22px;flex-wrap:wrap;gap:18px}header strong{font-size:18px;letter-spacing:1px}header small{color:#a2cfc4;font:12px Consolas,monospace;letter-spacing:2px}
-.logo{width:34px;height:34px;color:#a1edbd}#searchbox{position:relative;flex:1;min-width:200px;max-width:570px;margin:auto}
+#searchbox{position:relative;flex:1;min-width:200px;max-width:570px;margin:auto}
 input{width:100%;background:#fff;color:#193531;padding-left:36px;cursor:text;font-size:16px}
 #searchbox:before{content:"";position:absolute;left:12px;top:12px;width:10px;height:10px;border:2px solid #668681;border-radius:50%}
 #searchbox:after{content:"";position:absolute;left:22px;top:25px;width:7px;height:2px;background:#668681;transform:rotate(45deg)}
@@ -65,8 +65,20 @@ __ASSETS_CSS__
 .conflictGrid span{padding:6px 2px;border:1px solid #c3dcd5;border-radius:5px;background:#eff8f5;text-align:center;overflow-wrap:anywhere;font-size:12px}
 </style>
 <div id="viewer">
-<button id="navToggle" aria-controls="reportNav" aria-expanded="true" aria-label="收起目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M9 4v16 M16 9l-3 3 3 3"/></svg></button>
-<header id="graphHeader"><div class="row"><svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12 18 5 31 12 18 19Z M5 12V25L18 32 31 25V12 M18 19V32 M11 9 24 16V22"/></svg><strong>配方图谱</strong><small id="packName"></small></div>
+<div id="scopeBar">
+  <div class="scopeMark">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="m16 2 12.5 7v14L16 30 3.5 23V9Z M3.5 9 16 16l12.5-7M16 16v14"/>
+      <path fill="currentColor" stroke="none" d="m16 6 6 3.4-6 3.3-6-3.3Z"/>
+      <path d="M8 16v4.3l4 2.2" stroke-linecap="round"/>
+    </svg>
+    <span>Modpack<span>Scope</span></span>
+  </div>
+  <button id="navToggle" aria-controls="reportNav" aria-expanded="true" aria-label="收起目录">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16M16.5 9l-3 3 3 3"/></svg>
+  </button>
+</div>
+<header id="graphHeader"><div class="row pageContext"><strong>配方图谱</strong><small id="packName" class="packLabel"></small></div>
 <div id="searchbox"><input id="search" type="search" placeholder="搜索名称、ID 或流体标签" aria-label="搜索资源或配方" autocomplete="off"><div id="hits"></div></div>
 <button id="health" style="color:#103833">检查报告</button><button hidden id="buildings" style="color:#103833">多方块</button><button id="assetsOpen" class="assetsOpen">游戏资源</button><select id="view" aria-label="分析口径"></select></header>
 __REPORT_HTML__
@@ -105,7 +117,7 @@ const {data,reportData,embeddedAssets,copyTemplate}=(()=>{
  return {data:JSON.parse(raw[0]),reportData:JSON.parse(raw[1]),embeddedAssets:JSON.parse(raw[2]),copyTemplate}
 })()
 const R=data.recipes, cfg=data.config
-$('packName').textContent=data.pack
+for(const tag of document.querySelectorAll('.packLabel'))tag.textContent=tag.title=data.pack
 document.title+=' · '+data.pack
 const packKey=data.pack.toLowerCase()
 const aliases=Object.assign(Object.create(null),data.aliases||{})

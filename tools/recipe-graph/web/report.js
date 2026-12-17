@@ -116,7 +116,6 @@ function reportPage(key,search=''){
 }
 function initReport(){
  const snapshot=data.diagnostics?.snapshot
- $('reportPack').textContent=data.pack
  $('reportSource').textContent=snapshot?.input==='datapacks'?'数据包局部分析':snapshot?.source==='runtime'?'运行时图':snapshot?.source?.startsWith('static')?'静态图':'配方图'
  const time=snapshot?.exportedAt||diff?.exportedAt||snapshot?.generatedAt
  if(time){

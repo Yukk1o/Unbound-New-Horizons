@@ -50,7 +50,7 @@
 #qPane footer{gap:14px}
 @media(max-width:850px){
  #questHeader{padding:8px;gap:7px;flex-wrap:wrap}
- #questHeader strong{flex:1}
+ #questHeader .pageContext{flex:1}
  #questHeader button{font-size:.83rem;padding-inline:.45rem}
  #qSearch{order:4;flex-basis:100%;max-width:none}
  #qBody{display:flex;flex-direction:column}
