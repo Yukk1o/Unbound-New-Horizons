@@ -46,12 +46,14 @@ class CodecEvidenceTests(unittest.TestCase):
 
             diff = run([sample])
             self.assertEqual(diff['evidenceCounts'], {'empty_output': 1})
+            self.assertEqual(diff['resolutionCounts'], {'blocked': 1})
             ai = Report(dict(recipes={}, views=dict(graph={}), runtime=diff)).query('recipe', rid)
             self.assertFalse(ai['inGraph'])
             self.assertEqual(ai['runtimeEvidence']['codecError'], 'codec encode failed')
             for bad in (run([sample, sample]), run([None]), run([sample], 'wrong')):
                 self.assertIn('probeWarning', bad)
                 self.assertEqual(bad['evidenceCounts'], {'review': 1})
+                self.assertEqual(bad['resolutionCounts'], {'review': 1})
             live['registeredItems'].append(item)
             path.write_bytes(json.dumps(live).encode())
             self.assertEqual(run([sample], hashlib.sha256(path.read_bytes()).hexdigest())['evidenceCounts'], {'review': 1})
@@ -72,6 +74,7 @@ class CodecEvidenceTests(unittest.TestCase):
             return codec_evidence(row, row, change, dict(sample, **override), None, {})[0]
 
         self.assertEqual(check(), 'sample_match')
+        self.assertEqual(check(trials=[dict(hit, selected="a:competitor")]), 'review')
         self.assertEqual(check(trials=[]), 'no_material')
         self.assertEqual(check(trials=[hit, hit]), 'review')
         self.assertEqual(check(grid=[]), 'review')
@@ -146,6 +149,34 @@ class CodecEvidenceTests(unittest.TestCase):
         self.assertIn('近似标签 #c:strings', result[1])
         self.assertNotIn('近似标签', codec_evidence(row, row, change, sample, None, {'c:strings': ['a:y']})[1])
         self.assertNotIn('#c:string', codec_evidence(row, row, change, sample, None, {})[1])
+        check = dict(slot=0, tag="c:string", present=False, members=0, control="c:strings", controlMatches=True)
+        tags = {"c:strings": ["minecraft:string"]}
+
+        def evaluate(checks, exported=tags):
+            trial = dict(sample["trials"][0], tagChecks=checks)
+            return codec_evidence(row, row, change, dict(sample, trials=[trial]), None, exported)
+
+        self.assertEqual(evaluate([check])[0], "empty_tag")
+        self.assertIn("未注册", evaluate([check])[1])
+        self.assertIn("已注册但无成员", evaluate([dict(check, present=True)])[1])
+        self.assertEqual(evaluate([check], {**tags, "c:string": ["a:member"]})[0], "no_match")
+        for invalid in [[], [check, check], [dict(check, slot=1)], [dict(check, slot=False)],
+                        [dict(check, members=False)], [dict(check, members=1)], [dict(check, tag="c:strings")],
+                        [dict(check, controlMatches=False)], [dict(check, control="c:unknown")]]:
+            self.assertEqual(evaluate(invalid)[0], "no_match")
+        raw["key"]["s"]["component"] = "extra"
+        self.assertEqual(evaluate([check])[0], "no_match")
+
+    def test_resolution_requires_actual_manager_selection_and_all_verified_values(self):
+        from recipe_graph.runtime.runtime_diff import resolution
+        sample = dict(trials=[dict(matches=True)])
+        self.assertEqual(resolution('r', 'sample_match', sample, {}, None)[0], "review")
+        sample["trials"][0]["selected"] = "r"
+        self.assertEqual(resolution('r', 'sample_match', sample, {}, None),
+                         ("sample", dict(matched=1, selected=1, tested=1)))
+        amount = dict(verified=True, declared=9, effective=1, field="count")
+        self.assertEqual(resolution("r", "quantity", None, {}, [amount])[0], "value")
+        self.assertEqual(resolution("r", "quantity", None, {}, [amount, dict(amount, verified=False)])[0], "review")
 
     def test_fields_must_be_isolated(self):
         cases = [('mekanism:reaction', dict(energyRequired=1000), 'energyRequired', dict(energyRequired=0), 'energy'),

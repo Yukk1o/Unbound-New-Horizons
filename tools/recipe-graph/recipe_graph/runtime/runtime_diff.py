@@ -357,6 +357,31 @@ def compare(static, runtime):
     return result
 
 
+RESOLUTIONS = {
+    "value": "已核实生效值", "metadata": "元数据差异", "sample": "仅指定组合通过",
+    "blocked": "已实测阻塞", "review": "待复核",
+}
+
+
+def resolution(key, status, sample, record, warnings):
+    """Scope the evidence separately from raw JSON differences and recipe availability."""
+    if status == "quantity" and warnings and all(w["verified"] is True for w in warnings):
+        return "value", {"values": [{k: w[k] for k in ("field", "declared", "effective")} for w in warnings]}
+    if status == "energy":
+        return "value", {"values": [dict(field="energyRequired", declared=record["json"]["energyRequired"],
+                                        effective=sample["energyRequired"])]}
+    if status in ("internal_id", "display"):
+        return "metadata", {}
+    if status in ("empty_output", "empty_tag"):
+        return "blocked", {}
+    if status == "sample_match":
+        hits = [t for t in sample["trials"] if t.get("matches") is True]
+        wins = sum(t.get("selected") == key for t in hits)
+        return ("sample" if wins and wins == len(hits) else "review"), dict(
+            matched=len(hits), selected=wins, tested=len(sample["trials"]))
+    return "review", {}
+
+
 def reconcile(data, static, runtime, source, digest):
     """Keep the raw codec comparison intact. Only attach observations from the exact snapshot."""
     from recipe_graph.adapters import PROBE
@@ -380,13 +405,15 @@ def reconcile(data, static, runtime, source, digest):
             data['probeWarning'] = '配方实测文件不可读'
     left, right = index(static), index(runtime)
     errors = {e.get('id'): e.get('error') for e in runtime['meta'].get('errors') or [] if isinstance(e, dict)}
-    verified = {w['id'] for w in data['quantityWarnings'] if w['verified'] is True}
+    amounts = defaultdict(list)
+    for warning in data['quantityWarnings']:
+        amounts[warning['id']].append(warning)
     findings = {}
     changes = {row['id']: row for row in data['changed']}
     for key in sorted(set(changes) | set(data['unverified'])):
         change = changes.get(key, {})
         status, note = 'review', change.get('reason') or errors.get(key) or '编码无法核对'
-        if key in verified:
+        if amounts.get(key) and all(w["verified"] is True for w in amounts[key]):
             status = 'quantity'
         extra = {}
         if key in observations and key in left and key in right:
@@ -402,9 +429,14 @@ def reconcile(data, static, runtime, source, digest):
             extra['codecError'] = errors[key]
         if key in data['missingOutputs']:
             extra['missingOutput'] = data['missingOutputs'][key]
-        findings[key] = dict(status=status, note=note, **extra)
+        outcome, details = resolution(key, status, extra.get('observation'), left.get(key), amounts.get(key))
+        if status == 'sample_match' and outcome == 'review':
+            note += '。缺少配方管理器选中本配方的记录'
+        findings[key] = dict(status=status, note=note, resolution=outcome, resolutionLabel=RESOLUTIONS[outcome],
+                             **details, **extra)
     data['reconciliation'] = findings
     data['evidenceCounts'] = dict(Counter(x['status'] for x in findings.values()))
+    data['resolutionCounts'] = dict(Counter(x['resolution'] for x in findings.values()))
 
 
 def report(static, kubejs, output, path=None):
@@ -428,6 +460,9 @@ def report(static, kubejs, output, path=None):
                            f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
         if data.get('probeWarning'):
             data['message'] += ' ' + data['probeWarning'] + '，未采用该探针数据。'
+        if data.get('resolutionCounts'):
+            data['message'] += ' 同 ID 差异核查结果为' + '、'.join(
+                f"{label} {data['resolutionCounts'].get(key, 0)}" for key, label in RESOLUTIONS.items()) + '。'
         if data['missingOutputs']:
             data['message'] += f" 服务端注册表确认 {len(data['missingOutputs'])} 条静态配方产物未注册，已阻止用于可达性推导。"
         if data['registryConflicts']:

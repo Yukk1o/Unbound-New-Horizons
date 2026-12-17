@@ -85,8 +85,12 @@ def prepare(folder, snapshot):
                         record['castingProbe'] = sample
                     elif sample.get('mode') == 'material' and sample == diff.get('reconciliation', {}).get(record['id'], {}).get('observation'):
                         record['craftProbe'] = sample
-        data.setdefault('interactions', {})['server'] = observed
-        data['washing'] = PROBE.verified_washing(data['washing'], observed)
+                        finding = diff['reconciliation'][record['id']]
+                        if finding.get('status') == 'empty_tag' and finding.get('resolution') == 'blocked':
+                            record['verifiedEmptyTag'] = finding['note']
+        if data['meta'].get('probeSnapshot') == digest:
+            data.setdefault('interactions', {})['server'] = observed
+            data['washing'] = PROBE.verified_washing(data['washing'], observed)
     live = folder / 'live'
     live.mkdir(exist_ok=True)
     if diff.get('exportedAt') != data['meta']['exportedAt']:
@@ -96,7 +100,7 @@ def prepare(folder, snapshot):
     for record in data['recipes']:
         key = record['id']
         evidence = diff.get('reconciliation', {}).get(key, {})
-        if (diff.get('snapshotSha256') == digest and record['layer'] == 'static-material-template'
+        if (record.get('craftProbe') and record['layer'] == 'static-material-template'
                 and evidence.get('status') == 'sample_match' and evidence['observation'].get('scannedMaterials')):
             record['materialSampleMatched'] = True
         source = baseline.get(aliases.get(key, key), {})

@@ -213,6 +213,9 @@ def codec_evidence(record, live, change, sample, missing, tags):
         if not hits:
             note = f"预览产物和槽数一致，{len(trials)} 个指定样本未匹配，保留阻塞"
             if not dynamic and tags:
+                from recipe_graph.extensions.modernfoundry import empty_slots
+                if proof := empty_slots(record, grid, trials[0], tags):
+                    return "empty_tag", "服务端拒绝必需槽位。" + proof + "。保留原标签，该配方不可用"
                 symbols = "".join(raw["pattern"])
                 rejected = trials[0].get("rejectedSlots", [])
                 # Rhino may serialize array indices as integral doubles.
@@ -230,6 +233,8 @@ def codec_evidence(record, live, change, sample, missing, tags):
             return "no_match", note
         if any(t.get("output") != sample["output"] or t.get("count") != sample["count"] for t in hits):
             return "review", "试制产物与预览不符"
+        if any("selected" in t and t["selected"] != key for t in hits):
+            return "review", "指定组合能直接组装，但服务端实际选中了其他配方"
         if sample["output"] in ("modernfoundry:fake_ingot", "modernfoundry:fake_storage_block") and any(
                 not t.get("resultMaterial") or t["resultMaterial"] != t.get("material") for t in hits):
             return "review", "试制结果未保留输入材料"
@@ -283,6 +288,9 @@ def prepare_cases(text, doc, targets):
     targets.update(x for x in graph.get("startupProbes", []) if not x.startswith(("@", "chem:", "fluid:")))
     targets.update(doc.get("removedOutputs", {}))
     fluids = sorted(set(doc["tags"].get("fluid", {}).get("c:creosote", [])))
+    from recipe_graph.extensions.modernfoundry import slot_tags
+    tags = {record["id"]: slots for record in doc.get("recipes", []) if (slots := slot_tags(record))}
+    text = text.replace("/*RG_SLOT_TAGS*/{}", json.dumps(tags))
     return text.replace("/*RG_PRESS_FLUIDS*/[]", json.dumps(fluids))
 
 

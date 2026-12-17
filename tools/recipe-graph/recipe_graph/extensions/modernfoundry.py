@@ -83,6 +83,55 @@ def input_compatibility(row, record, recipes, tags, registered, mods):
         return "possible", "金属熔炼模板，未找到对应标签或常见命名的注册物品", None
 
 
+def slot_tags(record):
+    """Only a plain, single required tag can establish an empty material slot."""
+    raw = record.get("json") or {}
+    if record.get("type") not in MATERIAL_CRAFT or not isinstance(raw, dict):
+        return {}
+    pattern = raw.get("pattern")
+    if (not isinstance(pattern, list) or not pattern or not all(isinstance(s, str) and s for s in pattern)
+            or len(set(map(len, pattern))) != 1 or not isinstance(raw.get("key"), dict)):
+        return {}
+    tags = {}
+    for index, key in enumerate("".join(pattern)):
+        ingredient = raw.get("key", {}).get(key)
+        if isinstance(ingredient, dict) and set(ingredient) == {"tag"} and isinstance(ingredient["tag"], str):
+            tags[str(index)] = ingredient["tag"]
+    return tags
+
+
+def empty_slots(record, grid, trial, tags):
+    """Require a server registry observation for every rejected slot and a positive control."""
+    expected = slot_tags(record)
+    slots = trial.get("rejectedSlots")
+    checks = trial.get("tagChecks")
+    items = [v for line in grid for v in line]
+    if (not expected or not slots or not isinstance(slots, list) or not isinstance(checks, list)
+            or len(checks) != len(slots) or not isinstance(tags, dict)
+            or not all(type(i) in (float, int) and 0 <= i < len(items) and int(i) == i for i in slots)
+            or len(set(slots)) != len(slots)):
+        return
+    result = {}
+    for row in checks:
+        if not isinstance(row, dict):
+            return
+        i = row.get("slot")
+        if type(i) not in (int, float) or i not in slots or i in result:
+            return
+        i = int(i)
+        tag = expected.get(str(i))
+        if (not tag or row.get("tag") != tag or type(row.get("present")) is not bool
+                or type(row.get("members")) is not int or row["members"] != 0 or tags.get(tag, []) != []):
+            return
+        other = tag[:-1] if tag.endswith("s") else tag + "s"
+        if (row.get("control") != other or row.get("controlMatches") is not True
+                or not isinstance(tags.get(other), list) or items[i] not in tags[other]):
+            return
+        reason = "已注册但无成员" if row["present"] else "未注册"
+        result[i] = f"第 {i + 1} 槽要求 #{tag}（{reason}），{items[i]} 通过 #{other} 对照"
+    return "。".join(result[k] for k in sorted(result))
+
+
 def sample_grid(raw):
     """One diagnostic example per known layout. Material stacks are constructed only inside the probe."""
     pattern = raw.get("pattern")
@@ -396,6 +445,8 @@ def reshape(kind, raw):
 
 
 def material_blocker(record, row):
+    if record.get("verifiedEmptyTag"):
+        return record["verifiedEmptyTag"]
     if record.get("materialSampleMatched"):
         return "匠魂部件试配通过，通用物品 ID 不区分材料，仅采信单独核实的材料分支"
     missing = sorted({x for slot in row["inputs"] if not slot["alts"] and slot.get("unresolved")
