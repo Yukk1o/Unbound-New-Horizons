@@ -173,6 +173,8 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 
 ### 首件与跨版本依赖核对
 
+用 `python ci.py run diagnose first mekanism:basic_sawing_factory --out out/live` 查看 `upgradeTrials`。临时服依次测试四对相邻设备，每次单独提供下级机器、安装器和钻石镐。只有安装器用尽、方块变为目标且采回一件对应物品才记为 `verified`。`missing` 按原图列出测试用物品中尚不可达的项，钻石镐是本次使用的工具，不代表唯一可用工具。`selfDrops` 统计 `loot` 中同名方块表的命中数。升级实测和同名掉落都不向图中补入机器，`commonMissing` 仍只描述启用配方。旧快照没有升级样本时 `upgradeTrials` 为空。
+
 例如 `python ci.py run diagnose first @built/unboundmm:assembly_foundry --out out/live`。`commonMissing` 列出共同缺少的直接单选槽，`upstreamProbes` 补充所有启用路线都需要的未到达核对项。每个槽位对候选取交集，同一配方对必需槽取并集，再对所有配方取交集，直到集合不变。范围限于已建图来源和 `startupProbes`，列表不代表先后顺序。应结合 `trial` 的补入结果和 `loot` 的具体战利品表判断。方块掉落自身不证明世界中存在可挖掘的首件。
 
 用 `python ci.py run diagnose first new_horizoncore:basic_laser_cutter --out out/live` 核对单一机器来源。`machineTrials` 记录同一组输入在不同设备上的结果。`sample.template` 是构造样本的配方，实际执行 ID 见 `execution.id`。`PRODUCED` 表示机器已完成并输出预期物品和数量，`NO_START` 表示这组输入在空机器中没有启动，`UNVERIFIED` 表示中断、异常或结果无法核实。测试直接提供原料、流体和电力，不代表玩家能取得首件。`crafts` 记录工作台配方和去掉前置的对照组。

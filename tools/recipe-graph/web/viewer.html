@@ -466,6 +466,11 @@ if(data.health){
      el('p',d,`服务端结构 ${scan.checked} · 失败 ${scan.failed} · 方块与固定物品命中 ${scan.hits.length}`+(scan.error||!scan.checked?' · 扫描不完整':''))
      for(const h of scan.hits)el('code',d,h.template+' · '+h.kind)
     }
+    if(check.selfDrops)el('p',d,`战利品命中 ${check.loot.length} 条，其中同名方块掉落 ${check.selfDrops} 条，需先找到方块。`)
+    for(const trial of check.upgradeTrials||[]){
+     el('p',d,'原地升级与采回 · '+(trial.verified?'实测成功':'待核实')+' · '+trial.inputs.map(label).join(' + '))
+     for(const x of trial.missing)jump(d,x,'升级实测缺少的前置 · '+label(x))
+    }
     for(const trial of check.machineTrials||[]){
      const s=trial.sample, t=el('details',d)
      el('summary',t,label(s.block)+' · '+({PRODUCED:'产出目标',NO_START:'样本未启动',UNVERIFIED:'待核实'})[trial.status])

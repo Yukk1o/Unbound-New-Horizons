@@ -84,6 +84,9 @@ def collect(graph, quests):
             if rid not in inactive:
                 must.append({s['choices'][0] for s in missing if len(s['choices']) == 1})
         status = health.get('evidence', {}).get('statuses', {}).get(item)
+        hits = ([r for r in loot.get('hits', []) + result.get('tagHits', []) if r['item'] == item]
+                if item in server.get('targets', []) and loot.get('checked') else None)
+        namespace, _, path = item.partition(':')
         checks[item] = dict(
             status='ESCAPABLE' if item in routes else 'UNSUPPORTED' if status == 'UNSUPPORTED' or not must else 'UNRESOLVED',
             route=routes.get(item), trial=trials.get(item), sources=sources,
@@ -92,8 +95,10 @@ def collect(graph, quests):
             rewards=[qid for qid, q in quests['book']['quests'].items()
                      if any(r.get('item') == item for r in q.get('rewards', []))],
             mobs=sorted(graph.get('mobSources', {}).get(item, [])),
-            loot=([r for r in loot.get('hits', []) + result.get('tagHits', []) if r['item'] == item]
-                  if item in server.get('targets', []) and loot.get('checked') else None),
+            loot=hits, selfDrops=(sum(r.get('table') == f'{namespace}:blocks/{path}' for r in hits)
+                                 if hits is not None else None),
+            upgradeTrials=[dict(t, missing=[x for x in t['inputs'] if x not in routes])
+                           for t in result.get('upgradeTrials', []) if t['target'] == item],
             trades=([r for r in server['trades']['offers'] if r['result'][0] == item]
                     if server.get('trades', {}).get('complete') else None),
             placement=graph.get('mining', {}).get('placements', {}).get(item),
@@ -129,6 +134,12 @@ def describe(checks):
             lines.append(f"  - 服务端结构模板 {scan['checked']}，失败 {scan['failed']}，方块与固定物品命中 {len(scan['hits'])}"
                          + ('，扫描不完整' if scan['error'] or not scan['checked'] else ''))
             lines.extend(f"    - `{row['template']}` · {row['kind']}" for row in scan['hits'][:8])
+        if check.get('selfDrops'):
+            lines.append(f"  - 其中 {check['selfDrops']} 条来自同名方块掉落表，不能单独证明首件可得")
+        for t in check.get('upgradeTrials', []):
+            outcome = '成功' if t['verified'] else '待核实'
+            missing = '缺少 ' + '、'.join(t['missing']) if t['missing'] else '图中前置齐备'
+            lines.append(f"  - 原地升级与采回实测 · {outcome} · {' + '.join(t['inputs'])} · {missing}")
         for obs in check.get('machineTrials', []):
             sample = obs['sample']
             inputs = '、'.join(f"{x} × {n}" for x, n in zip(sample['materials'], sample['amounts']))
