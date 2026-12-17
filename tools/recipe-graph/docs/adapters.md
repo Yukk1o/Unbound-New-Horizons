@@ -38,6 +38,7 @@ python ci.py static --out out/demo
 | 模组 ID | 扩展负责的行为 |
 | --- | --- |
 | `modernfoundry` | 匠魂移植版的工具定义、材料匹配、动态试配与数量核对。未适配 `tconstruct` |
+| `new_horizoncore` | 按 JAR 摘要核对电极成型机，保留 Java 加工条件和同次服务端的储能、进度、产出对照 |
 | `ae2` | 陨石、物质聚合器、浸水转化 |
 | `cyber_ware_port` | 生物来源、扫描和蓝图前置 |
 | `enderio` | 点火行为和炉类配方 |

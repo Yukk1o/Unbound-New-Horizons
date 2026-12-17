@@ -7,6 +7,7 @@ from pathlib import Path
 
 from recipe_graph.checks.progression import classify
 from recipe_graph.checks import regression, first_copy
+from recipe_graph.graph import assumptions
 
 
 def components(edges):
@@ -169,11 +170,14 @@ def inspect(graph, quests, rules, aliases=None):
         rows.append(dict(kind="quest_cycle", item=start, quest=start, inputs=internal, recipes=[],
                          path=witness(internal, start), titles={x: book[x].get("title", x) for x in group}))
     active, ignored = classify(sorted(rows, key=lambda r: r["item"]), rules, identity_key=key)
+    inactive = set(graph.get("solver", {}).get("inactive", ()))
     for category, dest in (("active", active), ("ignored", ignored)):
         dest.extend(r for r in quests["audit"][category] if r["kind"] == "cycle")
     for row in active + ignored:
         if row["kind"] == "dependency":
             row["verification"] = "首件来源待核实"
+            for step in row["steps"]:
+                step["review"] = first_copy.review_step(graph, step, inactive)
         elif row["kind"] == "quest_cycle":
             row["verification"] = "任务配置存在回路"
         else:
@@ -198,8 +202,8 @@ def markdown(report, name, limit=None):
             lines.append(f"- `{mod}` · UNSUPPORTED · {reason}")
         for item, entries in evidence["observations"].items():
             for entry in entries:
-                lines.append(f"- `{item}` · {entry['status']} · `{entry['dimension']}` · "
-                             f"`{entry['biome']}` · {entry['reason']}")
+                source = entry.get("machine") or f"{entry.get('dimension')}` · `{entry.get('biome')}"
+                lines.append(f"- `{item}` · {entry['status']} · `{source}` · {entry['reason']}")
         for machine, gap in evidence["removedMachines"].items():
             outputs = sorted(gap["dependentOutputs"])
             lines.append(f"- `{machine}` 合成已移除，暂未找到其他机器来源。"
@@ -209,6 +213,7 @@ def markdown(report, name, limit=None):
             for output in outputs[:limit]:
                 lines.append(f"  - `{output}` · " + "、".join(gap["dependentOutputs"][output]))
         lines.append("")
+    lines.extend(assumptions.describe(report.get("assumptions", {}), limit))
     trial = report.get("trial")
     if trial and not limit:
         lines.extend(["### 首件来源试算", "", "仅增加候选路线，保留其他原料和设备条件。试算不改变实际可达性和 CI 判定。", ""])
@@ -279,6 +284,13 @@ def markdown(report, name, limit=None):
                     tag = "机器" if step["machine"] else "原料"
                     origin = f" · `{step['origin']}`" if step.get("origin") else ""
                     lines.append(f"  - `{step['output']}` → `{step['input']}` · {tag}槽 {step['slot']} · `{step['recipe']}`{origin}")
+                    review = step.get("review", {})
+                    if review.get("alternatives"):
+                        lines.append(f"    - {review['total']} 条启用配方中，{len(review['alternatives'])} 条"
+                                     f"无需直接使用 `{step['input']}`，仍需核对上游前置。")
+                        for choices in review["shared"][:limit]:
+                            lines.append("    - 共同缺口 · " + " 或 ".join(choices[:limit]) +
+                                         (" 等" if limit and len(choices) > limit else ""))
             elif kind == "quest_cycle":
                 lines[heading] += " · " + " → ".join(f"{r['titles'][x]} (`{x}`)" for x in r["path"])
             else:
@@ -343,6 +355,8 @@ def runtime_aliases(folder):
 def write_reports(folder, graph, quests, rules, records=()):
     aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
+    quests["assumptions"] = report["assumptions"] = assumptions.quest_impact(
+        graph.get("health", {}).get("assumptions", {}), graph["routes"], quests["book"]["quests"])
     quests["firstCopy"] = report["firstCopy"] = first_copy.collect(graph, quests)
     report["conflicts"] = quests.get("audit", {}).get("conflicts", {})
     impact = quests.get("audit", {}).get("conflictImpact", {})

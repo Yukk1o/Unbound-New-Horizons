@@ -895,7 +895,7 @@ def main():
         from recipe_graph.sources import mining as world
         terrain_data = world.load()
         terrain_data["runtime"] = doc.get("meta", {}).get("source") == "runtime"
-        terrain_data["firstProbes"] = first_probes
+        terrain_data["firstProbes"] = [*first_probes, *doc.get("removedOutputs", {})]
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
         terrain_data["structureLoot"] = config.get("structureLoot", [])
@@ -939,10 +939,19 @@ def main():
             mob_items[item] = cur
     graph_recipes = [r for r in recipes if r.get("entity") is None]
 
-    special = {}
+    manifest = input_path.with_name("mods.json")
+    mods = json.loads(manifest.read_text("utf8")) if manifest.is_file() else None
+    special, operations, origins = {}, {}, {}
     if config.get("specialSources"):
         from recipe_graph.sources import special_sources
         special = special_sources.attach(input_path.parent, doc, graph_recipes, recipes_raw, loot_sources, tags)
+        for key, provider in enabled.items():
+            if hasattr(provider, "machine_sources") and mods and key in mods:
+                added, observations = provider.machine_sources(mods[key], doc, tags)
+                graph_recipes.extend(added)
+                operations[key] = observations
+                for r in added:
+                    origins[r["id"]] = {"jar": mods[key].get("jar"), "layer": "machine"}
         if mob_items is not loot_sources:
             for item, mobs in loot_sources.items():
                 mob_items[item] = sorted(set(mob_items.get(item, [])) | set(mobs))
@@ -1024,6 +1033,12 @@ def main():
         ordinary.difference_update(x for rule in dimensions.values() for x in rule.get("requires", []))
         ordinary.difference_update(mining["skippedBlocks"])
         ordinary = {x for x in ordinary if not x.endswith(("_pickaxe", "_ore"))}
+    # A deleted producer is evidence against assuming a free natural source.
+    # Keep explicit starts, mob drops and all independent production paths.
+    from recipe_graph.graph import assumptions
+    removed = assumptions.removed_roots(doc, ordinary, explicit_sources)
+    ordinary.difference_update(removed)
+    first_probes = _dedupe(first_probes + sorted(removed))
     active = [r for r in graph_recipes if not r.get("blockedReason") and (r["inputs"] or r["type"] in allowed_zero)]
     seeds = (explicit_sources, ordinary, accepted, drops - accepted, drop_gates(mob_items, mob_dimensions))
     routes = build_routes(active, consumers, *seeds)
@@ -1129,11 +1144,11 @@ def main():
         },
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
-                            targets, first_probes)
+                            targets, first_probes, seeds[4])
     from recipe_graph.graph.evidence import summarize
-    health["evidence"] = summarize(doc, mining, machines, producers, consumers, routes, mob_items)
-    manifest = input_path.with_name("mods.json")
-    mods = json.loads(manifest.read_text("utf8")) if manifest.is_file() else None
+    health["evidence"] = summarize(doc, mining, machines, producers, consumers, routes, mob_items, operations)
+    health["evidence"]["removedRoots"] = removed
+    health["assumptions"] = assumptions.replay(active, routes, seeds, removed, targets, bool(machines))
     health["inputGaps"] = input_gaps.explain_inputs(coverage, doc, tags, enabled, mods, routes)
     health["inputGapCounts"] = coverage["inputGapCounts"]
     health["inputGapTriage"] = coverage["inputGapTriage"]
@@ -1169,7 +1184,7 @@ def main():
                    "inactive": sorted(set(r["id"] for r in graph_recipes) - {r["id"] for r in active})},
         "snapshot": {k: meta[k] for k in ("source", "generatedAt", "exportedAt") if k in meta},
         "origins": {row["id"]: {k: row[k] for k in ("file", "jar", "layer") if row.get(k)}
-                    for row in recipes_raw if row.get("id")},
+                    for row in recipes_raw if row.get("id")} | origins,
         "health": health,
         "mining": mining,
         "structures": builds["structures"],

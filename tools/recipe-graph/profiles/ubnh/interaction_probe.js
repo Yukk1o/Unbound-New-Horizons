@@ -491,6 +491,7 @@ ServerEvents.tick(function (event) {
     if (report.targets.indexOf(conflictTargets[t])<0) report.targets.push(conflictTargets[t])
   }
   try { rgFactoryUpgrades(server.overworld(),report) } catch(e) {report.factoryUpgradeError=String(e)}
+  try { rgElectrodePress(server.overworld(),report) } catch(e) {report.electrodePressError=String(e)}
   try { rgPortClicks(server.overworld(),report) } catch(e) {report.portError=String(e)}
   try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
   rgSources(server,report)

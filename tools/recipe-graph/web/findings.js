@@ -97,6 +97,12 @@ function cycleSteps(box,steps){
   const row=resourceRow(li,s.output,{title:detail,rid:s.recipe,caption:s.machine?'机器前置':R[s.recipe]?processName(R[s.recipe][0]):''})
   el('code',row,s.recipe)
   if(s.origin)el('code',row,s.origin)
+  if(s.review?.alternatives.length){
+   const review=s.review
+   el('p',li,`${review.total} 条启用配方中有 ${review.alternatives.length} 条无需直接使用${label(s.input)}。仍需核对上游前置。`)
+   for(const xs of review.shared)el('p',li,'共同缺口 · '+xs.slice(0,3).map(label).join(' 或 ')+(xs.length>3?' 等 '+xs.length+' 项':''))
+   fold(li,'查看这些配方',p=>pageList(p,review.alternatives,id=>recipeEvidence(p,id)))
+  }
  }
 }
 function cycleChanges(box,c){
@@ -145,6 +151,8 @@ function reportTargets(box){
 function firstDetail(d,id,check){
  resourceRow(d,id,{title:'追溯 '+label(id)+' 的来源'})
  for(const x of check.commonMissing||[])resourceRow(d,x,{caption:'共同缺少'})
+ for(const xs of check.commonChoices||[])fold(d,'共同缺少一个可选槽位 · '+xs.length+' 选一',p=>pageList(p,xs,x=>resourceRow(p,x)))
+ if(check.machineChoices?.length>1)fold(d,'各路线均缺设备 · 至少需要其中一种',p=>pageList(p,check.machineChoices,x=>resourceRow(p,x)))
  for(const x of check.upstreamProbes||[])resourceRow(d,x,{caption:'上游共同前置'})
  firstEvidence(d,check)
  for(const [key,title] of [['rewards','任务奖励'],['mobs','生物掉落'],['loot','战利品表'],['trades','交易记录']]){
@@ -153,12 +161,23 @@ function firstDetail(d,id,check){
 }
 function reportFirst(box){
  reportIntro(box,'实测向机器或工作台提供了原料。能制作、升级或采回，仅证明该操作成立，仍要验证全部前置是否可达。')
+ for(const [key,a] of Object.entries(qr?.assumptions||{})){
+  const name=key==='removedRoots'?`取消 ${a.count} 项已删配方产物的默认来源`:`独立试停 ${a.count} 条设备未知配方`
+  fold(box,`${name} · 失去来源 ${a.lost} 项 · 阶段推迟 ${a.delayed} 项 · 影响 ${a.tasks.length} 个任务条件`,p=>{
+   noteBox(p,key==='removedRoots'?'本图已取消默认来源。仍需核实交易、战利品和世界生成。':'仅作敏感性试算，未改变实际图谱和门禁。')
+   for(const t of a.tasks){
+    resourceRow(p,t.witnesses[0],{title:(t.title&&t.title!==t.item?t.title:t.quest)+' · '+label(t.item),caption:t.after==null?'失去来源':`阶段 ${t.before} → ${t.after}`})
+    if(t.path?.length>1)el('p',p,'原依赖示例 · '+t.path.map(label).join(' → '))
+   }
+   if(a.types)rawEvidence(p,a.types,'设备未知的启用配方类型')
+  })
+ }
  const upgrades=health.upgradeTrials||[]
  if(upgrades.length)noteBox(box,'原地升级实测 '+upgrades.length+' 组，验证成功 '+upgrades.filter(r=>r.verified).length+' 组。')
- const names={UNRESOLVED:'待核实',ESCAPABLE:'图中可达',UNSUPPORTED:'来源未覆盖'}
+ const names={UNRESOLVED:'待核实',ESCAPABLE:'图中可达',UNSUPPORTED:'来源未覆盖',BLOCKED:'已知路线受阻'}
  findingList(box,firstCopies.map(([id,r])=>({
-  id,item:id,title:label(id),note:id,category:r.upgradeTrials?.length?'原地升级':names[r.status]||r.status,
-  badge:names[r.status]||r.status,words:[...terms(id),...r.sources.map(v=>v.recipe),...r.commonMissing.flatMap(terms)],
+  id,item:id,title:label(id),note:id,category:r.removed?.length?'配方已移除':r.upgradeTrials?.length?'原地升级':names[r.status]||r.status,
+  badge:names[r.status]||r.status,words:[...terms(id),...r.sources.map(v=>v.recipe),...(r.removed||[]).map(v=>v.recipe),...r.commonMissing.flatMap(terms)],
   draw:d=>firstDetail(d,id,r)
  })),{empty:'未导入首件核查结果。'})
 }

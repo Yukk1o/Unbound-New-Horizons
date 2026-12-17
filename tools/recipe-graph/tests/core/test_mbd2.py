@@ -23,6 +23,25 @@ def recipe():
 
 
 class MBD2Tests(unittest.TestCase):
+    def test_first_machine_cases_include_one_chemical_tank_and_prefer_own_template(self):
+        from recipe_graph.extensions.mbd2 import first_machine_cases
+        row = recipe()
+        row["json"]["inputs"].pop("fluid")
+        row["json"]["inputs"]["item"][0].pop("chance")
+        second = deepcopy(row)
+        second["id"] = "other"
+        second["type"] = second["json"]["type"] = "pack:other"
+        second["json"]["inputs"]["forge_energy"][0]["content"] = 20
+        rules = dict(firstMachineProbes={"x:plate": ["pack:press", "pack:other"]},
+                     machinesByType={"pack:press": ["x:block"], "pack:other": ["x:other"]})
+        for rows in ([row, second], [second, row]):
+            cases = first_machine_cases(rows, TAGS, rules)
+            self.assertEqual({(c["block"], c["template"], c["energy"]) for c in cases},
+                             {("x:block", "press", 100), ("x:other", "other", 20)})
+            self.assertTrue(all("chem:x:oxygen" in c["materials"] for c in cases))
+        row["json"]["inputs"]["mek_chemical"].append({"content": {"chemical": "x:second", "amount": 2}})
+        self.assertEqual(first_machine_cases([row], TAGS, rules), [])
+
     def test_first_machine_cases_include_alternatives_and_control(self):
         from recipe_graph.extensions.mbd2 import first_machine_cases
         row = recipe()

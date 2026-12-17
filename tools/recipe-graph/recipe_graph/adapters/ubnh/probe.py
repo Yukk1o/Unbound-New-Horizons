@@ -268,11 +268,22 @@ def install_probe(base):
     template = (extensions / 'modernfoundry_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'trade_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'ltxi_probe.js').read_text('utf8') + '\n' + template
+    template = (extensions / 'new_horizoncore_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'conflict_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'process_probe.js').read_text('utf8') + '\n' + template
     template = template.replace('__CONFLICT_CASES__', '/*RG_CASES*/[]')
     with (scripts / 'zzzz_interaction_probe.js').open('x', encoding='utf8') as f:
         f.write(template.replace('__WASHING__', json.dumps(cases)))
+
+
+def prepare_cases(text, doc, targets):
+    """Scan deleted outputs too. A loot hit alone is never a first copy."""
+    from recipe_graph.paths import rule_path
+    graph = json.loads(rule_path("graph").read_text("utf8"))
+    targets.update(x for x in graph.get("startupProbes", []) if not x.startswith(("@", "chem:", "fluid:")))
+    targets.update(doc.get("removedOutputs", {}))
+    fluids = sorted(set(doc["tags"].get("fluid", {}).get("c:creosote", [])))
+    return text.replace("/*RG_PRESS_FLUIDS*/[]", json.dumps(fluids))
 
 
 def verify(results):

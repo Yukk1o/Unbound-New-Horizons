@@ -544,6 +544,15 @@ python ci.py run cycle_gate out/live --mode strict
 
 ### 核对首件来源
 
+`cycle_report.json` 和 `quest_report.json` 的 `assumptions` 列出影响的任务与依赖示例。完整资源变化在 `recipe_graph.json` 的 `health.assumptions` 中。以下两项各自从相同的四阶段根集合、维度和掉落条件复算，不能直接相加。
+
+- `removedRoots` 对比以前将无配方产物当成普通根的结果。已删除配方且缺少独立来源的物品不再自动获得。保留真实配方、生物来源和显式起点。删除记录在 `health.evidence.removedRoots`。交易样本、结构模板、战利品命中和同名方块自掉落仅是核查线索。
+- `unknownMachines` 临时停用所有设备未知的启用配方，固定根集合，统计失去来源和推迟获得的资源。任务标签按所有候选中最早可达阶段判断。此试算不改正式图或门禁。`enderio_evolution:machine_upgrade` 使用有序合成的占用范围判定工作台前置。
+
+`new_horizoncore` 扩展通过 `inspect_jar` 采集模组摘要。启用 `specialSources` 时，`machine_sources(mod, doc, tags)` 返回附有设备条件的步骤和按产物索引的证据。当前版本电极成型机的内部储能禁止提取，工作逻辑又要求每刻提取 1024 FE。静态规则只认已核实的 JAR 摘要。服务端使用独立的方块实体，验证两种棒模具、8 份高密度焦煤粉和 500 mB `#fluid:c:creosote`，再分别去掉模具、少放粉末、少加流体和停电。证据保存在 `interactions.server.electrodePress`。版本不符、快照不匹配、标签回退或实测不完整时留作复核。已受阻的机器步骤保留在图中，不参与传播。
+
+`firstMachineProbes` 的 MBD2 实验支持一个流体输入罐和一个 Mekanism 化学品输入罐。含化学品的试验使用另一台空罐机器对照。样本结果只能说明给定条件下这台机器的反应，不能充当原料、电力、设备或世界生成的来源。
+
 检查结果的“待核实”表示在当前模型中缺少入口，按上面的模式判定。补全来源后重新求解，原先相连的大组可能拆成多个小组，因此应同时比较组内资源和具体路线。
 
 - 采集阶段按 NeoForge 全局掉落修改器列表及 KubeJS 数据覆盖解析 IE 的附加掉落。内置快照从 IE 12.4.2-194 读取，文件为 `data/ie_loot.json`。矮草和高草根据群系里的随机植被生成特征定位。未支持的掉落条件不放行。

@@ -96,6 +96,8 @@ def check_access(recipes, producers, routes):
     users = defaultdict(list)
     blocked = {}
     for r in recipes:
+        if r.get("blockedReason"):
+            continue
         for slot in r["inputs"]:
             choices = slot["alts"]
             if not choices or any(x in routes for x in choices):

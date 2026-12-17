@@ -8,6 +8,18 @@ from recipe_graph.reporting.diagnose import Report
 
 
 class FirstCopyTests(unittest.TestCase):
+    def test_chemical_probe_needs_empty_tank_control_and_consumption(self):
+        from recipe_graph.checks.first_copy import machine_trial
+        sample = dict(target="chip", count=1, materials=["m", "chem:test:gas"], amounts=[1, 2])
+        ok = dict(status="IDLE", ticks=10, id="chip_recipe", outputs=[["chip", 1]],
+                  chemicalInput=2, chemicalRemaining=0)
+        empty = dict(status="IDLE", ticks=0, id="null", outputs=[], chemicalInput=0, chemicalRemaining=0)
+        row = dict(sample=sample, execution=ok, withoutChemical=empty)
+        self.assertEqual(machine_trial(row)["status"], "PRODUCED")
+        for bad in [dict(row, withoutChemical=None), dict(row, withoutChemical=ok),
+                    dict(row, execution=dict(ok, chemicalRemaining=1)), dict(row, executionError="failed")]:
+            self.assertEqual(machine_trial(bad)["status"], "UNVERIFIED")
+
     def test_common_slots_ignore_disabled_and_keep_or(self):
         recipes = {'craft': {'type': 'craft', 'inputs': [{'alts': ['board']}, {'alts': ['a', 'b']}]},
                    'auto': {'type': 'auto', 'inputs': [{'alts': ['board']}, {'alts': ['a'], 'machine': True}]},

@@ -20,6 +20,9 @@ class MachineTests(unittest.TestCase):
         self.assertFalse(check_access(recipes, producers, routes)["possibleCycles"])
 
     def test_station_sizes(self):
+        for pattern, needed in [(["XX", "XX"], False), (["X X", " X "], True)]:
+            self.assertEqual(needs_table({"type": "enderio_evolution:machine_upgrade",
+                                          "json": {"pattern": pattern}}), needed)
         for pattern, needed in [(["XX ", "XX "], False), (["XXX"], True), (["X","X","X"], True)]:
             self.assertEqual(needs_table({"type": "mekanism:mek_data", "json": {"pattern": pattern}}), needed)
         self.assertTrue(needs_table({"type": "excessive_utilities:keep_paintbrush",

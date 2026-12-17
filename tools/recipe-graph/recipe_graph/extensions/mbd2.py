@@ -102,7 +102,7 @@ def first_machine_cases(records, tags, rules):
     """Bounded recipe witnesses, including comparison on another configured machine."""
     from itertools import islice, product
     targets = rules.get("firstMachineProbes", {})
-    cases, seen = [], set()
+    cases = {}
     for row in records:
         raw = row.get("json")
         if not isinstance(raw, dict) or not matches(row["type"], raw):
@@ -119,21 +119,22 @@ def first_machine_cases(records, tags, rules):
         if process.domain[5:] not in domains:
             continue
         choices = [sorted(s.choices) for s in process.slots]
-        if (any(x.startswith("chem:") for xs in choices for x in xs)
-                or sum(xs[0].startswith("fluid:") for xs in choices) > 1):
+        # The detached machine probe fills one tank per capability.
+        if any(sum(xs[0].startswith(prefix) for xs in choices) > 1 for prefix in ("chem:", "fluid:")):
             continue
         for materials in islice(product(*choices), 8):
             for domain in domains:
                 blocks = rules.get("machinesByType", {}).get(domain, [])
                 if len(blocks) == 1 and isinstance(blocks[0], str):
                     key = (target, domain, materials, tuple(s.count for s in process.slots))
-                    if key in seen:
+                    if key in cases and process.domain[5:] != domain:
                         continue
-                    seen.add(key)
-                    cases.append(dict(target=target, count=count, template=row["id"], block=blocks[0],
+                    # Prefer the machine's own FE rate and recipe over an otherwise
+                    # identical comparison sample from a different machine.
+                    cases[key] = dict(target=target, count=count, template=row["id"], block=blocks[0],
                                       domain="mbd2:" + domain, materials=list(materials),
-                                      amounts=[s.count for s in process.slots], energy=process.conditions.get("fePerTick", 0)))
-    return cases
+                                      amounts=[s.count for s in process.slots], energy=process.conditions.get("fePerTick", 0))
+    return list(cases.values())
 
 
 def balance(typ, raw, add):

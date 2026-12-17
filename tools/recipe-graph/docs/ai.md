@@ -189,7 +189,9 @@ Mekanism 探针覆盖锯木、熔炼、富集、粉碎、压缩、合并、提�
 
 - `commonMissing` 取所有启用配方共同缺失的单选项。多选标签和机器候选保留在 `sources[].missing`。空交集仍可能有不同缺口。`literalLines` 是物品 ID 在来源脚本的引用行，动态生成的配方可能没有对应行。
 - `crafts` 记录临时服用给定材料进行的工作台匹配和组装，`omit` 记录去掉的原料。机器配方从服务端导出核对，未模拟通电加工。`loot` 和 `trades` 为 null 表示没有此次核对数据，空列表仅表示已扫描范围内未命中。奖励、战利品、交易命中只作为线索。`trial.gain` 排除补入物本身，`rebuild` 为空表示单独补入后仍未找到再制路线。
-- `ESCAPABLE` 表示当前宽松图有路线，先检查 `route.phase` 判断根来源。`UNSUPPORTED` 表示来源证据不支持核实或无启用配方。`UNRESOLVED` 表示仍缺少首件证据。有限的试配与样本无法确认游戏中所有来源都已穷尽，因此不自动标记 `CONFIRMED` 死锁。
+- `ESCAPABLE` 表示当前宽松图有路线，先检查 `route.phase` 判断根来源。`BLOCKED` 表示当前已建模生产路径均有明确受阻证据，核对 `observations` 与 `sources[].blockedReason`。`UNSUPPORTED` 表示来源证据不支持核实或无启用配方。`UNRESOLVED` 表示仍缺少首件证据。有限的试配与样本无法确认游戏中所有来源都已穷尽，因此不自动标记 `CONFIRMED` 死锁。
+- `cycle` 的 `exampleSteps.rows[].review` 核对示例边是否必需。`alternatives` 列出允许省去该直接输入的配方。`shared` 与 `first.commonChoices` 保留槽内任选关系。即使能绕开某台机器，仍可能在上游依赖同一资源。`first.machineChoices` 表示各路线均缺设备时至少需要其中一种，实际要求见每条配方。
+- `first` 的 `removed` 记录已删除的配方和脚本，`trial.examples` 仅说明临时补入该资源后另解锁的路径。含化学品的 `machineTrials` 还保留 `withoutChemical` 空罐对照，检查输入数量、耗尽和空罐未启动后才标为 `PRODUCED`。
 - `cycle_trend.json` 的 `dependencyChanges` 对比前次报告中有共同节点的依赖组，列出新增和移出成员、产物与配方 ID 对以及必需槽位变化。`EXPANDED` 表示严格扩张，`SHRUNK` 表示缩小，`RESHAPED` 表示有增有减，`CHANGED` 表示成员相同但证据 ID 变化。合并或拆分时逐对列出。比较对象可能是上次失败的报告，增量门禁仍以成功基线的完整证据 ID 为准。
 
 ### 联合试算

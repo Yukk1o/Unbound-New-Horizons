@@ -42,7 +42,7 @@ function evidenceSections(box,kind){
    const ltx=data.mining.extensions?.ltxi
    if(ltx?.skip)el('p',mods,ltx.skip,'bad')
    for(const [item,observations] of Object.entries(h.evidence?.observations||{})){
-    for(const e of observations)jump(mods,item,label(item)+' · '+label('@dim/'+e.dimension)+' · '+e.reason)
+    for(const e of observations)jump(mods,item,label(item)+' · '+label(e.machine||'@dim/'+e.dimension)+' · '+e.reason)
    }
    for(const [machine,gap] of Object.entries(h.evidence?.removedMachines||{})){
     jump(mods,machine,label(machine)+' · 合成移除 · 仅此设备加工的未解锁产物 '+Object.keys(gap.dependentOutputs).length)
@@ -169,7 +169,10 @@ function evidenceSections(box,kind){
 }
 function firstEvidence(d,check){
  const jump=(parent,id,title)=>resourceRow(parent,id,{title})
+ for(const r of check.removed||[])el('p',d,'已移除 '+r.recipe+' · '+r.file+'，不假设为天然来源。')
+ for(const example of check.trial?.examples||[])resourceRow(d,example.item,{rid:example.recipe,caption:'补入后解锁'})
  for(const r of check.sources){
+  if(r.blockedReason)el('p',d,r.blockedReason,'bad')
   el('p',d,(r.inactive?'未启用 · ':'')+label(r.type)+' · '+(r.missing.map(s=>(s.machine?'机器 ':'')+s.choices.map(label).join(' 或 ')).join('、')||'槽位已满足'))
   el('code',d,r.recipe)
   if(r.origin)el('code',d,r.origin+(r.literalLines.length?' · 引用行 '+r.literalLines.join('、'):''))
@@ -189,6 +192,8 @@ function firstEvidence(d,check){
   const s=trial.sample, t=el('details',d)
   el('summary',t,label(s.block)+' · '+({PRODUCED:'产出目标',NO_START:'样本未启动',UNVERIFIED:'待核实'})[trial.status])
   el('p',t,s.materials.map((x,i)=>label(x)+' × '+s.amounts[i]).join('、'))
+  if(trial.controlError)el('p',t,trial.controlError,'bad')
+  else if(trial.withoutChemical&&trial.status==='PRODUCED')el('p',t,`加工 ${trial.execution.ticks} 刻，化学品耗尽，空罐对照未启动。`)
   el('code',t,trial.error||trial.executionError||(trial.status==='NO_START'?'样本配方 · '+s.template:trial.execution?.id||s.template))
  }
  for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):c.chip==='minecraft:air'?'电路槽为空':'完整输入')+' → '+(c.result?label(c.result)+(c.count?' × '+c.count:''):'未匹配'))

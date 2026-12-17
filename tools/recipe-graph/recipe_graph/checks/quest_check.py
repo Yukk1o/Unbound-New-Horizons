@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from recipe_graph.graph.mobdrops import build_routes, index_graph, pat_match
+from recipe_graph.graph import assumptions
 from recipe_graph.collection.quests import load_book
 from recipe_graph.checks.cycle_gate import write_reports, runtime_aliases
 from recipe_graph.checks.conflict_probe import analyze as conflict_impact
@@ -139,6 +140,7 @@ def report(result):
             lines.append("")
         lines.append("同一场景的跨任务顺序线索（物品可制作，直接前置至少一个物品未推导出）")
         lines.extend(f"- {x['quest']} · {x['item']}，前置 {','.join(x['parents'])}" for x in check["leads"])
+    lines.extend(assumptions.describe(result.get("assumptions", {}), None))
     lines += ["", "## 任务关系问题", ""] + [str(x) for x in result["issues"]]
     return "\n".join(lines) + "\n"
 

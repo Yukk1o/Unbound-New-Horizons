@@ -104,21 +104,34 @@ function rgMBDSearch(manager, s, obs, level) {
   var MapType = Java.loadClass('java.util.HashMap')
   var SetType = Java.loadClass('java.util.HashSet')
   var keys = new MapType()
-  var stacks = []
+  var stacks = [], kinds = [], chemical = -1
   for (var i=0;i<s.materials.length;i++) {
     var key = s.materials[i]
-    stacks.push(key.indexOf('fluid:')===0 ? Fluid.of(key.substring(6),s.amounts[i]) : Item.of(key,s.amounts[i]))
+    if (key.indexOf('chem:')===0) {
+      if (!s.template || chemical!==-1) throw Error('unsupported chemical sample')
+      var chemicals=Java.loadClass('mekanism.api.MekanismAPI').CHEMICAL_REGISTRY
+      var Stack=Java.loadClass('mekanism.api.chemical.ChemicalStack')
+      var substance=chemicals.get(RL.parse(key.substring(5)))
+      if (String(chemicals.getKey(substance))!==key.substring(5)) throw Error('unknown chemical '+key)
+      stacks.push(new Stack(substance,s.amounts[i]))
+      kinds.push('mek_chemical')
+      chemical=i
+    } else {
+      var liquid=key.indexOf('fluid:')===0
+      stacks.push(liquid ? Fluid.of(key.substring(6),s.amounts[i]) : Item.of(key,s.amounts[i]))
+      kinds.push(liquid?'fluid':'item')
+    }
   }
   // Same item/fluid keys as ItemSlotCapabilityTrait and FluidTankCapabilityTrait.
   var caps = lookup.getIndexedCapabilities().iterator()
   while (caps.hasNext()) {
     var cap = caps.next()
     var name = String(cap.name)
-    if (name !== 'item' && name !== 'fluid') continue
+    if (name !== 'item' && name !== 'fluid' && name !== 'mek_chemical') continue
     var available = new SetType()
     for (var n=0;n<stacks.length;n++) {
-      if ((s.materials[n].indexOf('fluid:')===0) !== (name==='fluid')) continue
-      available.add(name==='fluid' ? stacks[n].getFluid() : stacks[n].getItem())
+      if (kinds[n]!==name) continue
+      available.add(name==='fluid' ? stacks[n].getFluid() : name==='mek_chemical' ? stacks[n].getChemical() : stacks[n].getItem())
     }
     keys.put(cap,available)
   }
@@ -140,11 +153,11 @@ function rgMBDSearch(manager, s, obs, level) {
           ok = content.perTick && Number(need)<=s.energy
           continue
         }
-        if (content.perTick || (channel !== 'fluid' && channel !== 'item')) {ok=false; break}
-        var amount = channel==='fluid' ? need.amount() : need.count()
+        if (content.perTick || (channel !== 'fluid' && channel !== 'item' && channel!=='mek_chemical')) {ok=false; break}
+        var amount = channel==='item' ? need.count() : need.amount()
         for (var k=0;k<left.length && amount>0;k++) {
-          if (!left[k] || (s.materials[k].indexOf('fluid:')===0)!==(channel==='fluid')) continue
-          if (!need.ingredient().test(stacks[k])) continue
+          if (!left[k] || kinds[k]!==channel) continue
+          if (!(channel==='mek_chemical' ? need.testType(stacks[k]) : need.ingredient().test(stacks[k]))) continue
           var taken = Math.min(left[k],amount)
           left[k]-=taken
           amount-=taken
@@ -160,7 +173,7 @@ function rgMBDSearch(manager, s, obs, level) {
   if (s.ports) obs.ports=s.ports
   // Detached block entities, never installed in the world. The level supplies
   // the profiler and recipe manager. A new instance isolates each experiment.
-  function run(cached, seed, reverse) {
+  function run(cached, seed, reverse, omitChemical) {
     var block = registry.BLOCK.get(RL.parse(s.block))
     var Pos = Java.loadClass('net.minecraft.core.BlockPos')
     var be = block.newBlockEntity(new Pos(0,level.getMaxBuildHeight()+16,0),block.defaultBlockState())
@@ -211,12 +224,19 @@ function rgMBDSearch(manager, s, obs, level) {
       if (!ports.IN_forge_energy) throw Error('missing power port')
       var power=ports.IN_forge_energy.storage
       power.receiveEnergy(100000000,false)
+      var result={outputs:[]}
       for(var index=0;index<stacks.length;index++) {
         var h=reverse?stacks.length-1-index:index
-        if (s.materials[h].indexOf('fluid:')===0) ports.IN_fluid.storages[0].setFluid(stacks[h].copy())
+        if (kinds[h]==='mek_chemical') {
+          if (!ports.IN_mek_chemical) throw Error('missing chemical input port')
+          var chemicalTank=ports.IN_mek_chemical.storages[0]
+          if (!chemicalTank.getStack().isEmpty()) throw Error('chemical tank not empty')
+          if (!omitChemical) chemicalTank.setStack(stacks[h].copy())
+          result.chemicalInput=Number(chemicalTank.getStack().getAmount())
+        }
+        else if (kinds[h]==='fluid') ports.IN_fluid.storages[0].setFluid(stacks[h].copy())
         else ports.IN_item.storage.setStackInSlot(slot++,stacks[h].copy())
       }
-      var result={outputs:[]}
       if (cached) logic.setLastRecipe(manager.byKey(RL.parse(cached)).get().value().copy())
       logic.findAndHandleRecipe()
       result.id=String(logic.getLastOriginRecipe() || (logic.getLastRecipe() && logic.getLastRecipe().id))
@@ -229,6 +249,7 @@ function rgMBDSearch(manager, s, obs, level) {
       }
       result.ticks=t
       result.status=String(logic.getStatus())
+      if (chemical!==-1) result.chemicalRemaining=Number(ports.IN_mek_chemical.storages[0].getStack().getAmount())
       if (!out && tank) {
         var fluid=tank.getFluid()
         var name='fluid:'+String(registry.FLUID.getKey(fluid.getFluid()))
@@ -258,6 +279,7 @@ function rgMBDSearch(manager, s, obs, level) {
   }
   try {
     obs.execution=run(null)
+    if (chemical!==-1) obs.withoutChemical=run(null,null,false,true)
     if(s.template) return  // First-copy probes use only a fresh machine.
     if(stacks.length>1) obs.reversed=run(null,null,true)
     obs.trials=[]

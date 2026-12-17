@@ -159,6 +159,8 @@ if __name__ == '__main__':
                 targets = set()
                 cases = samples(doc["recipes"], doc["tags"]["item"],
                                 registries=doc["tags"], enabled=doc.get("extensions", ()), targets=targets)
+                if hasattr(PROBE, "prepare_cases"):
+                    text = PROBE.prepare_cases(text, doc, targets)
                 text = text.replace("/*RG_TARGETS*/[]", json.dumps(sorted(targets)))
                 if MACHINES.is_file():
                     config = json.loads(MACHINES.read_text("utf-8-sig"))

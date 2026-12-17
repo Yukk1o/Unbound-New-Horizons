@@ -1,5 +1,5 @@
 """Container transfers and single-resource startup checks on the gated graph."""
-from collections import deque
+from collections import defaultdict, deque
 
 
 def upgrade_recipes(doc, enabled):
@@ -50,8 +50,15 @@ def bucket_recipes(fluids):
             yield recipe
 
 
-def startup_report(producers, consumers, routes, cycles, targets, probes):
+def startup_report(producers, consumers, routes, cycles, targets, probes, gates=None):
     """Propagate only the delta from one seed. Keep all AND slots and OR choices."""
+    drops = defaultdict(list)
+    for item, dims in sorted((gates or {}).items()):
+        if item not in routes:
+            for dim in dims:
+                drops[dim].append(item)
+    watched = set(probes) | set(targets)
+
     def missing(r, extra):
         return [s for s in r["inputs"] if not any(x in routes or x in extra for x in s["alts"])]
 
@@ -59,18 +66,28 @@ def startup_report(producers, consumers, routes, cycles, targets, probes):
         added = {seed}
         queue = deque([seed])
         restarts = set()
+        unlocked = []
+
+        def unlock(out, recipe):
+            if out not in routes and out not in added:
+                added.add(out)
+                queue.append(out)
+                if len(unlocked) < 8 or out in watched:
+                    unlocked.append({"item": out, "recipe": recipe})
+
         while queue:
-            for r, _ in consumers.get(queue.popleft(), ()):
+            item = queue.popleft()
+            for drop in drops.get(item, ()):
+                unlock(drop, None)
+            for r, _ in consumers.get(item, ()):
                 if missing(r, added):
                     continue
                 for out in r["outputs"]:
                     if out == seed:
                         restarts.add(r["id"])
-                    if out not in routes and out not in added:
-                        added.add(out)
-                        queue.append(out)
+                    unlock(out, r["id"])
         return {"item": seed, "gain": len(added) - 1, "targets": sorted((added - {seed}).intersection(targets)),
-                "rebuild": sorted(restarts)}
+                "rebuild": sorted(restarts), "examples": unlocked}
 
     closed = []
     for machine, steps in cycles.items():
@@ -79,6 +96,7 @@ def startup_report(producers, consumers, routes, cycles, targets, probes):
         if all(producers.get(x) and all(any(s["alts"] and group.issuperset(s["alts"])
                                           for s in missing(r, ())) for r in producers[x]) for x in group):
             closed.append(machine)
-    trials = [simulate(x) for x in sorted(set(probes) | cycles.keys()) if x not in routes and x in producers]
+    trials = [simulate(x) for x in sorted(set(probes) | cycles.keys())
+              if x not in routes and (x in producers or x in consumers or x in drops)]
     return {"targets": {x: x in routes for x in targets}, "closedCycles": sorted(closed),
             "trials": sorted(trials, key=lambda t: -t["gain"])}

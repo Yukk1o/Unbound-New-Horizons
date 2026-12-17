@@ -13,6 +13,7 @@ REGISTRY = {
     "forestry": "forestry",
     "ltxi": "ltxi",
     "unbound": "unbound",
+    "new_horizoncore": "new_horizoncore",
     "mmcr": "mmcr",
     "mbd2": "mbd2",
     "modernfoundry": "modernfoundry",

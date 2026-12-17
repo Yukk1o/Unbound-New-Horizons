@@ -44,6 +44,14 @@ def machine_trial(row):
     sample = row['sample']
     run = row.get('execution') or {}
     status = 'UNVERIFIED'
+    chemical = [i for i, x in enumerate(sample['materials']) if x.startswith('chem:')]
+    if chemical:
+        empty = row.get('withoutChemical') or {}
+        if (len(chemical) != 1 or run.get('chemicalInput') != sample['amounts'][chemical[0]]
+                or run.get('chemicalRemaining') != 0 or empty.get('chemicalInput') != 0
+                or empty.get('chemicalRemaining') != 0 or empty.get('status') != 'IDLE'
+                or empty.get('ticks') != 0 or empty.get('outputs') != [] or empty.get('id') != 'null'):
+            return dict(row, status=status, controlError='化学品消耗或空罐对照不符合预期')
     if not (row.get('error') or row.get('executionError')) and run.get('status') == 'IDLE':
         if (run.get('outputs') == [[sample['target'], sample['count']]] and run.get('id') not in (None, 'null', '')
                 and run.get('ticks', 0) > 0):
@@ -62,6 +70,35 @@ def structure_scan(server, item):
                 hits=[x for x in scan.get('hits', []) if x['item'] == item])
 
 
+def missing_slots(row, routes):
+    return [{'slot': i, 'machine': bool(s.get('machine')), 'choices': sorted(set(s['alts'])),
+             'raw': s.get('raw', [])} for i, s in enumerate(row['inputs'], 1)
+            if not any(x in routes for x in s['alts'])]
+
+
+def shared_slots(branches):
+    """Intersect whole slots, keeping A OR B distinct from A AND B."""
+    if not branches:
+        return [], []
+    requirements = [{tuple(s['choices']) for s in slots if s['choices']} for slots in branches]
+    shared = [list(c) for c in sorted(set.intersection(*requirements))]
+    machines = [{x for s in slots if s['machine'] for x in s['choices']} for slots in branches]
+    # If every branch lacks a machine, at least one of these is necessary.
+    # Some branches can have further prerequisites, including other machines.
+    return shared, sorted(set.union(*machines)) if all(machines) else []
+
+
+def review_step(graph, step, inactive):
+    """Explain the example edge against all active producers, including slots outside this SCC."""
+    routes = graph['routes']
+    branches = {rid: missing_slots(graph['recipes'][rid], routes)
+                for rid in sorted(graph['producers'][step['output']]) if rid not in inactive}
+    shared, machines = shared_slots(list(branches.values()))
+    alternatives = [rid for rid, slots in branches.items()
+                    if not any(s['choices'] == [step['input']] for s in slots)]
+    return dict(total=len(branches), alternatives=alternatives, shared=shared, machines=machines)
+
+
 def collect(graph, quests):
     health = graph.get('health', {})
     server = health.get('interactions', {}).get('server', {})
@@ -72,26 +109,38 @@ def collect(graph, quests):
     checks = {}
     dependencies = required_probes(graph, inactive, health.get('firstProbes', []))
     for item in health.get('firstProbes', []):
-        sources, must = [], []
+        sources, branches = [], []
         for rid in sorted(graph['producers'].get(item, [])):
             recipe = graph['recipes'][rid]
             origin = graph.get('origins', {}).get(recipe.get('source', rid), {}).get('file')
-            missing = [{'slot': i, 'machine': bool(s.get('machine')), 'choices': sorted(set(s['alts'])),
-                        'raw': s.get('raw', [])} for i, s in enumerate(recipe['inputs'], 1)
-                       if not any(x in routes for x in s['alts'])]
+            missing = missing_slots(recipe, routes)
             sources.append(dict(recipe=rid, type=recipe['type'], origin=origin, literalLines=references(origin, item),
-                                missing=missing, inactive=rid in inactive))
+                                missing=missing, inactive=rid in inactive, blockedReason=recipe.get('blockedReason')))
             if rid not in inactive:
-                must.append({s['choices'][0] for s in missing if len(s['choices']) == 1})
-        status = health.get('evidence', {}).get('statuses', {}).get(item)
+                branches.append(missing)
+        shared, machines = shared_slots(branches)
+        must = {xs[0] for xs in shared if len(xs) == 1}
+        evidence = health.get('evidence', {})
+        status = evidence.get('statuses', {}).get(item)
+        observations = evidence.get('observations', {}).get(item, [])
+        blocked = {entry.get('recipe') for entry in observations if entry['status'] == 'BLOCKED'}
+        if item in routes:
+            verdict = 'ESCAPABLE'
+        elif sources and all(r['inactive'] and r['recipe'] in blocked for r in sources):
+            verdict = 'BLOCKED'
+        else:
+            verdict = 'UNSUPPORTED' if status == 'UNSUPPORTED' or not branches else 'UNRESOLVED'
         hits = ([r for r in loot.get('hits', []) + result.get('tagHits', []) if r['item'] == item]
                 if item in server.get('targets', []) and loot.get('checked') else None)
         namespace, _, path = item.partition(':')
         checks[item] = dict(
-            status='ESCAPABLE' if item in routes else 'UNSUPPORTED' if status == 'UNSUPPORTED' or not must else 'UNRESOLVED',
+            status=verdict,
             route=routes.get(item), trial=trials.get(item), sources=sources,
-            upstreamProbes=sorted(dependencies.get(item, set()) - {item} - (set.intersection(*must) if must else set())),
-            commonMissing=sorted(set.intersection(*must)) if must else [],
+            removed=evidence.get('removedRoots', {}).get(item, []),
+            observations=observations,
+            upstreamProbes=sorted(dependencies.get(item, set()) - {item} - must),
+            commonMissing=sorted(must), commonChoices=[xs for xs in shared if len(xs) > 1],
+            machineChoices=machines,
             rewards=[qid for qid, q in quests['book']['quests'].items()
                      if any(r.get('item') == item for r in q.get('rewards', []))],
             mobs=sorted(graph.get('mobSources', {}).get(item, [])),
@@ -118,15 +167,23 @@ def describe(checks):
         trial = check['trial']
         gain = f" · 补入后另解锁 {trial['gain']} 项" if trial else ''
         lines.append(f"- `{item}` · {check['status']}{gain}")
+        if trial and trial.get('examples'):
+            lines.append('  - 试算解锁示例 ' + '、'.join(f"`{e['item']}`（`{e['recipe'] or '维度掉落'}`）" for e in trial['examples']))
+        for removed in check.get('removed', []):
+            lines.append(f"  - 已移除 `{removed['recipe']}` · `{removed.get('file')}`，不假设为天然来源")
         if check['commonMissing']:
             lines.append('  - 各路线共同缺少 ' + '、'.join(check['commonMissing']))
+        for choices in check.get('commonChoices', []):
+            lines.append('  - 各路线共同缺少一个可选槽位 · ' + ' 或 '.join(choices))
+        if len(check.get('machineChoices', [])) > 1:
+            lines.append('  - 每条路线都缺少设备，至少需要其中一种 · ' + ' 或 '.join(check['machineChoices']))
         if check.get('upstreamProbes'):
             lines.append('  - 所有启用路线还需经过的上游核对项 ' + '、'.join(check['upstreamProbes']))
         for r in check['sources']:
             hint = '、'.join(map(str, r['literalLines']))
             origin = (r['origin'] or r['type']) + (f' 第 {hint} 行' if hint else '')
             missing = ['机器 ' + ' 或 '.join(s['choices']) if s['machine'] else ' 或 '.join(s['choices']) or '空槽' for s in r['missing']]
-            note = '未启用' if r['inactive'] else '缺少 ' + '、'.join(missing) if missing else '槽位已满足'
+            note = (r.get('blockedReason') or '未启用') if r['inactive'] else '缺少 ' + '、'.join(missing) if missing else '槽位已满足'
             lines.append(f"  - `{r['recipe']}` · {origin} · {note}")
         if (placement := check.get('placement')) is not None:
             lines.append(f"  - 生成位置 {len(placement['locations'])}，生成配置与结构引用 {len(placement['references'])}")
@@ -145,6 +202,10 @@ def describe(checks):
             sample = obs['sample']
             inputs = '、'.join(f"{x} × {n}" for x, n in zip(sample['materials'], sample['amounts']))
             lines.append(f"  - 机器实测 `{sample['block']}` · {obs['status']} · {inputs}")
+            if obs.get('controlError'):
+                lines.append('    - ' + obs['controlError'])
+            elif obs.get('withoutChemical') and obs['status'] == 'PRODUCED':
+                lines.append(f"    - 加工 {obs['execution']['ticks']} 刻，化学品耗尽，空罐对照未启动")
         for r in check['crafts']:
             case = '去掉 ' + r['omit'] if r['omit'] else '电路槽为空' if r['chip'] == 'minecraft:air' else '完整输入'
             quantity = f" × {r['count']}" if r.get('count') else ''

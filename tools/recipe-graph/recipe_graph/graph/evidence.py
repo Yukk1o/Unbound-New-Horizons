@@ -2,8 +2,11 @@
 from collections import Counter
 
 
-def summarize(doc, mining, machines, producers, consumers, routes, mob_items):
+def summarize(doc, mining, machines, producers, consumers, routes, mob_items, operations=None):
     observations, skipped = {}, {}
+    for provider, entries in (operations or {}).items():
+        for item, entry in entries.items():
+            observations.setdefault(item, []).append(dict(entry, provider=provider))
     for provider, info in mining.get("extensions", {}).items():
         if info.get("skip"):
             skipped[provider] = info["skip"]

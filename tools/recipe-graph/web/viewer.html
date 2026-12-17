@@ -388,8 +388,9 @@ function draw(state){
  const mob=tab===2
  const detail=$('detail');detail.replaceChildren();el('h2',detail,'当前配方')
  const evidence=data.health?.evidence
+ for(const r of evidence?.removedRoots?.[focusId]||[])el('p',detail,'配方已移除 · '+r.recipe+' · '+r.file,'bad')
  for(const e of evidence?.observations?.[focusId]||[]){
-  el('p',detail,label('@dim/'+e.dimension)+' · '+e.biome+' · '+e.reason)
+  el('p',detail,(e.machine?label(e.machine):label('@dim/'+e.dimension)+' · '+e.biome)+' · '+e.reason)
  }
  for(const [item,gap] of Object.entries(evidence?.removedTravel||{})){
   if(item===focusId){

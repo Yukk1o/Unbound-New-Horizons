@@ -3,7 +3,13 @@
     "new_horizoncore:basic_laser_cutter": ["unbound:advanced_assembling", "unbound:assembling"],
     "new_horizoncore:advanced_laser_cutter": ["unbound:advanced_assembling", "unbound:assembling"],
     "kubejs:advanced_sensor": ["unbound:assembling", "unbound:advanced_assembling"],
-    "kubejs:flawless_diamond": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"]
+    "kubejs:flawless_diamond": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:chip_die": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:etched_wafer": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:soc_die": ["new_horizoncore:advanced_laser_cutting"],
+    "kubejs:soc_chip": ["unbound:advanced_assembling"],
+    "kubejs:soc_substrate": ["unbound:advanced_assembling"],
+    "new_horizoncore:electrode_press": ["unbound:advanced_assembling"]
   },
   "probePorts": {
     "new_horizoncore:chemical_reactor": [
@@ -15,6 +21,7 @@
   "craftingTypes": {
     "shaped": [
       "enderio:shaped_entity_storage",
+      "enderio_evolution:machine_upgrade",
       "excessive_utilities:keep_paintbrush",
       "excessive_utilities:shaped_unstable",
       "hilt:crafting_shaped_retextured",

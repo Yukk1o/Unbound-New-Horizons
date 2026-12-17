@@ -67,7 +67,10 @@ class Report:
         phase = self.info.get("phases", {}).get(x)
         return {"status": self.evidence.get("statuses", {}).get(x),
                 "observations": self.evidence.get("observations", {}).get(x, []),
-                "removedRecipes": self.machine_gaps.get(x, self.travel_gaps.get(x, {})).get("removed", []),
+                "removedRecipes": self.evidence.get("removedRoots", {}).get(x) or
+                                  self.machine_gaps.get(x, self.travel_gaps.get(x, {})).get("removed", []),
+                "assumptions": {k: check["items"][x] for k, check in self.health.get("assumptions", {}).items()
+                                if x in check["items"]},
                 "simulatedConflictLoss": self.conflict_impact.get("causes", {}).get(x),
                 "missingTravelItems": [k for k, v in self.travel_gaps.items() if x in v["destinations"]],
                 "missingMachines": [m for m, gap in self.machine_gaps.items() if x in gap["dependentOutputs"]],
@@ -200,6 +203,7 @@ class Report:
                     "skippedExtensions": self.evidence.get("skipped"),
                     "evidenceCounts": self.evidence.get("counts"),
                     "removedMachines": sorted(self.machine_gaps),
+                    "assumptions": self.quests.get("assumptions", {}),
                     "firstProbes": sorted(self.quests.get("firstCopy", {})),
                     "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
@@ -237,6 +241,7 @@ class Report:
             steps = [dict(s, anchor=loop["anchor"]) for loop in row.get("requiredLoops", []) for s in loop["steps"]]
             return {"id": key, "verification": row["verification"], "path": row["path"],
                     "members": self.page(self.quests["cycleMembers"][key]) if key in self.quests.get("cycleMembers", {}) else None,
+                    "exampleSteps": self.page(row["steps"]),
                     "steps": self.page(steps or row["steps"]), "differences": row.get("runtimeDifferences", {})}
         if action == "recipe" and key not in self.recipes and key in self.reconciliation:
             return {"id": key, "runtimeEvidence": self.reconciliation[key], "inGraph": False}
