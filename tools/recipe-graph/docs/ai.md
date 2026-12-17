@@ -4,6 +4,8 @@
 
 ## 核对服务端差异
 
+两张图的结论不一致时，先运行 `python ci.py run graph_diff out`。查看 `graph_diff.json` 的 `recipeChanges`、`routeChanges`、`phaseChanges`、`targets` 和 `cycles`，再分别对两份 HTML 运行 `diagnose recipe` 或 `diagnose trace`。`witnesses[].equalAfterOrdering` 为真只说明统一排序后首条路线和选料相同。不要用它忽略产量、任务和来源差异。`evidence` 按配方 ID 保留原始差异判读，字段定义见[双图对账](reference.md#静态图与运行时图对账)。
+
 先读 `diagnose summary` 的 `runtimeEvidenceCounts` 和分页的 `runtimeEvidence`，再按配方 ID 查询 `recipe`。即使服务端编码失败、配方未入图，也能查到 `inGraph: false`、`runtimeEvidence.codecError` 和实测记录。网页从「主线检查 → 实测与计算核对」进入。原始字段和数量仍在 `runtime_diff.json` 的 `changed`、`unverified`、`quantityWarnings`。
 
 | `reconciliation` 状态 | 能确认的范围 |

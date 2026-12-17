@@ -19,7 +19,7 @@ finish() {
   local status=$?
   set +e
   for f in "$server"/{logs/latest.log,logs/kubejs/server.log,compat.json,kubejs/exported/$export_file,kubejs/exported/interaction_probe.json} \
-           "$out"/{runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md}; do
+           "$out"/{graph_diff.json,graph_diff.md,runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md}; do
     if [[ -f "$f" ]]; then cp "$f" /result/; fi
   done
   for f in index.html cycle_report.json cycle_report.md cycle_trend.json ci_baseline.json ci_trend.json ci_trend.md audit_report.json audit_report.md normalization_coverage.json mob_drops_report.md quest_report.md; do
@@ -63,6 +63,8 @@ if (( static_status )); then tail -40 /result/static/check.log; fi
 if (( static_status && static_status != 2 )); then exit "$static_status"; fi
 if (( live_status && live_status != 2 )); then exit "$live_status"; fi
 printf '%s\n' "$export_file" > /result/export-name.txt
+stage "paired graph reconciliation"
+python ci.py run graph_diff "$out" --summary "$GITHUB_STEP_SUMMARY"
 stage "regression gate"
 mode=${RECIPE_GATE_MODE:-incremental}
 baseline=()

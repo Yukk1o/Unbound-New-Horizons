@@ -126,7 +126,14 @@ jobs:
           python -c "import json; print(json.load(open('$TOOL/out/runtime_diff.json'))['message'])" >> "$GITHUB_STEP_SUMMARY"
           live="$TOOL/out/live"
           python "$TOOL/ci.py" run runtime_graph "$SERVER_DIR/kubejs/exported/$EXPORT_FILE"
-          python "$TOOL/ci.py" render --out "$live"
+          static_status=0
+          live_status=0
+          python "$TOOL/ci.py" render --summary "$RUNNER_TEMP/paired-static.md" || static_status=$?
+          python "$TOOL/ci.py" render --out "$live" || live_status=$?
+          if (( static_status && static_status != 2 )); then exit "$static_status"; fi
+          if (( live_status && live_status != 2 )); then exit "$live_status"; fi
+          python "$TOOL/ci.py" run graph_diff "$TOOL/out" --summary "$GITHUB_STEP_SUMMARY"
+          if (( static_status || live_status )); then exit 2; fi
       - name: 跟踪同分支的配方差异
         env:
           GH_TOKEN: ${{ github.token }}
@@ -171,6 +178,8 @@ jobs:
         with:
           name: recipe-graph-runtime
           path: |
+            tools/recipe-graph/out/index.html
+            tools/recipe-graph/out/graph_diff.*
             tools/recipe-graph/out/runtime_diff.json
             tools/recipe-graph/out/runtime_trend.json
             tools/recipe-graph/out/live/index.html

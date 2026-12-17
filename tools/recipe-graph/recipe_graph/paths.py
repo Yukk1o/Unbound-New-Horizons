@@ -15,7 +15,7 @@ def export_name(cfg):
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+\.json", name):
         raise ValueError("exportFile 必须为单个 JSON 文件名")
     if name in {"interaction_probe.json", "mods.json", "tags_final.json", "runtime_diff.json",
-                "recipe_graph.json", "ci_baseline.json", "ci_trend.json", "cycle_report.json", "quest_report.json", "audit_report.json"}:
+                "recipe_graph.json", "graph_diff.json", "ci_baseline.json", "ci_trend.json", "cycle_report.json", "quest_report.json", "audit_report.json"}:
         raise ValueError("exportFile 与检查产物重名")
     return name
 

@@ -21,6 +21,7 @@ COMMANDS = {
     "quest_check": "recipe_graph.checks.quest_check",
     "quests": "recipe_graph.collection.quests",
     "resource_names": "recipe_graph.collection.resource_names",
+    "graph_diff": "recipe_graph.runtime.graph_diff",
     "runtime_diff": "recipe_graph.runtime.runtime_diff",
     "runtime_graph": "recipe_graph.runtime.runtime_graph",
     "runtime_trend": "recipe_graph.runtime.runtime_trend",
