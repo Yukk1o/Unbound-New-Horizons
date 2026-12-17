@@ -102,7 +102,7 @@ def quest_coverage(tasks, available, tentative=()):
             "quantities": {x: n for x, n in quantities.items() if n > 1}}
 
 
-def assess_paths(rows, book, recipes=None, lookup=None):
+def assess_paths(rows, book, recipes=None, lookup=None, drop_counts=None):
     """Only independently supported paths under the same exclusion can count."""
     covered, tentative = defaultdict(set), defaultdict(set)
     paths = defaultdict(dict)
@@ -132,7 +132,7 @@ def assess_paths(rows, book, recipes=None, lookup=None):
                 path.update(witness)
             path.update(row["path"])
             check["inventory"] = simulate_inventory(book[row["quest"]]["tasks"], path, recipes,
-                                                    lookup=lookup, preferred=row["item"])
+                                                    lookup=lookup, preferred=row["item"], drop_counts=drop_counts)
         for field, reason in (("missing", "未覆盖全部任务要求"), ("components", "物品组件未验证"),
                               ("uncertain", "任务来源待核实"), ("quantities", "任务数量未验证")):
             if check[field]:

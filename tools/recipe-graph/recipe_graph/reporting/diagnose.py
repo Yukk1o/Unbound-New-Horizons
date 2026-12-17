@@ -78,8 +78,12 @@ class Report:
         slots = []
         for i, (alts, raw, count, unit, machine, tool) in enumerate(row[1]):
             available = [x for x in alts if x in self.routes]
+            amounts = self.data.get("inputCounts", {}).get(rid, {}).get(str(i))
+            if amounts is not None:
+                count = amounts.get(chosen[i]) if chosen and i < len(chosen) else None
             slots.append({"slot": i + 1, "role": "machine" if machine else "tool" if tool else "input",
                           "raw": raw[:self.limit], "count": count, "unit": unit,
+                          **({"countByInput": self.page(sorted(amounts.items()))} if amounts is not None else {}),
                           "choices": len(alts), "examples": alts[:self.limit],
                           "reachableChoices": len(available), "witness": next(iter(available), None),
                           "chosen": chosen[i] if chosen and i < len(chosen) else None})
@@ -90,6 +94,7 @@ class Report:
         return {"id": rid, "type": row[0], "mining": evidence, "bee": self.data.get("bees", {}).get(rid), "source": source, "origin": self.info.get("origins", {}).get(source),
                 "blockedReason": self.health.get("blockedRecipes", {}).get(rid),
                 "missingSlots": [s["slot"] for s in slots if not s["reachableChoices"]],
+                "blockYield": self.data.get("blockYields", {}).get(rid),
                 "inputs": slots, "outputs": row[2], "outputCount": row[5], "chances": row[3]}
 
     def quest(self, key):
@@ -120,6 +125,9 @@ class Report:
                   if any(t.get("item") == x or x in t.get("members", []) for t in q["tasks"])]
         cold = self.conflict_impact.get("coldStart", {})
         return {**self.state(x),
+                "dropCounts": self.page([{"mob": m, "entries": self.data["dropCounts"][m][x]}
+                                         for m in self.data.get("drops", {}).get(x, [])
+                                         if x in self.data.get("dropCounts", {}).get(m, {})]),
                 "tradeOffers": self.page(self.sales.get(x, [])) if self.trade_scan else None,
                 "tradeChecks": self.page([r for r in self.trade_checks if r["item"] == x]),
                 "indirectTrades": self.page([r for r in self.indirect if x == r["item"] or x in r["used"]]),

@@ -1,0 +1,956 @@
+{
+  "version": "1.21.1",
+  "entities": {
+    "minecraft:blaze": {
+      "minecraft:blaze_rod": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:bogged": {
+      "minecraft:arrow": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:bone": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:breeze": {
+      "minecraft:breeze_rod": [
+        {
+          "min": 1,
+          "max": 2,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:cat": {
+      "minecraft:string": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:cave_spider": {
+      "minecraft:string": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:chicken": {
+      "minecraft:feather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:cod": {
+      "minecraft:bone_meal": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "chance": 0.05,
+              "condition": "minecraft:random_chance"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:cow": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:creeper": {
+      "minecraft:gunpowder": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:donkey": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:drowned": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:copper_ingot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.13,
+                "per_level_above_first": 0.02
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.11
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:elder_guardian": {
+      "minecraft:prismarine_shard": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:prismarine_crystals": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:wet_sponge": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ],
+      "minecraft:tide_armor_trim_smithing_template": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:enderman": {
+      "minecraft:ender_pearl": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:evoker": {
+      "minecraft:totem_of_undying": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:emerald": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:ghast": {
+      "minecraft:ghast_tear": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:gunpowder": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:glow_squid": {
+      "minecraft:glow_ink_sac": [
+        {
+          "min": 1,
+          "max": 3,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:guardian": {
+      "minecraft:prismarine_shard": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:prismarine_crystals": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:hoglin": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:horse": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:husk": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:iron_ingot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ],
+      "minecraft:carrot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:iron_golem": {
+      "minecraft:poppy": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:iron_ingot": [
+        {
+          "min": 3,
+          "max": 5,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:llama": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:magma_cube": {
+      "minecraft:pearlescent_froglight": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:damage_source_properties",
+              "predicate": {
+                "source_entity": {
+                  "type": "minecraft:frog",
+                  "type_specific": {
+                    "type": "minecraft:frog",
+                    "variant": "minecraft:warm"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "minecraft:verdant_froglight": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:damage_source_properties",
+              "predicate": {
+                "source_entity": {
+                  "type": "minecraft:frog",
+                  "type_specific": {
+                    "type": "minecraft:frog",
+                    "variant": "minecraft:cold"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "minecraft:ochre_froglight": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:damage_source_properties",
+              "predicate": {
+                "source_entity": {
+                  "type": "minecraft:frog",
+                  "type_specific": {
+                    "type": "minecraft:frog",
+                    "variant": "minecraft:temperate"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:mooshroom": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:mule": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:panda": {
+      "minecraft:bamboo": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:parrot": {
+      "minecraft:feather": [
+        {
+          "min": 1,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:phantom": {
+      "minecraft:phantom_membrane": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:pufferfish": {
+      "minecraft:pufferfish": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:bone_meal": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "chance": 0.05,
+              "condition": "minecraft:random_chance"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:rabbit": {
+      "minecraft:rabbit_hide": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:rabbit_foot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.13,
+                "per_level_above_first": 0.03
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:ravager": {
+      "minecraft:saddle": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:salmon": {
+      "minecraft:bone_meal": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "chance": 0.05,
+              "condition": "minecraft:random_chance"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:shulker": {
+      "minecraft:shulker_shell": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.5625,
+                "per_level_above_first": 0.0625
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:skeleton": {
+      "minecraft:arrow": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:bone": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:skeleton_horse": {
+      "minecraft:bone": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:slime": {
+      "minecraft:slime_ball": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": [
+            {
+              "condition": "minecraft:entity_properties",
+              "entity": "this",
+              "predicate": {
+                "type_specific": {
+                  "type": "minecraft:slime",
+                  "size": 1
+                }
+              }
+            },
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:damage_source_properties",
+                "predicate": {
+                  "source_entity": {
+                    "type": "minecraft:frog"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:entity_properties",
+              "entity": "this",
+              "predicate": {
+                "type_specific": {
+                  "type": "minecraft:slime",
+                  "size": 1
+                }
+              }
+            },
+            {
+              "condition": "minecraft:damage_source_properties",
+              "predicate": {
+                "source_entity": {
+                  "type": "minecraft:frog"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:snow_golem": {
+      "minecraft:snowball": [
+        {
+          "min": 0,
+          "max": 15,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:spider": {
+      "minecraft:string": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:squid": {
+      "minecraft:ink_sac": [
+        {
+          "min": 1,
+          "max": 3,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:stray": {
+      "minecraft:arrow": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:bone": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:strider": {
+      "minecraft:string": [
+        {
+          "min": 2,
+          "max": 5,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:trader_llama": {
+      "minecraft:leather": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:tropical_fish": {
+      "minecraft:tropical_fish": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:bone_meal": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "chance": 0.05,
+              "condition": "minecraft:random_chance"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:turtle": {
+      "minecraft:seagrass": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:bowl": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:damage_source_properties",
+              "predicate": {
+                "tags": [
+                  {
+                    "expected": true,
+                    "id": "minecraft:is_lightning"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:vindicator": {
+      "minecraft:emerald": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:warden": {
+      "minecraft:sculk_catalyst": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:witch": {
+      "minecraft:redstone": [
+        {
+          "min": 4,
+          "max": 8,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:wither_skeleton": {
+      "minecraft:bone": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:wither_skeleton_skull": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:zoglin": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 1,
+          "max": 3,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:zombie": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:iron_ingot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ],
+      "minecraft:carrot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:zombie_horse": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ]
+    },
+    "minecraft:zombie_villager": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 2,
+          "conditions": []
+        }
+      ],
+      "minecraft:iron_ingot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ],
+      "minecraft:carrot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ]
+    },
+    "minecraft:zombified_piglin": {
+      "minecraft:rotten_flesh": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:gold_nugget": [
+        {
+          "min": 0,
+          "max": 1,
+          "conditions": []
+        }
+      ],
+      "minecraft:gold_ingot": [
+        {
+          "min": 1,
+          "max": 1,
+          "conditions": [
+            {
+              "condition": "minecraft:killed_by_player"
+            },
+            {
+              "condition": "minecraft:random_chance_with_enchanted_bonus",
+              "enchanted_chance": {
+                "type": "minecraft:linear",
+                "base": 0.035,
+                "per_level_above_first": 0.01
+              },
+              "enchantment": "minecraft:looting",
+              "unenchanted_chance": 0.025
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

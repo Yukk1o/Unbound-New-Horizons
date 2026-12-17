@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 from recipe_graph.paths import DATA_DIR
+from recipe_graph.graph.quantities import positive
 
 MATERIAL_CRAFT = {"modernfoundry:crafting_shaped_materials", "modernfoundry:crafting_shapeless_materials"}
 
@@ -89,12 +90,21 @@ def material_options(records, stats, parse_slot):
             continue
         definition = stats.get(material, {})
         values = parse_slot(source, kind) or []
+        units = raw.get("needed", 1) if kind == "item" else source.get("amount")
+        value = raw.get("value", 1) if kind == "item" else 1
+
+        def register(group, key):
+            options[group, key].update(values)
+            for x in values:
+                rate = (units, value) if positive(units) and positive(value) else None
+                options[group, key, x].add(rate)
+
         if kind == "item":
-            options["fixed", material].update(values)
+            register("fixed", material)
         for stat in definition.get("stats", []):
-            options[kind, stat].update(values)
+            register(kind, stat)
             if kind == "item" and definition.get("craftable"):
-                options["craftable", stat].update(values)
+                register("craftable", stat)
     return options
 
 
@@ -114,11 +124,25 @@ def part_slots(row, raw, options, parse_slot):
         if isinstance(result, dict):
             row["outputCount"] = result.get("count", 1)
         if "material" in raw:
-            inputs.append(sorted(options.get(("fixed", raw["material"]), ())))
+            kind, stat = "fixed", raw["material"]
+            inputs.append(sorted(options.get((kind, stat), ())))
     else:
         inputs.append(sorted(options.get((kind, stat), ())))
     row["inputs"] = [{"raw": values, "alts": [], "count": 1} for values in inputs if values]
     row["materialCost"] = raw.get("cost", raw.get("item_cost"))
+    if len(inputs) == 2 and all(inputs):
+        cost = row["materialCost"]
+        amounts = {}
+        for x in inputs[1]:
+            rates = options.get((kind, stat, x), ())
+            rate = next(iter(rates)) if len(rates) == 1 else None
+            if rate and positive(cost):
+                needed, value = rate
+                amounts[x] = (cost * needed + value - 1) // value
+        row["inputs"][1]["countByInput"] = amounts
+        if row["type"] == "modernfoundry:table_casting_material" and not raw.get("cast_consumed"):
+            row["inputs"][0]["tool"] = True
+        row["outputCount"] = result.get("count", 1) if isinstance(result, dict) else 1
     if not all(inputs):
         row["blockedReason"] = "缺少图案、铸模或匹配的材料属性"
 
@@ -165,6 +189,17 @@ def normalize(r, record, raw, tool_parts, options, parse_slot):
     kind = record.get("type")
     if kind in PART_TYPES and isinstance(raw, dict):
         part_slots(r, raw, options, parse_slot)
+    if isinstance(raw, dict) and kind in ("modernfoundry:casting_table", "modernfoundry:casting_basin", "modernfoundry:melting"):
+        result = raw.get("result")
+        if isinstance(result, (str, dict)) and not raw.get("byproducts") and len(r["outputs"]) == 1:
+            stack = result if isinstance(result, dict) else {}
+            amount = stack.get("amount") if kind == "modernfoundry:melting" else stack.get("count", 1)
+            if positive(amount):
+                r["outputCount"] = amount
+        if raw.get("cast") and not raw.get("cast_consumed"):
+            for slot in r["inputs"]:
+                if slot["raw"] == parse_slot(raw["cast"], "item"):
+                    slot["tool"] = True
     if kind == "modernfoundry:material_fluid":
         r["blockedReason"] = "材料流体映射仅用于匹配浇铸配方"
     if kind == "modernfoundry:tool_building" and isinstance(raw, dict):

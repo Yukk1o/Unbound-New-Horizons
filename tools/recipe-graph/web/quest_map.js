@@ -71,7 +71,8 @@ function renderRoute(body,steps,openRecipe){
   // prepare() appends required equipment after the original input slots.
   inputs.slice(0,slots.length).forEach((x,i)=>{
    if(slots[i][4]||slots[i][5]){equipment.push(x);return}
-   amounts.set(x,(amounts.get(x)||0)+(slots[i][2]??1))
+   const byInput=data.inputCounts?.[rid]?.[i]
+   amounts.set(x,(amounts.get(x)??0)+(byInput?byInput[x]??NaN:slots[i][2]??1))
   })
   const b=btn(li,null,()=>openRecipe(out,rid),'routeStep')
   b.title='查看配方图 · '+rid
@@ -84,14 +85,29 @@ function renderRoute(body,steps,openRecipe){
    const part=el('span',row,label(x))
    part.title=x
    const unit=slots[inputs.indexOf(x)]?.[3]
-   if(unit||n!==1)el('b',part,unit?' '+n+' '+unit:' × '+n)
+   if(!Number.isFinite(n))el('b',part,' · 用量待核实')
+   else if(unit||n!==1)el('b',part,unit?' '+n+' '+unit:' × '+n)
   }
   if(equipment.length)el('span',b,'设备或工具 · '+equipment.map(label).join('、'),'routeMachine')
  }
 }
+function showDropEntries(box,entries){
+ for(const entry of entries||[]){
+  const amount=entry.min===entry.max?entry.min:entry.min+'–'+entry.max
+  el('p',box,'选中该条目时掉落 '+amount+' 件 · 不计抢夺')
+  for(const c of entry.conditions){
+   const p=c.predicate,src=c.term?.predicate?.source_entity?.type
+   if(c.condition==='minecraft:inverted'&&src)el('p',box,'伤害来源不能是 '+mobLabel(src))
+   else if(p?.source_entity?.type)el('p',box,'伤害来源 · '+mobLabel(p.source_entity.type))
+   else if(p?.type_specific?.size!=null)el('p',box,'实体尺寸 · '+JSON.stringify(p.type_specific.size))
+   else if(p?.nbt)el('code',box,'实体数据 · '+p.nbt)
+   else el('code',box,JSON.stringify(c))
+  }
+ }
+}
 function showInventory(box,inv){
  if(!inv)return
- const status={short:'库存或来源不足',unknown:'用量待核实',conditional:'需另备材料',covered:'样本库存足够'}
+ const status={short:'库存或来源不足',unknown:'用量待核实',conditional:'来源或材料有条件',covered:'样本库存足够'}
  const fmt=values=>Object.entries(values).map(([x,n])=>requirementName(x)+' '+processQty(x,n)).join('、')
  const details=el('details',box)
  el('summary',details,'整项库存试算 · '+status[inv.status])
@@ -99,6 +115,13 @@ function showInventory(box,inv){
  for(const [key,title] of [['shortage','样本还缺'],['external','需另备'],['initial','交易后库存'],['retained','保留设备与工具'],['remaining','按计划完成后余料']]){
   if(Object.keys(inv[key]).length)el('p',details,title+' · '+fmt(inv[key]),key==='shortage'?'qWarn':'')
  }
+ for(const [item,d] of Object.entries(inv.drops||{})){
+  const source=el('details',details)
+  el('summary',source,mobLabel(d.mob)+' · '+label(item)+' · 掉落条件')
+  showDropEntries(source,d.entries)
+ }
+ for(const [item,d] of Object.entries(inv.salvage||{}))el('p',details,'拆取 '+label(d.block)+' × '+d.blocks+' · 每个掉落 '+label(item)+' × '+d.perBlock+'，生成数量待核实')
+ for(const d of Object.values(inv.materials||{}))el('p',details,'每批 '+d.cost+' 材料单位 · '+label(d.input)+' '+processQty(d.input,d.perBatch))
  if(inv.unknown.length)el('p',details,'无法核实 · '+inv.unknown.join('、'),'qWarn')
  for(const [rid,n] of Object.entries(inv.batches))el('code',details,n+' 批 · '+rid)
  el('p',details,'按当前路线为全部目标预留材料。缺料时余料按补齐后计算，未知步骤不计入耗材。')

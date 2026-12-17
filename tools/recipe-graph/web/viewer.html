@@ -566,6 +566,7 @@ function draw(){
   inputs.push({id:selected,role:'生物来源',blocked:!['可用','已登记'].includes(mobState(selected)),mob:true})
   mid.push({id:'掉落或实体加工',role:mobState(selected),process:true,sub:'生物来源索引'})
   outputs.push({id:focusId,role:'产出'});el('p',detail,selected+' → '+focusId)
+  showDropEntries(detail,data.dropCounts?.[selected]?.[focusId])
  }else{
   const [type,,outs]=R[selected]
   mid.push({id:type,role:reason(selected),process:true,sub:selected})
@@ -631,9 +632,12 @@ function draw(){
    if(w.id===selected)el('p',detail,quantityText(w),'bad')
   }
   if(reason(selected)==='设备待核对')el('p',detail,'未配置该工艺的设备，当前仅按原料推导。','bad')
-  for(const s of slotsOf(selected)){
+  if(data.blockYields?.[selected])el('p',detail,'每个方块基础掉落 × '+data.blockYields[selected]+' · 不计时运和爆炸')
+  for(const [index,s] of slotsOf(selected).entries()){
    const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
-   const role=(s.machine?'机器前置':s.tool?(fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
+   const amounts=data.inputCounts?.[selected]?.[index]
+   if(amounts)s.count=amounts[a]
+   const role=(s.machine?'机器前置':s.tool?(fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):amounts?' · 用量待核实':'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
    inputs.push({id:a,role,alts:s.alts,machine:s.machine,blocked:!s.alts.some(has)})
    if(s.unit&&s.alts.length===1&&s.raw[0].startsWith('#fluid:'))el('p',detail,'流体标签 · #'+s.raw[0].slice(7)+' → '+label(a))
    if(s.machine&&s.raw[0]==='@port/fluid_input_hatch')btn(detail,'另需流体输入仓 × 1 · 替换机身格',()=>choose('流体输入仓',s.alts))
@@ -644,7 +648,7 @@ function draw(){
   }
   outs.forEach(id=>{
    const chance=R[selected][3]?.[id],amount=R[selected][4]?.[id]
-   outputs.push({id,role:R[selected][5]>1?'产出 × '+R[selected][5]:amount?'产出 · '+amount+' mB':chance!=null&&chance<1?'概率产出 · '+Number((chance*100).toFixed(2))+'%':'产出'})
+   outputs.push({id,role:R[selected][5]>1?'产出 '+processQty(id,R[selected][5]):amount?'产出 · '+amount+' mB':chance!=null&&chance<1?'概率产出 · '+Number((chance*100).toFixed(2))+'%':'产出'})
   })
  }
  if(!checks[mode]&&cfg&&mode!=='graph')el('p',detail,'开局假设：'+cfg.earlySources.map(label).join('、')+'。未计燃料、供电、掉率和数量。')

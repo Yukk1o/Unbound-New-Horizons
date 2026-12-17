@@ -596,8 +596,12 @@ def _walk_loot_entry(e, tables, out, depth):
             _walk_loot_entry(c, tables, out, depth + 1)
 
 
-def build_mob_drops(l0_loot, l1_loot):
+def build_mob_drops(l0_loot, l1_loot, *, counts=None, client=None):
     """合并 L0/L1 实体战利品表 + 内置原版表 → (entities 明细, items 反查, meta)"""
+    from recipe_graph.sources.loot_counts import SNAPSHOT, vanilla, mob_counts
+    if counts is not None:
+        base = vanilla(client) if client else json.loads(SNAPSHOT.read_text('utf8'))
+        counts.update(base['entities'])
     tables = {}
     for tid, t in (l0_loot or {}).items():
         tables[tid] = (t["json"], "jar")
@@ -613,6 +617,8 @@ def build_mob_drops(l0_loot, l1_loot):
         ent = f"{ns}:{path[len(prefix):]}"
         if "/" in ent:
             continue  # 子表（如羊的毛色表）由父表引用展开
+        if counts is not None:
+            counts[ent] = mob_counts(tjson)
         items = extract_loot_items(tjson, plain_tables)
         entities.setdefault(ent, {})
         for it in items:
@@ -978,9 +984,12 @@ def main():
     apply_tag_order(resolved_tags["item"], l0["mods"], l1["tags"]["item"])
 
     # ---- 生物掉落物（实体战利品表 + 内置原版表）----
-    mob_entities, mob_items, mob_meta = build_mob_drops(l0.get("loot_tables"), l1.get("loot_tables"))
+    drop_counts = {}
+    mob_entities, mob_items, mob_meta = build_mob_drops(l0.get("loot_tables"), l1.get("loot_tables"),
+                                                       counts=drop_counts, client=args.client)
     (out_dir / "mob_drops.json").write_text(json.dumps({
         "meta": mob_meta,
+        "counts": drop_counts,
         "entities": {e: [{"item": it, "source": src} for it, src in drops.items()] for e, drops in mob_entities.items()},
         "items": mob_items,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -1099,6 +1108,7 @@ def main():
             "tags": {"item": tags_final.get("item", {}), "fluid": tags_final.get("fluid", {}), "chemical": tags_final.get("chemical", {})},
             "mobDrops": {
                 "items": mob_items,
+                "counts": drop_counts,
                 "entities": {e: sorted(drops.keys()) for e, drops in mob_entities.items()},
             },
             "recipes": [dict({"id": k}, **v) for k, v in sorted(eff_recipes.items())],

@@ -21,9 +21,10 @@ def batch_lookup(records, tags):
     return lookup
 
 
-def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=None):
+def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=None, drop_counts=None):
     """Reserve all objectives together. A deficit describes this witness only."""
     stock = stock or {}
+    drops, salvage, material, conditional = {}, {}, {}, set()
     left, required, shortage = Counter(stock), Counter(), Counter()
     runs, external, retained = Counter(), Counter(), Counter()
     unknown, missing, visiting = set(), Counter(), set()
@@ -54,7 +55,14 @@ def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=
             unknown.add(item)
             return
         if not rid:
-            if step.get("travel") or step.get("mobs") or step.get("harvest") or step.get("dimension"):
+            mob = next(iter(step.get("mobs", [])), None)
+            entries = (drop_counts or {}).get(mob, {}).get(item)
+            if entries:
+                drops[item] = dict(mob=mob, dimension=step.get("dimension"), entries=entries)
+                conditional.add(item)
+                for token in step["inputs"]:
+                    reserve({token: 1})
+            elif step.get("travel") or mob or step.get("harvest") or step.get("dimension"):
                 unknown.add(item)
             if item in stock:
                 shortage[item] += count
@@ -69,6 +77,11 @@ def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=
         costs, equipment, basket = Counter(), Counter(), Counter()
         for slot, x in zip(r["inputs"], chosen):
             amount = slot.get("count") if slot.get("count") is not None else 1
+            if "countByInput" in slot:
+                amount = slot["countByInput"].get(x)
+                if positive(amount):
+                    material[rid] = dict(input=x, perBatch=amount, cost=r.get("materialCost"))
+                    conditional.add(rid)
             if not positive(amount) or x not in slot["alts"]:
                 unknown.add(rid)
                 return
@@ -77,6 +90,17 @@ def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=
             else:
                 costs[x] += amount
                 basket[tuple(sorted(set(slot["alts"])))] += amount
+        if r.get("type") == "recipe_graph:salvage" and not costs and positive(r.get("blockYield")):
+            external[item] += count
+            info = r["mining"]
+            amount = r["blockYield"]
+            salvage[item] = dict(block=info["block"], dimension=info["dimension"], perBlock=amount,
+                                 blocks=(external[item] + amount - 1) // amount)
+            conditional.add(rid)
+            visiting.add(item)
+            reserve(equipment)
+            visiting.remove(item)
+            return
         if r.get("type") == "recipe_graph:mine" and not costs:
             # Count resources to acquire, never infer a number of blocks to break.
             external[item] += count
@@ -89,6 +113,10 @@ def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=
             outputs = batch[1]
         elif r.get("type") == "recipe_graph:build":
             outputs = {item: 1}
+        elif r.get("rawOutputs") and len(r["rawOutputs"]) == 1 and positive(r.get("outputCount")):
+            # A tag result is one stack, never one of each member.
+            conditional.add(rid)
+            outputs = {item: r["outputCount"]}
         elif len(r["outputs"]) == 1 and positive(r.get("outputCount")) and not r.get("outputChances"):
             outputs = {item: r["outputCount"]}
         else:
@@ -120,7 +148,8 @@ def simulate_inventory(tasks, path, recipes, stock=None, lookup=None, preferred=
     for x, n in required.items():
         consume(x, n)
     status = ("unknown" if unknown else "short" if shortage or missing else
-              "conditional" if external else "covered")
+              "conditional" if external or conditional else "covered")
     return dict(status=status, required=dict(required), initial=dict(stock), remaining=dict(+left),
                 shortage=dict(shortage), external=dict(external), retained=dict(retained),
-                batches=dict(runs), unknown=sorted(unknown), missing=dict(missing))
+                batches=dict(runs), unknown=sorted(unknown), missing=dict(missing), drops=drops,
+                salvage=salvage, materials=material, conditional=sorted(conditional))

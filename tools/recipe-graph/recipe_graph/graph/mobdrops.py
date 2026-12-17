@@ -459,8 +459,15 @@ def resolve_tags(recipes, tags):
                 slot["unit"] = "mB"
             had_tag = any(a.startswith("#") for a in slot["raw"])
             alts = []
+            counts = defaultdict(set)
             for a in slot["raw"]:
-                alts.extend(expand(a))
+                members = expand(a)
+                alts.extend(members)
+                if "countByInput" in slot:
+                    for x in members:
+                        counts[x].add(slot["countByInput"].get(a))
+            if "countByInput" in slot:
+                slot["countByInput"] = {x: next(iter(v)) for x, v in counts.items() if len(v) == 1 and None not in v}
             slot["alts"] = _dedupe(alts)
             if had_tag:
                 stats["input_slots_with_tag"] += 1
@@ -833,14 +840,15 @@ def main():
     if args.mob_drops and not mob_path.is_file():
         ap.error(f"找不到指定的掉落表：{mob_path}")
     if not args.mob_drops and isinstance(doc.get("mobDrops"), dict) and "items" in doc["mobDrops"]:
-        mob_items = doc["mobDrops"]["items"]
+        mob_doc = doc["mobDrops"]
         mob_source = "embedded"
     elif mob_path.is_file():
-        mob_items = json.loads(mob_path.read_text(encoding="utf-8")).get("items")
+        mob_doc = json.loads(mob_path.read_text(encoding="utf-8"))
         mob_source = str(mob_path)
     else:
         ap.error("缺少掉落表，请指定 --mob-drops 或使用含 mobDrops 的导出")
 
+    mob_items = mob_doc.get("items")
     if not isinstance(mob_items, dict) or any(not isinstance(v, list) for v in mob_items.values()):
         ap.error("掉落表必须包含 items 对象，值为生物 ID 数组")
 
@@ -1122,6 +1130,7 @@ def main():
         "mobDimensions": mob_dimensions,
         "mobSources": mob_items,
         "lootSources": loot_sources,
+        "dropCounts": mob_doc.get("counts", {}),
         "routes": {res: {"phase": phase, "recipe": rid, "inputs": inputs}
                    for res, (phase, rid, inputs) in routes.items()},
     }

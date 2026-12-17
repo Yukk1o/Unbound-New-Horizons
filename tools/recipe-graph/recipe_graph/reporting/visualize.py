@@ -12,6 +12,10 @@ from recipe_graph.collection.resource_names import catalog, lookup
 def build(graph, scenario=None, quests=None, coverage=None):
     stages = {}
     data = {"recipes": {}, "drops": graph["mobSources"], "views": stages}
+    data["dropCounts"] = graph.get("dropCounts", {})
+    data["inputCounts"] = {rid: {str(i): s["countByInput"] for i, s in enumerate(r["inputs"]) if "countByInput" in s}
+                           for rid, r in graph["recipes"].items() if any("countByInput" in s for s in r["inputs"])}
+    data["blockYields"] = {rid: r["blockYield"] for rid, r in graph["recipes"].items() if r.get("blockYield")}
     data["mobDimensions"] = graph.get("mobDimensions", {})
     data["mining"] = graph.get("mining", {})
     if "origins" in graph:

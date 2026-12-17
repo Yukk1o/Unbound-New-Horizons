@@ -623,6 +623,13 @@ def build(data, cfg, terrain):
                 r['inputs'].append(slot(choices, tool=True))
             else:
                 r['blockedReason'] = '破坏事件清除了掉落，未发现可用工具'
+    from recipe_graph.sources.loot_counts import block_quantity
+    for r in recipes:
+        if r["type"] != "recipe_graph:salvage" or not r.get("mining", {}).get("block"):
+            continue
+        table = data.get("loot_table/blocks", {}).get(r["mining"]["block"], {})
+        if amount := block_quantity(table, r["outputs"][0]):
+            r["blockYield"] = amount
     from recipe_graph.sources.structure_loot import rewards
     recipes.extend(rewards(data, bindings, data.get("structureLoot", [])))
     villages = [{"dimension": dim, "structure": key, "template": name,

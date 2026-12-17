@@ -178,7 +178,7 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
             return row["quest"], row["parent"], row["item"], row["recipes"][0]
         found = {key(r) for r in rows}
         pending.extend(r for r in loose if key(r) not in found)
-    assess_paths(pending, result["book"]["quests"], graph["recipes"], cfg["batchLookup"])
+    assess_paths(pending, result["book"]["quests"], graph["recipes"], cfg["batchLookup"], graph.get("dropCounts"))
     retired = graph.get("machines", {}).get("disabledRecipes", {})
     effective = [r for r in records if r["id"] not in retired]
     ratios, coverage = yield_scan(effective, tags, config["yield"])
@@ -219,7 +219,7 @@ def inventory_note(check):
     inv = (check or {}).get("inventory")
     if not inv:
         return []
-    labels = {"covered": "样本库存足够", "short": "库存或来源不足", "unknown": "用量待核实", "conditional": "需另备材料"}
+    labels = {"covered": "样本库存足够", "short": "库存或来源不足", "unknown": "用量待核实", "conditional": "来源或材料有条件"}
     notes = [labels[inv["status"]]]
     for field, title in (("missing", "无路线"), ("shortage", "库存还缺"), ("external", "另备")):
         if inv[field]:
@@ -237,6 +237,14 @@ def audit_report(audit):
              f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
              "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
              "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
+    inventories = [r["questCoverage"]["inventory"] for group in (rows, audit.get("review", [])) for r in group
+                   if r.get("questCoverage", {}).get("inventory")]
+    if inventories:
+        lines += ["## 配方绕行库存试算", "", f"共 {len(inventories)} 条路线，" + "，".join(
+            f"{title} {sum(inv['status'] == key for inv in inventories)} 条" for key, title in
+            (("unknown", "用量待核实"), ("conditional", "来源或材料有条件"),
+             ("short", "库存或来源不足"), ("covered", "样本库存足够"))) + "。",
+            "掉落数量仅适用于选中对应条目时，不保证每次击杀获得。拆取数量未验证遗迹的实际储量。", ""]
     if counts := audit.get("conflicts", {}).get("extensions"):
         lines += ["冲突检查扩展解析条数 · " + "、".join(f"{k} {n}" for k, n in sorted(counts.items())),
                   "机器输入重叠仅为候选，A 和 B 分别显示各自用量。流体以 mB 计，矿石熔炼量为倍率调整前的基础值。", ""]
