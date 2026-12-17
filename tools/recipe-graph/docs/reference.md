@@ -191,7 +191,11 @@ out/quest_report.md 和 .json 记录检查结果。全部任务检查依赖环�
 - `audit_report.json` 的 `conflicts` 保存覆盖数、已支持类型中无法解析的数量、白名单过滤后统计和阻断 ID。未支持的配方类型、空标签、动态产物、组件结果和未知谓词不参与匹配。通过 `active` 或 `ignored` 中的 `kind=conflict` 查看明细。AI 可用 `diagnose item` 查任一产物，再用 `diagnose audit` 查检查 ID。
 - 在 `audit_config.json` 设置 `conflicts.failOn`。默认 `none` 不附加阻断策略，统一基线仍检查服务端新确认的冲突。`exact` 阻断完全相同，`all` 也阻断部分重叠。由 CI 的 `cycle_gate` 步骤统一执行。使用现有白名单的检查 ID 仅忽略一对冲突，配方 ID 通配规则可能同时忽略多对。白名单不改变图上的可达性。
 
+配方绕行的 `questCoverage` 按任务和被排除的前置分别汇总。标签任一成员可满足一项要求。来源待核实的路线不能为其他目标作证。`missing` 列出未找到路线的要求，`uncertain` 列出有路线但证据不足的要求，`components` 和 `quantities` 分别列出待核实的组件和多件需求。存在这些缺口的路线归入待核对。
+
 ### 任务交易检查
+
+`stats.indirectTrades` 和 AI 查询 `indirectTrades` 列出交易后新增的后续任务物品与设备。每次只试算一名村民的一组实购记录，排除相同的前置，对照交易前后可达集。工作站、村庄和起始库存必须在购买前有来源。页面可按「间接路线」筛选。路线只证明种类可达，尚未扣减制作耗材，也未验证任务实际解锁，仅供复核。
 
 在「任务图 → 异常检查 → 交易」按商人、物品或职业工作站筛选。任务详情中的「核对交易前置」只看本任务。在运行时报告 `audit_report.json` 的 `stats.tradeChecks` 查看明细。AI 查询 `quest` 或 `item` 时，`tradeChecks` 返回对应的分页结果。
 

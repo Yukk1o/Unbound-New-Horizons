@@ -36,6 +36,7 @@ class Report:
         self.quests = data.get("questReport") or {}
         self.conflict_impact = self.quests.get("audit", {}).get("conflictImpact", {})
         self.trade_checks = self.quests.get("audit", {}).get("stats", {}).get("tradeChecks", [])
+        self.indirect = self.quests.get("audit", {}).get("stats", {}).get("indirectTrades", [])
         self.book = self.quests.get("book", {})
         self.names = data.get("names", {})
         self.producers, self.consumers = {}, {}
@@ -95,6 +96,7 @@ class Report:
         q = self.book["quests"][key]
         return {"id": key, "title": q.get("title"), "chapter": self.book["chapters"].get(q["chapter"]),
                 "tradeChecks": self.page([r for r in self.trade_checks if r["quest"] == key]),
+                "indirectTrades": self.page([r for r in self.indirect if key in (r["quest"], r["parent"])]),
                 "parents": q["parents"], "tasks": [{"item": t.get("item"), "type": t["type"],
                  "reachable": t.get("reachable"), "count": t.get("count")} for t in q["tasks"]]}
 
@@ -120,6 +122,7 @@ class Report:
         return {**self.state(x),
                 "tradeOffers": self.page(self.sales.get(x, [])) if self.trade_scan else None,
                 "tradeChecks": self.page([r for r in self.trade_checks if r["item"] == x]),
+                "indirectTrades": self.page([r for r in self.indirect if x == r["item"] or x in r["used"]]),
                 "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("items", {}).get(x),
                 "coldStartLoss": cold.get("causes", {}).get(x),
                 "firstSourceEvidence": cold.get("firstSources", {}).get(x),

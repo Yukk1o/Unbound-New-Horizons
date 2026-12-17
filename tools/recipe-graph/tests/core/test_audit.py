@@ -114,6 +114,21 @@ class ProgressionEvidenceTests(unittest.TestCase):
         self.cfg["machinesByType"] = {"mod:unknown": ["pick"]}
         self.assertFalse(any(r["reviewReasons"] for r in self.scan()))
 
+    def test_objective_evidence_and_quantity_are_separate(self):
+        self.craft("normal", "gate", "goal")
+        self.book["goal"]["tasks"].append({"item": "#parts", "members": ["part", "other"],
+                                           "components": {"ftbfiltersystem:filter": "item_tag(parts)"}})
+        self.craft("alternate", "wood", "part")
+        def goal():
+            return next(row for row in self.scan() if row["item"] == "goal")
+        self.assertFalse(goal()["reviewReasons"])
+        self.book["goal"]["tasks"][0]["count"] = 5
+        self.assertEqual(goal()["questCoverage"]["quantities"], {"goal": 5})
+        self.assertIn("任务数量未验证", goal()["reviewReasons"])
+        self.graph["recipes"]["alternate"]["type"] = "mod:unknown"
+        self.assertEqual(goal()["questCoverage"]["uncertain"], ["#parts"])
+        self.assertEqual(goal()["questCoverage"]["missing"], [])
+
     def test_dimension_requires_quest_and_config_items(self):
         self.cfg = {"sources": ["wood"], "dimensions": {
             "moon": {"requires": ["rocket"], "mobs": ["alien"]}}}

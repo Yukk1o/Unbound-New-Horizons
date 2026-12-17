@@ -118,3 +118,53 @@ class TradeAccessTests(unittest.TestCase):
         self.assertEqual(status(), "independent")
         del graph["recipes"]["normal"]
         self.assertEqual(status(), "independent")
+
+    def test_indirect_trade_requires_independent_stock_and_new_output(self):
+        self.offer.update(tier=1, costs=[["emerald", 5]])
+        sale = {"cost": ["emerald", 5], "result": ["goal", 4]}
+        trial = {"merchant": "pack:researcher", "variant": "plains", "tested": 1,
+                 "steps": [], "reached": [], "targets": {},
+                 "bundle": {"seed": 9, "payments": [], "sales": [sale]}}
+        self.scan["trials"] = [trial]
+        book = {x: {"parents": parents, "tasks": [{"item": x, "members": [x]}]}
+                for x, parents in [("gate", []), ("tool", ["gate"]), ("machine", ["tool"])]}
+        graph = {"health": {"interactions": {"server": {"trades": self.scan}}},
+                 "mining": {"villages": self.villages},
+                 "recipes": {k: {"id": k, "type": "minecraft:crafting_shaped",
+                                  "inputs": [{"alts": [x]}], "outputs": [y]}
+                             for k, x, y in [("normal", "gate", "goal"), ("assemble", "goal", "machine")]}}
+        cfg = {"sources": ["emerald", "station", "gate"], "dimensions": {"world": {"start": True, "mobs": []}}}
+
+        def run():
+            return scan_progression(graph, book, cfg)[1]["indirectTrades"]
+
+        row, = run()
+        self.assertEqual((row["parent"], row["quest"], row["used"]), ("gate", "machine", ["goal"]))
+        self.assertEqual(row["path"]["machine"]["recipe"], "assemble")
+        cfg["sources"].append("machine")
+        self.assertFalse(run())
+        cfg["sources"].pop()
+        sale["cost"][0] = "machine"
+        self.assertFalse(run())
+        sale["cost"][0] = "emerald"
+        trial["bundle"]["sales"].append({"cost": ["emerald", 1], "result": ["gate", 1]})
+        self.assertFalse(run())
+
+    def test_do_not_pool_separate_merchant_samples(self):
+        def sale(item):
+            return {"cost": ["emerald", 1], "result": [item, 1]}
+        self.scan["trials"] = [dict(merchant="pack:researcher", variant="plains", tested=1,
+                                    steps=[], reached=[], targets={},
+                                    bundle=dict(seed=i, payments=[], sales=[sale(x)]))
+                               for i, x in enumerate(("a", "b"))]
+        book = {x: {"parents": ps, "tasks": [{"item": x, "members": [x]}]}
+                for x, ps in [("gate", []), ("machine", ["gate"])]}
+        recipe = {"id": "build", "type": "minecraft:crafting_shaped", "outputs": ["machine"],
+                  "inputs": [{"alts": ["a"]}, {"alts": ["b"]}]}
+        graph = {"health": {"interactions": {"server": {"trades": self.scan}}},
+                 "mining": {"villages": self.villages}, "recipes": {"build": recipe}}
+        cfg = {"sources": ["emerald", "station"], "dimensions": {"world": {"start": True, "mobs": []}}}
+        self.assertFalse(scan_progression(graph, book, cfg)[1]["indirectTrades"])
+        self.scan["trials"][0]["bundle"]["sales"].append(sale("b"))
+        row, = scan_progression(graph, book, cfg)[1]["indirectTrades"]
+        self.assertEqual(row["used"], ["a", "b"])

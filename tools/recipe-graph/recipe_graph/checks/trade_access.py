@@ -135,9 +135,3 @@ def trial_summary(scan):
                        stock=opening_stock(sample["payments"] + sample["sales"]))
         results.append(row)
     return results
-
-
-def coverage(tasks, available):
-    """Even granting purchases, what task types still lack any source?"""
-    return [t.get("item") or t.get("type", "?") for t in tasks
-            if t.get("components") or not available.intersection(t.get("members", []))]

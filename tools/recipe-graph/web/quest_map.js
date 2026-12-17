@@ -89,9 +89,19 @@ function renderRoute(body,steps,openRecipe){
   if(equipment.length)el('span',b,'设备或工具 · '+equipment.map(label).join('、'),'routeMachine')
  }
 }
-function showTrades(head,checks,query){
+function showCoverage(box,c){
+ if(!c)return
+ el('p',box,`任务要求有来源 ${c.total-c.missing.length-c.uncertain.length} / ${c.total} · 仅核对种类`)
+ if(c.missing.length)el('p',box,'未证实 · '+c.missing.map(requirementName).join('、'),'qWarn')
+ if(c.uncertain.length)el('p',box,'已有路线待核实 · '+c.uncertain.map(requirementName).join('、'),'qWarn')
+ if(c.components.length)el('p',box,'组件待核实 · '+c.components.map(label).join('、'),'qWarn')
+ const qty=Object.entries(c.quantities)
+ if(qty.length)el('p',box,'需求数量 · '+qty.map(([x,n])=>label(x)+' × '+n).join('、'))
+}
+function showTrades(head,checks,query,indirect){
  const names={candidate:'可能绕行',partial:'单项可买够',independent:'前置关联未证实',blocked:'条件未满足'}
  el('p',head,'排除目标和直接前置，核对村庄、工作站、升级和付款。实购使用临时村民和模拟付款，未验证世界储量与实际村庄生成。')
+ if(audit.stats.tradeComparisons!=null)el('p',head,`交易前后对照 ${audit.stats.tradeComparisons} 组 · 新增后续任务物品或设备路线 ${indirect.length} 条` )
  const price=costs=>costs.map(([id,n])=>label(id)+' × '+n).join(' + ')
  const trials=(audit.stats.tradeTrials||[]).filter(t=>checks.some(r=>r.offer.merchant===t.merchant))
  if(trials.length){
@@ -109,7 +119,8 @@ function showTrades(head,checks,query){
  }
  const select=el('select',head)
  select.setAttribute('aria-label','交易判断')
- select.add(new Option('全部交易 · '+checks.length,''))
+ select.add(new Option('全部交易 · '+(checks.length+indirect.length),''))
+ if(indirect.length)select.add(new Option('间接路线 · '+indirect.length,'indirect'))
  for(const [key,name] of Object.entries(names))select.add(new Option(name+' · '+checks.filter(c=>c.status===key).length,key))
  const input=el('input',head)
  input.placeholder='搜索任务、商人、工作站或物品'
@@ -118,6 +129,23 @@ function showTrades(head,checks,query){
  function render(){
   list.replaceChildren()
   const term=input.value.trim().toLowerCase()
+  if(!select.value||select.value==='indirect')for(const r of indirect){
+   const items=[r.item,r.station,...r.used,...Object.keys(r.stock)]
+   const title=r.quest?questTitle(r.quest):'设备'
+   if(![title,questTitle(r.parent),r.merchant,...items,...items.map(label)].join(' ').toLowerCase().includes(term))continue
+   const box=el('details',list,null,'auditItem')
+   el('code',el('summary',box,label(r.item)+' · 间接路线'),title)
+   if(r.quest)btn(box,'定位任务 · '+title,()=>selectQuest(r.quest),'entry')
+   btn(box,'排除前置 · '+questTitle(r.parent),()=>selectQuest(r.parent),'entry')
+   el('p',box,'排除同一前置，交易前不可达。购入 '+r.used.map(label).join('、')+' 后有路线。用量和实际条件待核实。','qWarn')
+   el('p',box,'工作站 · '+label(r.station)+' · '+r.merchant+' · 样本 '+r.seed)
+   el('p',box,'起始库存 · '+price(Object.entries(r.stock)))
+   el('p',box,'实购 · '+price(Object.entries(r.purchased)))
+   showCoverage(box,r.questCoverage)
+   box.addEventListener('toggle',()=>{
+    if(box.open)renderRoute(box,routeSteps(r.path,r.item),(out,rid)=>{qMap.close();go(out,rid)})
+   },{once:true})
+  }
   for(const r of checks){
    const o=r.offer, trader=o.merchant==='minecraft:wandering_trader'
    if(select.value&&select.value!==r.status)continue
@@ -144,7 +172,7 @@ function showTrades(head,checks,query){
      if(proof.missing.length)el('p',box,'未推导出 · '+proof.missing.map(label).join('、'),'qWarn')
     }
    }
-   if(r.afterPurchases?.missing.length)el('p',box,'加入已验证的交易后，任务仍缺 · '+r.afterPurchases.missing.map(label).join('、'),'qWarn')
+   showCoverage(box,r.afterPurchases)
    if(r.issues.length)el('p',box,r.issues.join(' · ')+' '+r.missing.map(label).join('、'),'qWarn')
    for(const item of [r.station,...Object.keys(r.costs)].filter(x=>r.path[x])){
     const detail=el('details',box)
@@ -164,6 +192,7 @@ function showAudit(filter,kind,query=''){
  const category=r=>r.rule||localRules[r.id]?'ignored':r.reviewReasons?.length?'review':r.kind
  const counts=Object.fromEntries(Object.keys(kinds).map(k=>[k,rows.filter(r=>category(r)===k).length]))
  const trades=(audit.stats.tradeChecks||[]).filter(r=>!filter||r.quest===filter)
+ const indirect=(audit.stats.indirectTrades||[]).filter(r=>!filter||r.quest===filter||r.parent===filter)
  kind=kind||Object.keys(kinds).find(k=>counts[k])||'bypass'
  side.replaceChildren();side.scrollTop=0
  auditPage={filter,kind,query}
@@ -173,7 +202,7 @@ function showAudit(filter,kind,query=''){
  if(filter)btn(head,'查看全部任务',()=>showAudit(),'entry')
  else el('p',head,'检查 '+audit.stats.testedEdges+' 条前置 · 跳过 '+audit.stats.skippedEdges+' 条 · 已解析产量 '+audit.coverage.parsed+' / '+audit.coverage.total)
  const tabs=el('div',head,null,'auditTabs')
- if(trades.length)btn(tabs,'交易 '+trades.length,()=>showAudit(filter,'trade'),kind==='trade'?'active':'')
+ if(trades.length+indirect.length)btn(tabs,'交易 '+(trades.length+indirect.length),()=>showAudit(filter,'trade'),kind==='trade'?'active':'')
  for(const [k,text] of Object.entries(kinds)){
   if(filter&&!counts[k]&&kind!==k)continue
   btn(tabs,text+' '+counts[k],()=>showAudit(filter,k),k===kind?'active':'')
@@ -181,7 +210,7 @@ function showAudit(filter,kind,query=''){
  const advice={bypass:'常规路线用到前置物品，排除它后仍能凑齐任务物品种类。未验证数量和实际获取条件。',review:'这些路线证据不足，不标记在任务图上，也不计入严格检查。可按原因筛选。',
  conflict:'共同输入可能匹配两条配方。部分重叠包括材料、摆法、数量或设备条件差异。示例保留空位。默认匹配仅代表本次样本，未验证玩家能否切换。',
  cycle:'按一轮往返的期望值计算，不计燃料、能源及其他副产物。',ratio:'投入按比例归一化，显示单位产出相差至少 '+audit.threshold+' 倍的配方。',scenario:'按专项规则指定的设备和原料推导。',ignored:'本地标记仅影响当前浏览器。导出后替换当前配置的 whitelist 文件，重新检查即可同步到 CI。'}
- if(kind==='trade')return showTrades(head,trades,query)
+ if(kind==='trade')return showTrades(head,trades,query,indirect)
  el('p',head,advice[kind])
  const trial=audit.conflictImpact
  if(kind==='conflict'&&trial?.counts){
@@ -293,6 +322,7 @@ function showAudit(filter,kind,query=''){
    if(!['bypass','scenario'].includes(r.kind))el('code',body,r.item+' · '+r.id)
    if(r.quest)btn(body,'定位任务 · '+questTitle(r.quest),()=>selectQuest(r.quest),'entry')
    if(r.kind==='bypass'){
+    showCoverage(body,r.questCoverage)
     if(r.reviewReasons?.length)el('p',body,r.reviewReasons.join(' · '),'qWarn')
     btn(body,'前置任务 · '+questTitle(r.parent),()=>selectQuest(r.parent),'entry')
     if(r.referenceGate?.length)el('p',body,'常规路线用到 · '+r.referenceGate.map(requirementName).join('、'))
@@ -564,7 +594,7 @@ function showQuest(){
  const head=el('section',side)
  el('h2',head,questTitle(id));el('code',head,id)
  el('p',head,chapterName(id))
- if(audit?.stats.tradeChecks?.some(r=>r.quest===id))btn(head,'核对交易前置',()=>showAudit(id,'trade'),'entry')
+ if(audit?.stats.tradeChecks?.some(r=>r.quest===id)||audit?.stats.indirectTrades?.some(r=>r.quest===id||r.parent===id))btn(head,'核对交易前置',()=>showAudit(id,'trade'),'entry')
  if(flagged.has(id))btn(head,'查看旁路线索',()=>showAlerts(id),'qWarn')
  else if(audit?.review?.some(r=>r.quest===id&&!localRules[r.id]))btn(head,'查看待核对路线',()=>showAudit(id,'review'),'entry')
  el('h3',side,'任务要求 · '+q.tasks.length)

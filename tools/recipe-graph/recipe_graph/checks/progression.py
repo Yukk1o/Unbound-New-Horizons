@@ -6,7 +6,7 @@ import json
 from recipe_graph.graph.mobdrops import index_graph, pat_match
 from recipe_graph.graph.simulate import prepare, trace
 from recipe_graph.graph.machines import needs_table
-from recipe_graph.checks.trade_access import by_output, check_offer, coverage, purchase_proofs, trial_summary
+from recipe_graph.checks.trade_access import by_output, check_offer, opening_stock, purchase_proofs, trial_summary
 
 
 def earlier(book, key):
@@ -82,27 +82,49 @@ def reference_gate(target, parent, routes, producers, bypass):
     return []
 
 
+def quest_coverage(tasks, available, tentative=()):
+    """Report objective coverage separately from inventory and component proof."""
+    missing, quantities, components, uncertain = [], {}, [], []
+    for task in tasks:
+        name = task.get("item") or task.get("type", "?")
+        choices = task.get("members", [])
+        if name == "dimension" and task.get("value"):
+            name = "@dim/" + task["value"]
+            choices = [name]
+        if task.get("components") and not name.startswith("#"):
+            components.append(name)
+        if not any(x in available for x in choices):
+            (uncertain if any(x in tentative for x in choices) else missing).append(name)
+        if task.get("item"):
+            quantities[name] = quantities.get(name, 0) + (task.get("count") or 1)
+    return {"total": len(tasks), "missing": missing, "uncertain": uncertain, "components": components,
+            "quantities": {x: n for x, n in quantities.items() if n > 1}}
+
+
 def assess_paths(rows, book):
-    """Require a gated reference path and evidence for all item objectives."""
-    covered = defaultdict(set)
+    """Only independently supported paths under the same exclusion can count."""
+    covered, tentative = defaultdict(set), defaultdict(set)
     for row in rows:
         reasons = row["reviewReasons"]
         if row["ungatedTypes"]:
             reasons.append("设备条件未知")
         if row["tagOutput"]:
             reasons.append("标签产物未确认")
-        if not reasons:
-            covered[row["quest"], row["parent"]].add(row["item"])
+        key = row["quest"], row["parent"]
+        # A reliable independent source can satisfy a sibling objective without
+        # itself being evidence that the normal route depends on the gate.
+        if set(reasons) - {"常规路线未使用该前置"}:
+            tentative[key].add(row["item"])
+        else:
+            covered[key].add(row["item"])
     for row in rows:
         available = covered[row["quest"], row["parent"]] | set(row.pop("priorItems"))
-        for task in book[row["quest"]]["tasks"]:
-            if task.get("components") and not (task.get("item") or "").startswith("#"):
-                row["reviewReasons"].append("物品组件未验证")
-                break
-            if not available.intersection(task.get("members", [])):
-                if not row["reviewReasons"]:
-                    row["reviewReasons"].append("未覆盖全部任务要求")
-                break
+        check = quest_coverage(book[row["quest"]]["tasks"], available, tentative[row["quest"], row["parent"]])
+        row["questCoverage"] = check
+        for field, reason in (("missing", "未覆盖全部任务要求"), ("components", "物品组件未验证"),
+                              ("uncertain", "任务来源待核实"), ("quantities", "任务数量未验证")):
+            if check[field]:
+                row["reviewReasons"].append(reason)
 
 
 def world_rules(book, cfg):
@@ -158,6 +180,97 @@ def annotate_sources(path):
         elif rid.startswith("@dim/"):
             step.update(recipe=None, travel=rid[5:])
     return tools
+
+
+def purchase_samples(scan, trials):
+    """Keep each observed sequence separate, including single-product witnesses."""
+    for raw, trial in zip(scan["trials"], trials):
+        if trial.get("error"):
+            continue
+        if trial.get("purchased"):
+            yield trial
+        for item, target in raw.get("targets", {}).items():
+            sample = target.get("witness")
+            if not sample or not sample["sales"] or any(x["result"][0] != item for x in sample["sales"]):
+                continue
+            yield {"merchant": trial["merchant"], "variant": trial["variant"], "seed": sample["seed"],
+                   "stock": opening_stock(sample["payments"] + sample["sales"]),
+                   "purchased": {item: sum(int(x["result"][1]) for x in sample["sales"])}}
+
+
+def replay_trades(book, known, roots, consumers, scan, villages, stats, pool):
+    """Compare closures with the same excluded gate. Never add offers to the real graph."""
+    indirect = stats["indirectTrades"] = []
+    stats["tradeComparisons"] = 0
+    samples = list(purchase_samples(scan, stats["tradeTrials"]))
+    if not samples:
+        return
+    machines = {x for r in pool for slot in r["inputs"] if slot.get("machine") for x in slot["alts"]}
+    descendants = defaultdict(list)
+    for key in book:
+        parents = earlier(book, key)
+        if key not in parents and known[key]:
+            for parent in sorted(parents):
+                if known[parent]:
+                    descendants[parent].append(key)
+    direct = defaultdict(list)
+    for row in stats["tradeChecks"]:
+        direct[row["parent"]].append(row)
+    normal = reachable(roots, set(), consumers)
+    witnesses = {x: set(trace(x, normal, {})) for t in samples for x in t["purchased"] if x in normal}
+    for parent, children in descendants.items():
+        blocked = known[parent]
+        # A surviving witness proves that removing this gate cannot make the purchase useful.
+        if not direct[parent] and all(x in witnesses and blocked.isdisjoint(witnesses[x])
+                                      for t in samples for x in t["purchased"]):
+            continue
+        before = reachable(roots, blocked, consumers)
+        targets = defaultdict(list)
+        for key in children:
+            for item in known[key].difference(before, blocked):
+                targets[item].append(key)
+        seen, closures = set(), {}
+        for sample in samples:
+            merchant, bought = sample["merchant"], sample["purchased"]
+            extra = bought.keys() - before.keys()
+            if not extra or blocked.intersection(bought) or not sample["stock"].keys() <= before.keys():
+                continue
+            station = next((x for x in scan.get("stations", {}).get(merchant, []) if x in before), None)
+            village = next((v for v in villages if v["variant"] == sample["variant"]
+                            and "@dim/" + v["dimension"] in before), None)
+            if not station or not village:
+                continue
+            keyset = frozenset(extra)
+            if keyset not in closures:
+                closures[keyset] = reachable(roots | extra, blocked, consumers)
+                stats["tradeComparisons"] += 1
+            after = closures[keyset]
+            for row in direct[parent]:
+                if (row["offer"]["merchant"] != merchant or row["issues"] or
+                        bought.get(row["item"], 0) < row["required"] or not any(
+                            p["village"] and not p["missing"] and p["variant"] == sample["variant"]
+                            for p in row["proofs"])):
+                    continue
+                check = quest_coverage(book[row["quest"]]["tasks"], after)
+                previous = row.get("afterPurchases")
+                if not previous or len(check["missing"]) < len(previous["missing"]):
+                    row["afterPurchases"] = dict(check, items=sorted(bought), seed=sample["seed"])
+                    if row["referenceGate"]:
+                        row["status"] = "partial" if check["missing"] or check["components"] else "candidate"
+            for item in sorted((after.keys() - before.keys() - extra) & (targets.keys() | machines)):
+                if item in seen or item.startswith("@"):
+                    continue
+                path = trace(item, after, {})
+                used = sorted(extra.intersection(path))
+                if not used:
+                    continue
+                seen.add(item)
+                annotate_sources(path)
+                for key in targets.get(item, [None]):
+                    indirect.append(dict(parent=parent, quest=key, item=item, machine=item in machines,
+                        merchant=merchant, seed=sample["seed"], village=village, station=station,
+                        stock=sample["stock"], purchased=bought, used=used, path=path,
+                        questCoverage=quest_coverage(book[key]["tasks"], after) if key else None))
 
 
 def scan_progression(graph, book, cfg):
@@ -285,7 +398,7 @@ def scan_progression(graph, book, cfg):
                     if any(step["recipe"] and graph["recipes"][step["recipe"]].get("outputChances", {}).get(item, 1) < 1
                            for item, step in path.items()):
                         reasons.append("概率产物")
-                    findings.append({"referenceGate": used, "reviewReasons": reasons, "priorItems": sorted(roots & known[key]),
+                    findings.append({"referenceGate": used, "reviewReasons": reasons, "priorItems": sorted((roots - known[parent]) & known[key]),
                                      "kind": "bypass", "quest": key, "parent": parent, "item": target,
                                      "blocked": sorted(known[parent]), "recipes": recipe_ids, "path": path,
                                      "sourceTools": tools, "unproven": missing,
@@ -299,17 +412,9 @@ def scan_progression(graph, book, cfg):
                                           and graph["recipes"][rid]["type"] not in
                                           ("recipe_graph:build", "minecraft:crafting_shaped", "minecraft:crafting_shapeless",
                                            "immersiveengineering:shaped_fluid", "immersiveengineering:shapeless_fluid")})})
-            if edge_checks:
-                purchased = {r["item"] for r in edge_checks if r.get("station") and any(
-                    p["village"] and not p["missing"] for p in r["proofs"])}
-                if purchased:
-                    available = reachable(roots | purchased, known[parent], consumers)
-                    missing = coverage(q["tasks"], set(available))
-                    for row in edge_checks:
-                        row["afterPurchases"] = {"items": sorted(purchased), "missing": missing}
-                        if missing and row["status"] == "candidate" and row["item"] in purchased:
-                            row["status"] = "partial"
-                stats["tradeChecks"].extend(edge_checks)
+            stats["tradeChecks"].extend(edge_checks)
+    if sales and stats["tradeTrials"]:
+        replay_trades(book, known, roots, consumers, scan, villages, stats, pool)
     return findings, stats
 
 
