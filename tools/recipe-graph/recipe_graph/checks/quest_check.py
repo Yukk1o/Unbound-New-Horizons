@@ -152,11 +152,11 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     cfg["batchLookup"] = batch_lookup(records, tags, enabled=enabled)
     if not graph.get("machines"):
         cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
-    spawn = load_spawns()
+    spawn = load_spawns(base_biomes=graph.get("mining", {}).get("baseBiomes"))
     from recipe_graph.sources.special_sources import inherit_dimensions
     inherit_dimensions(spawn["evidence"], graph.get("health", {}).get("specialSources", {}).get("parents", {}))
     all_mobs = {m for mobs in graph.get("lootSources", graph.get("mobSources", {})).values() for m in mobs}
-    configured = cfg.get("dimensions", {})
+    configured = {**graph.get("mining", {}).get("travelRules", {}), **cfg.get("dimensions", {})}
     cfg["dimensions"] = {}
     mapped = set()
     for dim, rule in configured.items():

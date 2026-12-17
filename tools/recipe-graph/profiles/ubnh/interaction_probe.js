@@ -187,12 +187,20 @@ function rgLoot(server, report) {
   try { ops = Ops.create(ops, server.registryAccess()) } catch (ignored) {}
   var it = registry.listElements().iterator()
   var scan = report.loot
-  var blockTables = {}
   var parents = {}
+  var wanted = {}
+  report.targets.forEach(function(id){wanted[id]=true})
+  scan.containerTables={}
+  var referenced={}, otherHits={}
   function visit(node, id) {
     if (node.type === 'minecraft:item' && node.name === 'minecraft:diamond') scan.diamondEntries++
-    if (node.type === 'minecraft:item' && node.name && report.targets.indexOf(node.name) >= 0)
-      scan.hits.push({table:id, item:node.name})
+    if (node.type === 'minecraft:item' && node.name) {
+      if (wanted[node.name]) scan.hits.push({table:id, item:node.name})
+      else {
+        if (!otherHits[node.name]) otherHits[node.name]=[]
+        otherHits[node.name].push(id)
+      }
+    }
     if (node.type === 'minecraft:tag' && node.name) scan.tags.push({table:id, tag:node.name})
     if (node.type === 'minecraft:loot_table') {
       if (typeof node.value === 'string') {
@@ -210,14 +218,31 @@ function rgLoot(server, report) {
     try {
       var result = Loot.DIRECT_CODEC.encodeStart(ops,entry.value()).result().orElseThrow()
       var encoded=JSON.parse(String(result))
-      if (encoded.type==='minecraft:block') blockTables[id]=true
       visit(encoded, id)
+      // Preserve conditions, weights and nested references, including pack overrides.
+      if (encoded.type==='minecraft:chest' || id.indexOf(':chests/')>=0) scan.containerTables[id]=encoded
+      else referenced[id]=encoded
       scan.checked++
     } catch (e) {
       scan.failed.push(id)
       if (scan.failed.length === 1) console.warn('[RG-LOOT] '+e)
     }
   }
+  // A chest can delegate to a generic loot table. Preserve only relevant descendants.
+  var pending=Object.keys(parents), changed=true
+  while (changed) {
+    changed=false
+    for (var p=0;p<pending.length;p++) {
+      var refId=pending[p]
+      if (scan.containerTables[refId] || !referenced[refId]) continue
+      if (parents[refId].some(function(parent){return !!scan.containerTables[parent]})) {
+        scan.containerTables[refId]=referenced[refId]
+        changed=true
+      }
+    }
+  }
+  // The runtime graph can expose new prerequisites after this server shuts down.
+  scan.index={version:1, checked:scan.checked, items:otherHits}
   // Resolve actual table ownership, including shared and nonstandard table IDs.
   // Publish only after the complete registry walk. Missing evidence stays unknown.
   try {
@@ -227,7 +252,7 @@ function rgLoot(server, report) {
     var hits=scan.hits.concat(scan.tags)
     for (var j=0;j<hits.length;j++) {
       var key=hits[j].table
-      if (blockTables[key]) owners[key]={blocks:[],parents:parents[key]||[]}
+      if (!owners[key]) owners[key]={blocks:[],parents:parents[key]||[]}
     }
     while (blocks.hasNext()) {
       var block=blocks.next()
@@ -236,6 +261,7 @@ function rgLoot(server, report) {
         block:String(builtins.BLOCK.getKey(block)),item:String(builtins.ITEM.getKey(block.asItem()))
       })
     }
+    Object.keys(owners).forEach(function(key){if(!owners[key].blocks.length)delete owners[key]})
     scan.owners=owners
   } catch(e) {
     scan.ownerError=String(e)
@@ -246,6 +272,7 @@ function rgLoot(server, report) {
 // Read the recipe holder independently of its JSON encoder. Test isolated inputs without awarding the result.
 function rgCodecEvidence(server, report) {
   var cases = /*RG_CODEC*/[]
+  var slotTags = /*RG_SLOT_TAGS*/{}
   var observations = report.codecEvidence = []
   var RL = Java.loadClass('net.minecraft.resources.ResourceLocation')
   var Single = Java.loadClass('net.minecraft.world.item.crafting.SingleRecipeInput')
@@ -315,7 +342,23 @@ function rgCodecEvidence(server, report) {
             test.rejectedSlots=[]
             var ingredients=recipe.getIngredients()
             for (var slot=0;slot<items.size();slot++) {
-              if (!ingredients.get(slot).test(items.get(slot))) test.rejectedSlots.push(slot)
+              var ingredient=ingredients.get(slot)
+              if (ingredient.test(items.get(slot))) continue
+              test.rejectedSlots.push(slot)
+              var tag=(slotTags[key]||{})[String(slot)]
+              if (tag) {
+                if (!test.tagChecks) test.tagChecks=[]
+                var TagKey=Java.loadClass('net.minecraft.tags.TagKey')
+                var registries=Java.loadClass('net.minecraft.core.registries.Registries')
+                var registry=access.registryOrThrow(registries.ITEM)
+                var entries=registry.getTag(TagKey.create(registries.ITEM,RL.parse(tag)))
+                // Query holders directly. Constructing every mod item can load client-only code.
+                var control=tag.endsWith('s')?tag.slice(0,-1):tag+'s'
+                var other=registry.getTag(TagKey.create(registries.ITEM,RL.parse(control)))
+                test.tagChecks.push({slot:slot,tag:tag,present:Boolean(entries.isPresent()),
+                  members:entries.isPresent()?Number(entries.get().size()):0,control:control,
+                  controlMatches:Boolean(other.isPresent()&&other.get().contains(items.get(slot).getItemHolder()))})
+              }
             }
           }
           if (test.matches) {
@@ -469,23 +512,13 @@ ServerEvents.tick(function (event) {
     rgWaterDone = true
   } else if (rgProbeTicks !== 20) return
   var report = {clicks:[], crafts:[], errors:rgWaterErrors, washing:rgWashMap,
-    targets:['unbound:advanced_assembler','kubejs:advanced_sensor','kubejs:flawless_diamond',
-      'new_horizoncore:basic_laser_cutter','new_horizoncore:advanced_laser_cutter',
-      'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
-      'kubejs:assembly_machinery','ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
-      'kubejs:epoxy_fiberglass_substrate','kubejs:transistor','kubejs:etched_wafer','kubejs:epoxy_resin_bucket',
-      'mekanism:basic_infusing_factory','mekanism:basic_crushing_factory','mekanism:basic_injecting_factory',
-      'mekanism:metallurgic_infuser','mekanism:crusher','mekanism:chemical_injection_chamber',
-      'mekanism:basic_sawing_factory','mekanism:precision_sawmill','kubejs:titanium_ball',
-      'mekanism:advanced_sawing_factory','mekanism:elite_sawing_factory','mekanism:ultimate_sawing_factory'],
+    scanPlan:/*RG_SCAN_PLAN*/null,
+    targets:[],
     loot:{checked:0, diamondEntries:0, failed:[], hits:[], tags:[]}}
   var server = event.server
   try { if (rgWashMode === 'water') rgWaterFinish(server.overworld(),report)
         else rgClick(server.overworld(),report) } catch (e) { report.errors.push('click '+e+' '+e.stack) }
   try { rgCraft(server,server.overworld(),report) } catch (e) { report.errors.push('craft '+e+' '+e.stack) }
-  ;['item','fluid','energy','chemical'].forEach(function(kind) {
-    report.targets.push('new_horizoncore:lv_'+kind+'_port_in')
-  })
   var conflictTargets = /*RG_TARGETS*/[]
   for (var t=0;t<conflictTargets.length;t++) {
     if (report.targets.indexOf(conflictTargets[t])<0) report.targets.push(conflictTargets[t])
@@ -524,6 +557,7 @@ ServerEvents.tick(function (event) {
     catch(e) {observation.error=String(e)}
   }
   try {rgStructureItems(server,report)} catch(e) {report.structureScan.error=String(e)}
+  try {rgWorldBindings(server,report.structureScan)} catch(e) {report.structureScan.worldError=String(e)}
   rgCodecEvidence(server, report)
   report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-LTXI] ' + JSON.stringify(report.ltxi))
@@ -533,7 +567,7 @@ ServerEvents.tick(function (event) {
 
 // Scan the effective resource pack, including fixed inventory stacks in block entities.
 function rgStructureItems(server, report) {
-  var scan=report.structureScan={checked:0,failed:[],hits:[],targets:report.targets.slice()}
+  var scan=report.structureScan={checked:0,failed:[],hits:[],targets:report.targets.slice(),containers:{}}
   var Nbt=Java.loadClass('net.minecraft.nbt.NbtIo')
   var Limit=Java.loadClass('net.minecraft.nbt.NbtAccounter')
   var entries=server.getResourceManager().listResources('structure',function(id){
@@ -541,25 +575,64 @@ function rgStructureItems(server, report) {
   }).entrySet().iterator()
   var targets={}
   for(var i=0;i<scan.targets.length;i++) targets[scan.targets[i]]=true
+  var other={version:1,templates:[],block:{},inventory:{}}
   function hit(item,kind,id) {
     if(targets[item]) scan.hits.push({item:item,kind:kind,template:id})
+    else {
+      if (!other[kind][item]) other[kind][item]=[]
+      other[kind][item].push(other.templates.length-1)
+    }
   }
   function palette(list,used,id) {
     for(var i=0;i<list.size();i++) if(used[i]) hit(String(list.getCompound(i).getString('Name')),'block',id)
   }
+  function validState(root,block,name) {
+    var state=block.getInt('state'), palettes=root.getList('palettes',9)
+    if (!palettes.size()) return String(root.getList('palette',10).getCompound(state).getString('Name'))===name
+    for (var p=0;p<palettes.size();p++)
+      if (String(palettes.getList(p).getCompound(state).getString('Name'))!==name) return false
+    return true
+  }
+  function position(block,dy) {
+    var pos=block.getList('pos',3)
+    return pos.getInt(0)+','+(Number(pos.getInt(1))+dy)+','+pos.getInt(2)
+  }
+  function container(template,box) {
+    if (!scan.containers[template]) scan.containers[template]=[]
+    scan.containers[template].push(box)
+  }
   while(entries.hasNext()) {
     var entry=entries.next(), id=String(entry.getKey())
+    other.templates.push(id)
     try {
       var stream=entry.getValue().open(), root=null
       try {root=Nbt['readCompressed(java.io.InputStream,net.minecraft.nbt.NbtAccounter)'](stream,Limit.create(33554432))} finally {stream.close()}
       var blocks=root.getList('blocks',10), used={}
+      var template=id.replace(':structure/',':').slice(0,-4)
+      var ship=template.indexOf('minecraft:shipwreck/')===0, markers={}, chests={}
       for(var b=0;b<blocks.size();b++) {
         var block=blocks.getCompound(b)
         used[block.getInt('state')]=true
         if(!block.contains('nbt')) continue
-        var items=block.getCompound('nbt').getList('Items',10)
+        var nbt=block.getCompound('nbt'), items=nbt.getList('Items',10)
+        if (nbt.contains('LootTable')) {
+          var box={block:String(nbt.getString('id')),table:String(nbt.getString('LootTable'))}
+          if (nbt.getAllKeys().size()!==2 || !validState(root,block,box.block)) box.restricted=true
+          container(template,box)
+        } else if (ship && String(nbt.getString('id'))==='minecraft:structure_block' &&
+                   String(nbt.getString('mode'))==='DATA' && validState(root,block,'minecraft:structure_block')) {
+          var marker=String(nbt.getString('metadata'))
+          if (/^(map|supply|treasure)_chest$/.test(marker)) markers[position(block,-1)]=marker
+        } else if (ship && String(nbt.getString('id'))==='minecraft:chest' && !items.size() &&
+                   nbt.getAllKeys().size()===(nbt.contains('Items')?2:1) && validState(root,block,'minecraft:chest')) {
+          chests[position(block,0)]=true
+        }
         for(var j=0;j<items.size();j++) hit(String(items.getCompound(j).getString('id')),'inventory',id)
       }
+      if (ship) Object.keys(markers).forEach(function(pos){
+        if (chests[pos]) container(template,{block:'minecraft:chest',marker:markers[pos],
+          table:'minecraft:chests/shipwreck_'+markers[pos].replace('_chest','')})
+      })
       var palettes=root.getList('palettes',9)
       if(palettes.size()) {
         for(var n=0;n<palettes.size();n++) palette(palettes.getList(n),used,id)
@@ -570,4 +643,54 @@ function rgStructureItems(server, report) {
       scan.failed.push(id)
     }
   }
+  other.checked=scan.checked
+  scan.index=other
+}
+
+// Registry membership is evidence of a loaded placement, not of a generated chunk.
+function rgWorldBindings(server,scan) {
+  function field(obj,key) {
+    return typeof obj[key]==='function' ? obj[key]() : obj[key]
+  }
+  var Registries=Java.loadClass('net.minecraft.core.registries.Registries')
+  var access=server.registryAccess(), sets=access.registryOrThrow(Registries.STRUCTURE_SET)
+  var structures=access.registryOrThrow(Registries.STRUCTURE), levels=server.getAllLevels().iterator()
+  var biomes={}, bindings={}, active={}, base={}
+  while (levels.hasNext()) {
+    var level=levels.next(), dimKey=field(level,'dimension')
+    var dim=String(typeof dimKey.location==='function'?dimKey.location():dimKey)
+    if (dim.indexOf('minecraft:')===0) base[dim]=[]
+    var possible=field(level.getChunkSource().getGenerator().getBiomeSource(),'possibleBiomes').iterator()
+    while (possible.hasNext()) {
+      var biome=String(possible.next().unwrapKey().get().location())
+      if (!biomes[biome]) biomes[biome]=[]
+      biomes[biome].push(dim)
+      if (base[dim]) base[dim].push(biome)
+    }
+  }
+  var it=sets.keySet().iterator()
+  while (it.hasNext()) {
+    var key=it.next(), entries=field(sets.get(key),'structures').iterator()
+    while(entries.hasNext()) {
+      var entry=entries.next()
+      if(field(entry,'weight')<=0) continue
+      var id=String(field(entry,'structure').unwrapKey().get().location())
+      if(!active[id]) active[id]=[]
+      active[id].push(String(key))
+    }
+  }
+  var keys=structures.keySet().iterator()
+  while(keys.hasNext()) {
+    var name=keys.next(), rid=String(name)
+    if(!active[rid]) continue
+    var allowed=field(structures.get(name),'biomes').iterator(), found={}
+    while(allowed.hasNext()) {
+      var b=String(allowed.next().unwrapKey().get().location()), dims=biomes[b]||[]
+      for (var n=0;n<dims.length;n++) found[dims[n]]=true
+    }
+    bindings[rid]={sets:active[rid].sort(),dimensions:Object.keys(found).sort()}
+  }
+  scan.bindings=bindings
+  Object.keys(base).forEach(function(key){base[key].sort()})
+  scan.baseBiomes=base
 }

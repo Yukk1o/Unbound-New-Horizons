@@ -29,7 +29,8 @@ def containers(root):
 
 
 def snapshot(client):
-    tables, templates, processors = {}, {}, {}
+    from recipe_graph.sources.containers import template_boxes
+    tables, templates, processors, boxes = {}, {}, {}, {}
     with zipfile.ZipFile(client) as jar:
         if json.loads(jar.read("version.json"))["id"] != "1.21.1":
             raise ValueError("需要 Minecraft 1.21.1")
@@ -38,45 +39,59 @@ def snapshot(client):
             if path.startswith(("loot_table/chests/", "loot_table/archaeology/")) and path.endswith(".json"):
                 tables["minecraft:" + path[11:-5]] = json.loads(jar.read(name))
             elif path.startswith("structure/") and path.endswith(".nbt"):
-                values = containers(read_nbt(jar.read(name)))
+                root = read_nbt(jar.read(name))
+                key = "minecraft:" + path[10:-4]
+                values = containers(root)
                 if values:
-                    templates["minecraft:" + path[10:-4]] = values
+                    templates[key] = values
+                if rows := template_boxes(root, key):
+                    boxes[key] = rows
             elif path.startswith("worldgen/processor_list/trail_ruins_") and path.endswith(".json"):
                 processors["minecraft:" + path.split("/")[-1][:-5]] = json.loads(jar.read(name))
-    doc = dict(tables=tables, templates=templates, processors=processors)
+    doc = dict(tables=tables, templates=templates, processors=processors, chestTemplates=boxes)
     CACHE.write_bytes(gzip.compress(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode(), mtime=0))
 
 
 def positive(value):
     if isinstance(value, dict) and value.get("type") == "minecraft:uniform":
+        if type(value.get("min", 0)) not in (int, float) or type(value.get("max")) not in (int, float):
+            return False
+        if value.get("min", 0) > value["max"]:
+            return False
         value = value.get("max")
     return type(value) in (int, float) and value >= 1
 
 
 def allowed(obj):
-    return (not obj.get("neoforge:conditions")
-            and all(c.get("condition") == "minecraft:random_chance" and 0 < c.get("chance", 0) <= 1
+    return (isinstance(obj, dict) and not obj.get("neoforge:conditions")
+            and isinstance(obj.get("conditions", []), list) and isinstance(obj.get("functions", []), list)
+            and all(isinstance(c, dict) and c.get("condition") == "minecraft:random_chance"
+                    and type(c.get("chance")) in (int, float) and 0 < c["chance"] <= 1
                     for c in obj.get("conditions", []))
-            and all(f.get("function") == "minecraft:set_count" and positive(f.get("count"))
+            and all(isinstance(f, dict) and f.get("function") == "minecraft:set_count" and positive(f.get("count"))
                     for f in obj.get("functions", [])))
 
 
-def drops(tables, key, seen=()):
+def drops(tables, key, seen=(), *, tags=None):
     if key in seen or len(seen) >= 16:
         return
     table = tables.get(key, {})
-    if not allowed(table):
+    if not allowed(table) or not isinstance(table.get("pools"), list):
         return
     for pool in table.get("pools", []):
-        if not allowed(pool) or not positive(pool.get("rolls")):
+        if (not allowed(pool) or not positive(pool.get("rolls")) or pool.get("bonus_rolls", 0) != 0
+                or not isinstance(pool.get("entries"), list)):
             continue
         for entry in pool.get("entries", []):
-            if not allowed(entry) or entry.get("weight", 1) <= 0:
+            if not allowed(entry) or type(entry.get("weight", 1)) is not int or entry.get("weight", 1) <= 0:
                 continue
-            if entry.get("type") == "minecraft:item" and entry.get("name"):
+            if entry.get("type") == "minecraft:item" and isinstance(entry.get("name"), str) and entry["name"]:
                 yield entry["name"], seen + (key,)
+            if entry.get("type") == "minecraft:tag" and tags and isinstance(entry.get("name"), str):
+                for item in tags.get(entry.get("name"), ()):
+                    yield item, seen + (key,)
             if entry.get("type") == "minecraft:loot_table" and isinstance(entry.get("value"), str):
-                yield from drops(tables, entry["value"], seen + (key,))
+                yield from drops(tables, entry["value"], seen + (key,), tags=tags)
 
 
 def rewards(data, structures, patterns):

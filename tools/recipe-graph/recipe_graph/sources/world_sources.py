@@ -3,7 +3,27 @@ from recipe_graph.paths import DATA_DIR
 from recipe_graph.extensions import for_type, module, select
 import json
 from pathlib import Path
+import re
 import tomllib
+
+DEFAULT_PRESET = "data/minecraft/worldgen/world_preset/normal.json"
+
+
+def ingest_preset(state, obj):
+    """Capture the effective default preset, including overrides from a different namespace."""
+    state["biomeSources"] = {} if obj.get("neoforge:conditions") else {
+        dim: desc.get("generator", {}).get("biome_source", {})
+        for dim, desc in obj.get("dimensions", {}).items() if isinstance(desc, dict)
+    }
+
+
+def ingest_table(state, key, obj):
+    """Names outside chests/ are legal. Keep explicit chest types and effective overrides."""
+    name = key.partition(":")[2]
+    if name.startswith(("chests/", "archaeology/")) or obj.get("type") == "minecraft:chest":
+        state.setdefault("chestTables", {})[key] = obj
+    else:
+        state.get("chestTables", {}).pop(key, None)
 
 
 def ingest(state, path, obj):
@@ -15,6 +35,26 @@ def ingest(state, path, obj):
         entries.extend(obj.get("entries", []))
     else:
         state.setdefault("definitions", {})[namespace + ":" + name[:-5]] = obj
+
+
+def ingest_template(state, path, raw):
+    from recipe_graph.sources.containers import read_boxes
+    import struct
+    import zlib
+    match = re.fullmatch(r"data/([^/]+)/structure/(.+)\.nbt", path)
+    if not match or match[2].startswith("multiblocks/"):
+        return
+    key = match[1] + ":" + match[2]
+    # A later empty template also overrides earlier containers.
+    state.get("chestTemplates", {}).pop(key, None)
+    state.get("invalidTemplates", {}).pop(key, None)
+    try:
+        rows = read_boxes(raw, key)
+    except (EOFError, OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, struct.error, zlib.error) as exc:
+        state.setdefault("invalidTemplates", {})[key] = str(exc)
+        return
+    if rows or key.startswith("minecraft:"):
+        state.setdefault("chestTemplates", {})[key] = rows
 
 
 def bundled(mods):
@@ -50,13 +90,17 @@ def prepare(l0, kubejs, config):
     state = deepcopy(l0.get("worldLoot", {}))
     state["oreSettings"] = ore_settings(l0["mods"], config)
     data = kubejs / "data"
+    preset = kubejs / DEFAULT_PRESET
+    if preset.is_file():
+        ingest_preset(state, load_json_text(preset.read_text("utf-8-sig")))
+    for path in sorted(data.glob("*/structure/**/*.nbt")):
+        ingest_template(state, "data/" + path.relative_to(data).as_posix(), path.read_bytes())
     for path in sorted(data.glob("*/loot_modifiers/**/*.json")):
         ingest(state, "data/" + path.relative_to(data).as_posix(), load_json_text(path.read_text("utf-8-sig")))
     for path in sorted(data.glob("*/loot_table/**/*.json")):
         namespace, _, table = path.relative_to(data).as_posix().split("/", 2)
-        if table.startswith(("chests/", "archaeology/")):
-            state.setdefault("chestTables", {})[namespace + ":" + table[:-5]] = load_json_text(
-                path.read_text("utf-8-sig"))
+        if not table.startswith(("blocks/", "entities/")):
+            ingest_table(state, namespace + ":" + table[:-5], load_json_text(path.read_text("utf-8-sig")))
     for key in select(l0["mods"]):
         provider = module(key)
         if hasattr(provider, "world_rules"):

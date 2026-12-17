@@ -19,6 +19,19 @@ from recipe_graph.runtime.runtime_diff import index
 ROOT = REPO_ROOT
 
 
+def plan_targets(folder, targets):
+    """Always solve the matching static export before starting the server."""
+    from recipe_graph.graph.mobdrops import main as analyze
+    cfg = load()
+    output = folder / "probe_plan.json"
+    analyze(["--input", str(folder / EXPORT_FILE), "--out", str(folder),
+             "--config", str(cfg["graph"]), "--audit-config", str(cfg["audit"]),
+             "--scan-plan", str(output)])
+    plan = json.loads(output.read_text("utf8"))
+    targets.update(plan["targets"])
+    return {k: plan[k] for k in ("groups", "members", "targets")}
+
+
 def ids(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as jar:
         for name in ('META-INF/neoforge.mods.toml', 'META-INF/mods.toml'):
@@ -161,6 +174,9 @@ if __name__ == '__main__':
                                 registries=doc["tags"], enabled=doc.get("extensions", ()), targets=targets)
                 if hasattr(PROBE, "prepare_cases"):
                     text = PROBE.prepare_cases(text, doc, targets)
+                if "/*RG_SCAN_PLAN*/null" in text:
+                    plan = plan_targets(args.conflicts, targets)
+                    text = text.replace("/*RG_SCAN_PLAN*/null", json.dumps(plan))
                 text = text.replace("/*RG_TARGETS*/[]", json.dumps(sorted(targets)))
                 if MACHINES.is_file():
                     config = json.loads(MACHINES.read_text("utf-8-sig"))

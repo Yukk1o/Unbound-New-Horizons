@@ -38,6 +38,41 @@ def loot_hints(table):
     return {item: sorted(notes) for item, notes in hints.items() if notes}
 
 
+def merge_world_tag(group, key, raw):
+    """Keep removals ordered until referenced tags from all packs are available."""
+    if raw.get("replace"):
+        group[key] = []
+    entries = group.setdefault(key, [])
+    for field in ("values", "remove"):
+        for value in raw.get(field, []):
+            optional = isinstance(value, dict) and value.get("required") is False
+            ref = value.get("id") if isinstance(value, dict) else value
+            if not isinstance(ref, str):
+                raise ValueError(f"无效的世界生成标签成员 {key} {value}")
+            if field == "values" and not (optional and ref.startswith("#")):
+                entries.append(ref)
+            else:
+                entries.append({"remove" if field == "remove" else "id": ref, "required": not optional})
+
+
+def world_members(entries, resolve, *, partial=False):
+    result = set()
+    for entry in entries:
+        op = entry if isinstance(entry, dict) else {}
+        try:
+            values = resolve(op.get("remove", op.get("id", entry)))
+        except ValueError:
+            # Never keep a broad source on the strength of an unresolved exclusion.
+            if op.get("required") is not False and (not partial or "remove" in op):
+                raise
+            continue
+        if "remove" in op:
+            result.difference_update(values)
+        else:
+            result.update(values)
+    return result
+
+
 def ingest(data, name, raw):
     m = PATH.fullmatch(name)
     if not m:
@@ -48,9 +83,7 @@ def ingest(data, name, raw):
     if kind == "loot_table/entities":
         group[rid] = loot_hints(raw)
     elif kind == "tags/worldgen/biome":
-        values = [] if raw.get("replace") else group.get(rid, [])
-        values.extend(x if isinstance(x, str) else x["id"] for x in raw.get("values", []))
-        group[rid] = [x for x in values if x not in raw.get("remove", [])]
+        merge_world_tag(group, rid, raw)
     elif kind == "worldgen/biome":
         group[rid] = sorted({s["type"] for entries in raw.get("spawners", {}).values()
                              for s in entries if s.get("weight", 1) > 0})
@@ -72,7 +105,7 @@ def biome_index(data):
                 return {value}
             if value in seen or value[1:] not in tags:
                 raise ValueError(value)
-            return expand(tags[value[1:]], seen | {value})
+            return world_members(tags[value[1:]], lambda member: expand(member, seen | {value}))
         if isinstance(value, dict):
             typ = value.get("type")
             parts = value.get("values", [])
@@ -85,10 +118,6 @@ def biome_index(data):
         raise ValueError(str(value))
 
     dims = defaultdict(set)
-    for dim, tag in BASE.items():
-        if tag[1:] in tags:
-            for biome in expand(tag):
-                dims[biome].add(dim)
     for dim, src in data.get("dimension", {}).items():
         if src.get("type") in ACTIVE.rings:
             for key in ("ice_biome", "ring_biome"):
@@ -101,6 +130,20 @@ def biome_index(data):
                 dims[entry["biome"]].add(dim)
         else:
             unknown["dimension/" + dim] = "未识别群系来源"
+    # is_overworld and similar tags also classify modded climates. They are
+    # not proof that a biome assigned to a custom generator spawns in vanilla.
+    # Preserve explicit shared generators, and use live memberships where present.
+    generated = data.get("baseBiomes", {})
+    for dim, tag in BASE.items():
+        if dim in data.get("dimension", {}):
+            continue
+        if dim in generated:
+            for biome in generated[dim]:
+                dims[biome].add(dim)
+        elif tag[1:] in tags:
+            for biome in expand(tag):
+                if biome.startswith("minecraft:") or not (dims.get(biome, set()) - BASE.keys()):
+                    dims[biome].add(dim)
     return dims, expand, unknown
 
 
@@ -153,13 +196,15 @@ def resolve(data):
             "evidence": dict(evidence), "unresolved": unknown, "biomes": len(biomes)}
 
 
-def load_spawns(cache=CACHE, overrides=REPO_ROOT / "kubejs/data"):
+def load_spawns(cache=CACHE, overrides=REPO_ROOT / "kubejs/data", *, base_biomes=None):
     with gzip.open(cache, "rt", encoding="utf8") as f:
         data = json.load(f)
     for path in sorted(overrides.rglob("*.json")):
         name = "data/" + path.relative_to(overrides).as_posix()
         if PATH.fullmatch(name):
             ingest(data, name, json.loads(path.read_text("utf-8-sig")))
+    if base_biomes:
+        data["baseBiomes"] = base_biomes
     return resolve(data)
 
 

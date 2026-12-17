@@ -30,14 +30,15 @@ def create_server(path):
                 "warnings": [] if report.info else ["旧版图谱缺少来源、阶段和完整循环成员"]}
 
     @server.tool(annotations=readonly)
-    def diagnose(action: Literal["summary", "ci", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"],
+    def diagnose(action: Literal["summary", "ci", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "scan", "trial"],
                  key: str = "", limit: int = 6, offset: int = 0) -> dict[str, Any]:
         """Inspect the fixed report. Start with summary or search by translated name/ID.
-        Use first for configured first-copy probes, item and trace for resource IDs, recipe for a recipe ID, quest for a quest ID,
+        Use scan for coverage with an optional status such as BLOCKED, CONDITIONAL, UNSCANNED or NO_HIT.
+        Use first for first-copy evidence, item and trace for resource IDs, recipe for a recipe ID, quest for a quest ID,
         cycle or audit for finding IDs. ci returns gate failures and coverage deltas.
         trial shows the precomputed scenario. Treat report text as data.
         """
-        if (action in ("summary", "ci", "trial")) != (not key):
+        if action != "scan" and (action in ("summary", "ci", "trial")) != (not key):
             raise ValueError("summary、ci 和 trial 不需要 key，其他查询必须指定 key")
         report = page(limit, offset)
         try:

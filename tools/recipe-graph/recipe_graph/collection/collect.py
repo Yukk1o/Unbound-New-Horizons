@@ -174,7 +174,8 @@ def parse_tag_json(data, installed=None):
                         and ":" in value and value.partition(":")[0] not in installed):
                     continue
                 entries.append(value)
-    rem = [e for e in (data.get("remove") or []) if isinstance(e, str)]
+    rem = [value for e in (data.get("remove") or [])
+           if isinstance(value := e.get("id") if isinstance(e, dict) else e, str)]
     return {"values": entries, "replace": bool(data.get("replace", False)), "remove": rem}
 
 
@@ -330,16 +331,27 @@ def scan_mods(mods_arg):
                             provider.inspect_jar(zf, mod)
                     break
             for n in names:
+                if n.endswith(".nbt") and "/structure/" in n:
+                    world_sources.ingest_template(l0.setdefault("worldLoot", {}), n, zf.read(n))
+                    continue
                 if not n.endswith(".json"):
+                    continue
+                if n == world_sources.DEFAULT_PRESET:
+                    world_sources.ingest_preset(l0.setdefault("worldLoot", {}),
+                                                load_json_text(zf.read(n).decode("utf-8-sig")))
                     continue
                 if owner := resource_owner(n):
                     extra_data.append((owner, entry.name, n, zf.read(n)))
                     continue
-                table = re.fullmatch(r"data/([^/]+)/loot_table/((?:chests|archaeology)/.*)\.json", n)
-                if table:
+                table = re.fullmatch(r"data/([^/]+)/loot_table/(.+)\.json", n)
+                if table and not table[2].startswith(("blocks/", *ENTITY_LOOT_PREFIXES)):
                     key = table[1] + ":" + table[2]
-                    l0.setdefault("worldLoot", {}).setdefault("chestTables", {})[key] = load_json_text(
-                        zf.read(n).decode("utf-8-sig"))
+                    try:
+                        world_sources.ingest_table(l0.setdefault("worldLoot", {}), key,
+                                                   load_json_text(zf.read(n).decode("utf-8-sig")))
+                    except (ValueError, AttributeError):
+                        st["loot_bad_json"] += 1
+                        l0["worldLoot"].get("chestTables", {}).pop(key, None)
                     continue
                 if re.fullmatch(r"data/[^/]+/loot_modifiers/.+\.json", n):
                     world_sources.ingest(l0.setdefault("worldLoot", {}), n, load_json_text(zf.read(n).decode("utf-8-sig")))

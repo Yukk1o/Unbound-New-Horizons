@@ -1,3 +1,40 @@
+from recipe_graph.extensions import inspect_jar_digest as inspect_jar
+
+SHA = "04bf0c80070fdcafd4dfc2f8a259d32ec7abc7c31b7667e00d01d67e77d5c7f0"
+PROCESSOR = "supplementaries:remove_disabled_blocks"
+
+
+def ingest(l0, stats, jar, name, raw, parse):
+    l0.setdefault("worldLoot", {})["galleonProcessor"] = parse(raw.decode("utf-8-sig"))
+
+
+def world_rules(state, l0, config):
+    state["supplementaries"] = {"supported": l0["mods"]["supplementaries"].get("sha256") == SHA}
+
+
+def supported_placement(data, placement):
+    return (data.get("worldLoot", {}).get("supplementaries", {}).get("supported")
+            and placement["type"] == "supplementaries:random_spread_with_exclusion"
+            and placement.get("spacing", 0) > placement.get("separation", 0) >= 0)
+
+
+def uses_start_pool(data, kind):
+    # GalleonStructure.findGenerationPoint calls JigsawPlacement.addPieces.
+    return kind == "supplementaries:galleon" and data.get("worldLoot", {}).get("supplementaries", {}).get("supported")
+
+
+def keeps_container(data, kind, element, block):
+    # In 4.1.4 RemoveDisabledBlocksProcessor replaces a disabled safe with a
+    # chest. An ordinary vanilla chest is never one of its replacement inputs.
+    processor = data.get("worldgen/processor_list", {}).get(PROCESSOR, data.get("worldLoot", {}).get("galleonProcessor"))
+    return (uses_start_pool(data, kind) and block == "minecraft:chest" and element.get("processors") == PROCESSOR
+            and processor == {"processors": [{"processor_type": PROCESSOR}]})
+
+
+def placement_note():
+    return "需满足海平面、大洋气候及村庄和海底神殿的排除范围，未实测生成位置"
+
+
 def wood_variants(recipes, mods):
     """Supplementaries 4.1.4 + Moonlight 3.8.3, before KubeJS removal and overrides."""
     jar = mods.get("supplementaries", {}).get("jar", "")

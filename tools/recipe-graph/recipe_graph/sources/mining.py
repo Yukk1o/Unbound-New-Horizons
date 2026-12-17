@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from recipe_graph.sources.spawns import biome_index, ingest
+from recipe_graph.sources.spawns import biome_index, ingest, merge_world_tag, world_members
 from recipe_graph.graph.structures import read_nbt
 from recipe_graph.sources.world_sources import modifiers
 from recipe_graph.extensions import for_type
@@ -47,9 +47,8 @@ def add(data, name, raw):
             data.setdefault('features', {})[key] = [x for stage in obj.get('features', []) for x in stage if isinstance(x, str)]
         return
     if group == 'tags/block':
-        old = [] if obj.get('replace') else data.get(group, {}).get(key, [])
-        obj = [x for x in old + [v if isinstance(v,str) else v['id'] for v in obj.get('values', [])]
-               if x not in obj.get('remove', [])]
+        merge_world_tag(data.setdefault(group, {}), key, obj)
+        return
     data.setdefault(group, {})[key] = obj
 
 
@@ -217,12 +216,8 @@ def feature_biomes(data, unknown):
                     if not isinstance(tag, str) or not tag.startswith('#'):
                         raise
                     unknown[rid] = '群系标签部分未解析 ' + str(e)
-                    biomes = set()
-                    for part in data.get('tags/worldgen/biome', {}).get(tag[1:], []):
-                        try:
-                            biomes.update(expand(part))
-                        except ValueError:
-                            continue
+                    biomes = world_members(data.get('tags/worldgen/biome', {}).get(tag[1:], []),
+                                           expand, partial=True)
                 refs = rule['features']
                 for key in refs if isinstance(refs, list) else [refs]:
                     if not isinstance(key, str) or key.startswith('#'):
@@ -430,13 +425,8 @@ def expand_block_tag(tags, name):
     def expand(key, seen=()):
         if key in seen:
             return set()
-        values = set()
-        for value in tags.get(key, []):
-            if value.startswith('#'):
-                values.update(expand(value[1:], seen + (key,)))
-            else:
-                values.add(value)
-        return values
+        return world_members(tags.get(key, []), lambda value: (
+            expand(value[1:], seen + (key,)) if value.startswith('#') else {value}))
     return expand(name)
 
 
@@ -501,9 +491,11 @@ def placement_evidence(data, locations):
     return result
 
 
-def build(data, cfg, terrain):
+def build(data, cfg, terrain, *, bindings=None, locations=None):
     unknown = {p: 'JSON 解析失败' for p in data.get('invalid', [])}
-    locations = defaultdict(dict)
+    defer_placements = locations is not None
+    if locations is None:
+        locations = defaultdict(dict)
     for dim, names in terrain.items():
         for name in names:
             locations[dim, name, 'mine']['terrain'] = ''
@@ -525,7 +517,8 @@ def build(data, cfg, terrain):
             for dim in sorted(dims.get(biome, ())):
                 for block in blocks:
                     locations[dim, block, 'mine']['surface/' + biome] = ''
-    bindings = {}
+    if bindings is None:
+        bindings = {}
     for dim, block, source, template in structure_sources(data, unknown, bindings):
         locations[dim, block, 'salvage'].setdefault(source, template)
     tags = data.get('tags/block', {})
@@ -554,8 +547,10 @@ def build(data, cfg, terrain):
     for dim, rule in cfg.items():
         if rule.get('start'):
             starts.append('@dim/' + dim)
-        elif rule.get('requires'):
-            recipe('@travel/' + dim, 'travel', [slot([x]) for x in rule['requires']], '@dim/' + dim)
+        elif rule.get('requires') or rule.get('requiresAny'):
+            slots = [slot([x]) for x in rule.get('requires', [])]
+            slots.extend(slot(xs) for xs in rule.get('requiresAny', []))
+            recipe('@travel/' + dim, 'travel', slots, '@dim/' + dim)
     for (dim, block), sources in sorted(plant_sources.items()):
         if (dim, block, 'mine') in locations and (block, ()) in set(block_drops(
                 data.get('loot_table/blocks', {}).get(block, {}), data.get('itemTags'))):
@@ -643,7 +638,7 @@ def build(data, cfg, terrain):
                 for (dim, key), (used, _) in sorted(bindings.items()) for name in sorted(used)
                 if name.startswith("minecraft:village/") and name.endswith("/villagers/unemployed")
                 and len(name.split("/")) == 4]
-    return recipes, {'placements': placement_evidence(data, locations), 'villages': villages,
+    return recipes, {'placements': {} if defer_placements else placement_evidence(data, locations), 'villages': villages,
                      'starts': starts, 'skippedBlocks': sorted(skipped), 'unresolved': unknown,
                      'dimensions': {k: v.get('name', k) for k, v in cfg.items()},
                      'sources': {r['id']: r['mining'] for r in recipes if 'mining' in r}}

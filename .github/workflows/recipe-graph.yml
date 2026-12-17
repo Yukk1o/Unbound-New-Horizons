@@ -193,6 +193,7 @@ jobs:
             tools/recipe-graph/out/live/ci_trend.*
             tools/recipe-graph/out/live/normalization_coverage.json
             tools/recipe-graph/out/server_errors.json
+            tools/recipe-graph/out/probe_plan.json
             tools/recipe-graph/out/collect_report.md
             ${{ runner.temp }}/mc-server/kubejs/exported/${{ env.EXPORT_FILE }}
             ${{ runner.temp }}/mc-server/kubejs/exported/interaction_probe.json

@@ -189,6 +189,9 @@ class TagTests(unittest.TestCase):
                            {"id": "absent:required"}, "other:explicit"]}
         self.assertEqual(parse_tag_json(data, {"loaded"})["values"],
                          ["loaded:optional", "#absent:tag", "absent:required", "other:explicit"])
+        self.assertEqual(parse_tag_json({"remove": [{"id": "#loaded:excluded", "required": False},
+                                                     "loaded:other"]})["remove"],
+                         ["#loaded:excluded", "loaded:other"])
 
     def test_reprocessing_needs_seawater_and_machine(self):
         from recipe_graph.graph.machines import attach_machines

@@ -6,6 +6,7 @@ import re
 
 # A mod ID is a lookup key, never a Python import path supplied by the pack.
 REGISTRY = {
+    "abyssia": "abyssia",
     "ae2": "ae2",
     "cyber_ware_port": "cyberware",
     "enderio": "enderio",
@@ -40,6 +41,8 @@ CODECS = {**REGISTRY, "hilt": "hilt", "moonlight": "moonlight", "farmersdelight"
 
 # Hold raw resources until all nested JARs and their providers have been discovered.
 RESOURCES = {
+    "supplementaries": re.compile(r"data/supplementaries/worldgen/processor_list/remove_disabled_blocks\.json"),
+    "unbound": re.compile(r"assets/unbound/ships\.json"),
     "forestry": re.compile(r"data/forestry/(?:bee_species|taxon|flower_type)/.+\.json"),
     "modernfoundry": re.compile(r"data/[^/]+/tinkering/tool_definitions/.+\.json"),
 }

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from recipe_graph.checks.progression import classify
 from recipe_graph.checks import coverage_trend, regression, first_copy
-from recipe_graph.graph import assumptions
+from recipe_graph.graph import assumptions, scan_plan
 
 
 def components(edges):
@@ -250,7 +250,26 @@ def markdown(report, name, limit=None):
             lines.append(f"| {'、'.join(c['seeds']) or '原图'} | {'是' if c['reached'] else '否'} "
                          f"| {c['gain']} | {'、'.join(c['gaps']) or '—'} |")
         lines.append("")
-    lines.extend(first_copy.describe(report.get("firstCopy", {})))
+    if info := report.get("scanCoverage"):
+        summary = (f"活动循环物品 {info['cycleItems']}，自动选择 {info['automatic']} 个物品，"
+                   f"追查最深 {info['maxDepth']} 层。")
+        if info.get("hasServer"):
+            summary += (f"服务端同时定向扫描战利品和结构模板 {info['targeted']}，未覆盖 {len(info['missing'])}。"
+                        f"战利品表读取失败 {info['lootErrors']}，模板读取失败 {info['structureErrors']}。")
+        else:
+            summary += "静态图独立求解，服务端实际扫描范围见双图对账。"
+        lines.extend(["### 循环物品定向扫描", "", summary, "未扫描和扫描未命中都不能证明游戏内没有来源。", ""])
+        if counts := info.get("cycleStatusCounts"):
+            lines.extend(["活动循环物品核查结果为" + "、".join(
+                f"{first_copy.SCAN_LABELS[x]} {counts[x]}" for x in first_copy.SCAN_LABELS if counts.get(x)) + "。", ""])
+        if info.get("supplemented"):
+            lines.append(f"同次服务端索引补查 {len(info['supplemented'])} 个静态清单以外的物品。")
+        if info.get("indexWarning"):
+            lines.append(info["indexWarning"])
+        if info.get("hasServer") and info["missing"] and limit:
+            lines.append("待扫描示例 " + "、".join(info["missing"][:limit]))
+    if not limit:
+        lines.extend(first_copy.describe(report.get("firstCopy", {})))
     events = report.get("interactions", {})
     if PROBE and events.get("server"):
         lines.extend(PROBE.lines(events["server"]))
@@ -352,12 +371,28 @@ def runtime_aliases(folder):
     return aliases, data
 
 
+def upgrade_control(graph):
+    """Hold reachability fixed and isolate membership changes caused by upgrade alternatives."""
+    upgrades = {row["recipe"] for row in graph.get("health", {}).get("upgradeTrials", [])
+                if row.get("verified") and row.get("recipe")}
+    if not upgrades:
+        return None
+    producers = {item: [rid for rid in ids if rid not in upgrades] for item, ids in graph["producers"].items()}
+    groups = [sorted(group["inputs"]) for group in dependencies(dict(graph, producers=producers))]
+    return dict(excluded=sorted(upgrades), members=sorted(groups))
+
+
 def write_reports(folder, graph, quests, rules, records=()):
     aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
     quests["assumptions"] = report["assumptions"] = assumptions.quest_impact(
         graph.get("health", {}).get("assumptions", {}), graph["routes"], quests["book"]["quests"])
     quests["firstCopy"] = report["firstCopy"] = first_copy.collect(graph, quests)
+    health = graph.get("health", {})
+    quests["scanCoverage"] = report["scanCoverage"] = scan_plan.overview(
+        health.get("scanPlan", {}), health.get("interactions", {}).get("server", {}), report["active"], report["firstCopy"])
+    if control := upgrade_control(graph):
+        quests["upgradeControl"] = report["upgradeControl"] = control
     report["conflicts"] = quests.get("audit", {}).get("conflicts", {})
     impact = quests.get("audit", {}).get("conflictImpact", {})
     if impact:

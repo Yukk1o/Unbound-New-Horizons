@@ -1,5 +1,48 @@
-"""First-copy evidence for configured probes. Never change roots or gate identities."""
+"""First-copy evidence for cycle members, unmet prerequisites and explicit probes."""
 from recipe_graph.paths import REPO_ROOT
+from recipe_graph.graph import scan_plan
+
+
+SCAN_LABELS = {
+    "UNSCANNED": "未扫描", "INCOMPLETE": "扫描不完整", "NO_HIT": "已扫描未命中",
+    "SELF_ONLY": "仅自身掉落", "HIT": "来源待核实", "CONDITIONAL": "存在条件来源",
+    "BLOCKED": "已实测阻塞", "NOT_APPLICABLE": "非物品节点",
+}
+
+
+def source_scan(item, check, server):
+    """Scan coverage is orthogonal to reachability and to a single blocked operation."""
+    if not scan_plan.is_item(item):
+        return dict(status="NOT_APPLICABLE", label=SCAN_LABELS["NOT_APPLICABLE"])
+    scan, hits = check["structureScan"], check["loot"]
+    loot = server.get("loot", {})
+    incomplete = (bool(loot.get("failed") or loot.get("error") or server.get("result", {}).get("unknownTags"))
+                  or bool(scan and (scan["failed"] or scan["error"])))
+    tables = hits is not None
+    templates = bool(scan and scan["checked"])
+    if not (tables or templates):
+        coverage = "UNSCANNED"
+    elif incomplete or not (tables and templates):
+        coverage = "INCOMPLETE"
+    elif scan["hits"] or len(hits) > check.get("confirmedSelfDrops", 0):
+        coverage = "HIT"
+    elif hits:
+        coverage = "SELF_ONLY"
+    else:
+        coverage = "NO_HIT"
+    status = coverage
+    conditional = [x["recipe"] for x in check["containers"] if x.get("recipe")]
+    conditional += [s["recipe"] for s in check.get("sources", []) if s.get("world") and not s["inactive"]]
+    if conditional or check.get("mobGates"):
+        status = "CONDITIONAL"
+    elif check["status"] == "BLOCKED":
+        confirmed = {r.get("recipe") for r in check["observations"]
+                     if r.get("observed") is True and r.get("status") == "BLOCKED"}
+        if check.get("sources") and all(r["recipe"] in confirmed for r in check["sources"]):
+            status = "BLOCKED"
+    return dict(status=status, label=SCAN_LABELS[status], coverage=coverage, coverageLabel=SCAN_LABELS[coverage],
+                loot=tables, structures=templates, supplemented=item in server.get("supplemented", []),
+                conditional=sorted(set(conditional)))
 
 
 def references(origin, item):
@@ -66,12 +109,32 @@ def structure_scan(server, item):
     if item not in scan.get('targets', []):
         return None
     failed = len(scan.get('failed', []))
-    return dict(checked=scan.get('checked', 0), failed=failed, error=scan.get('error') or scan.get('firstError'),
+    return dict(checked=scan.get('checked', 0), failed=failed,
+                error=scan.get('error') or scan.get('firstError') or scan.get('worldError'),
                 hits=[x for x in scan.get('hits', []) if x['item'] == item])
 
 
+def access_path(dimension, travel, routes):
+    """Show each gate once, preserving OR slots rather than requiring every possible vehicle."""
+    steps, seen = [], set()
+    todo = [dimension]
+    while todo:
+        key = todo.pop()
+        if key in seen:
+            continue
+        seen.add(key)
+        rule = travel.get(key, {})
+        required, choices = rule.get("requires", []), rule.get("requiresAny", [])
+        steps.append(dict(dimension=key, reachable="@dim/" + key in routes, start=bool(rule.get("start")),
+                          requires=required, missing=[v for v in required if v not in routes],
+                          alternatives=[dict(choices=xs, satisfied=any(x in routes for x in xs)) for xs in choices],
+                          progress=rule.get("progress"), note=rule.get("note")))
+        todo.extend(v[5:] for v in reversed(required) if v.startswith("@dim/"))
+    return steps
+
+
 def missing_slots(row, routes):
-    return [{'slot': i, 'machine': bool(s.get('machine')), 'choices': sorted(set(s['alts'])),
+    return [{'slot': i, 'machine': bool(s.get('machine')), 'tool': bool(s.get('tool')), 'choices': sorted(set(s['alts'])),
              'raw': s.get('raw', [])} for i, s in enumerate(row['inputs'], 1)
             if not any(x in routes for x in s['alts'])]
 
@@ -108,6 +171,10 @@ def collect(graph, quests):
     routes = graph['routes']
     checks = {}
     dependencies = required_probes(graph, inactive, health.get('firstProbes', []))
+    plan = health.get("scanPlan", {})
+    containers = graph.get("mining", {}).get("containers", {})
+    gates = graph.get("solver", {}).get("gates", {})
+    travel = graph.get("mining", {}).get("travelRules", {})
     for item in health.get('firstProbes', []):
         sources, branches = [], []
         for rid in sorted(graph['producers'].get(item, [])):
@@ -116,6 +183,8 @@ def collect(graph, quests):
             missing = missing_slots(recipe, routes)
             sources.append(dict(recipe=rid, type=recipe['type'], origin=origin, literalLines=references(origin, item),
                                 missing=missing, inactive=rid in inactive, blockedReason=recipe.get('blockedReason')))
+            if recipe.get("mining"):
+                sources[-1]["world"] = recipe["mining"]
             if rid not in inactive:
                 branches.append(missing)
         shared, machines = shared_slots(branches)
@@ -133,8 +202,19 @@ def collect(graph, quests):
         hits = ([r for r in loot.get('hits', []) + result.get('tagHits', []) if r['item'] == item]
                 if item in server.get('targets', []) and loot.get('checked') else None)
         namespace, _, path = item.partition(':')
+        owners = loot.get("owners", {})
+        confirmed_self = sum(owners.get(h["table"], {}).get("blocks") == [{"block": item, "item": item}]
+                             and owners[h["table"]].get("parents") == [] for h in hits or ())
+        dimensions = {r["dimension"] for r in containers.get(item, [])}
+        dimensions.update(x.removeprefix("@dim/") for x in gates.get(item, []))
+        dimensions.update(s["world"]["dimension"] for s in sources if s.get("world", {}).get("dimension"))
         checks[item] = dict(
             status=verdict,
+            scanPath=scan_plan.trace(plan, item),
+            access={dim: access_path(dim, travel, routes) for dim in sorted(dimensions)},
+            containers=[dict(r, dimensionReachable="@dim/" + r["dimension"] in routes,
+                             missing=[x for x in r["requires"] if x not in routes])
+                        for r in containers.get(item, [])],
             route=routes.get(item), trial=trials.get(item), sources=sources,
             removed=evidence.get('removedRoots', {}).get(item, []),
             observations=observations,
@@ -144,8 +224,12 @@ def collect(graph, quests):
             rewards=[qid for qid, q in quests['book']['quests'].items()
                      if any(r.get('item') == item for r in q.get('rewards', []))],
             mobs=sorted(graph.get('mobSources', {}).get(item, [])),
+            mobGates=[dict(dimension=x, reachable=x in routes,
+                           missing=[v for v in travel.get(x.removeprefix("@dim/"), {}).get("requires", []) if v not in routes])
+                      for x in gates.get(item, [])],
             loot=hits, selfDrops=(sum(r.get('table') == f'{namespace}:blocks/{path}' for r in hits)
                                  if hits is not None else None),
+            confirmedSelfDrops=confirmed_self if hits is not None else None,
             upgradeTrials=[dict(t, missing=[x for x in t['inputs'] if x not in routes])
                            for t in health.get('upgradeTrials', []) if t['target'] == item],
             trades=([r for r in server['trades']['offers'] if r['result'][0] == item]
@@ -156,6 +240,7 @@ def collect(graph, quests):
             crafts=[r for r in server.get('firstCrafts', []) if r['target'] == item] +
                    [dict(r, chip=r['circuit'], omit='传感器' if r['sensor'] == 'minecraft:air' else None)
                     for r in server.get('crafts', []) if r.get('target') == item])
+        checks[item]["sourceScan"] = source_scan(item, checks[item], server)
     return checks
 
 
@@ -166,7 +251,13 @@ def describe(checks):
     for item, check in checks.items():
         trial = check['trial']
         gain = f" · 补入后另解锁 {trial['gain']} 项" if trial else ''
-        lines.append(f"- `{item}` · {check['status']}{gain}")
+        lines.append(f"- `{item}` · {check['status']}{gain} · {check.get('sourceScan', {}).get('label', '未记录')}")
+        if len(check.get("scanPath", [])) > 1:
+            lines.append("  - 追查路径 " + " → ".join(x["item"] for x in check["scanPath"]))
+        for box in check.get("containers", []):
+            note = box.get("pending") or ("缺少 " + "、".join(box["missing"]) if box["missing"] else "维度前置已满足，概率产出")
+            lines.append(f"  - `{box['dimension']}` · `{box['structure']}` · `{box['template']}` · "
+                         f"{' → '.join(box['chain'])} · {note}")
         if trial and trial.get('examples'):
             lines.append('  - 试算解锁示例 ' + '、'.join(f"`{e['item']}`（`{e['recipe'] or '维度掉落'}`）" for e in trial['examples']))
         for removed in check.get('removed', []):

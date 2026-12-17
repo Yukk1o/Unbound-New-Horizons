@@ -6,6 +6,7 @@ from pathlib import Path
 
 from recipe_graph.graph.machines import check_access
 from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph import scan_plan
 from recipe_graph.reporting.diagnose import read_report
 
 
@@ -96,6 +97,42 @@ def gap_evidence(doc, aliases):
             for rid, slots in doc['health'].get('inputGaps', {}).items() for slot, row in slots.items()}
 
 
+def membership_changes(qa, qb, routes, known, upgrades):
+    """Match groups by shared resources, preserving split and merge cases as distinct overlaps."""
+    left, right = qa['cycleMembers'], qb['cycleMembers']
+    control = qb.get("upgradeControl") or {}
+    reproduced = set()
+    if upgrades and sorted(upgrades) == control.get("excluded"):
+        reproduced = {tuple(sorted(xs)) for xs in control.get("members", [])}
+    old = {item: rid for rid, members in left.items() for item in members}
+    result = []
+    for rid, members in sorted(right.items()):
+        for prior in sorted({old[x] for x in members if x in old}):
+            before = set(left[prior])
+            if before == set(members):
+                continue
+            removed = before.difference(members)
+            result.append(dict(previous=prior, current=rid, anchor=min(before.intersection(members)),
+                               before=len(before), after=len(members), added=sorted(set(members) - before),
+                               removedReachable=sorted(removed & routes.keys()),
+                               removedUnreachable=sorted((removed & known) - routes.keys()),
+                               removedUnknown=sorted(removed - known),
+                               reproducedWithoutUpgrades=tuple(sorted(before)) in reproduced))
+    return result
+
+
+def paired_scans(static, live, server, digest):
+    """Measure both graphs against one bound scan, without changing static reachability."""
+    if not digest or server.get("codecSnapshot") != digest or live["runtime"].get("probeWarning"):
+        return {}
+    result = {}
+    for name, doc in (("static", static), ("runtime", live)):
+        groups = [dict(kind="dependency", inputs=members) for members in doc["questReport"]["cycleMembers"].values()]
+        coverage = scan_plan.overview(doc["health"].get("scanPlan", {}), server, groups)
+        result[name] = {k: coverage[k] for k in ("targeted", "cycleItems", "missing", "automatic", "unscanned")}
+    return result
+
+
 def compare(static, live):
     diff = live['runtime']
     digest = diff.get('snapshotSha256')
@@ -160,7 +197,12 @@ def compare(static, live):
     inactive = [set(d['diagnostics']['solver']['inactive']) for d in (static, live)]
     gaps = delta(gap_evidence(static, {}), gap_evidence(live, aliases))
     checks = Counter(row['kind'] for group in ('active', 'review', 'ignored') for row in qb['audit'][group])
+    known = {x for row in live["recipes"].values() for x in row[2]}
+    known.update(x for row in live["recipes"].values() for slot in row[1] for x in slot[0])
+    known.update(live["views"]["graph"])
     return dict(snapshotSha256=digest, pack=live['pack'], exportedAt=diff['exportedAt'],
+                pairedScans=paired_scans(static, live, server, digest),
+                cycleMembership=membership_changes(qa, qb, live["views"]["graph"], known, upgrades),
                 gapEvidence=gaps, gapTriage=[d['health'].get('inputGapTriage', {}) for d in (static, live)],
                 auditCounts=dict(checks), cycleCounts=[len(q['cycleMembers']) for q in (qa, qb)],
                 sharedRecipes=len(left.keys() & right.keys()), recipeChanges=edits, implicitCounts=defaults,
@@ -174,7 +216,9 @@ def compare(static, live):
                 taskCounts=[len(task_a), len(task_b)],
                 auditStatic=[json.loads(v) for v in sorted((aa-ab).elements())],
                 auditRuntime=[json.loads(v) for v in sorted((ab-aa).elements())],
-                evidence={k: dict(status=v['status'], note=v['note']) for k, v in diff['reconciliation'].items()},
+                resolutionCounts=diff.get("resolutionCounts", {}),
+                evidence={k: {f: v[f] for f in ("status", "note", "resolution", "resolutionLabel") if f in v}
+                          for k, v in diff['reconciliation'].items()},
                 warnings=[v for v in [diff.get('probeWarning'), '本地脚本比快照新' if diff.get('stale') else None,
                           *diff.get('skippedTags', [])] if v])
 
@@ -199,6 +243,20 @@ def markdown(result):
              f"运行时图含冲突 {checks.get('conflict', 0)}、倍率 {checks.get('ratio', 0)}、增殖 {checks.get('cycle', 0)}、任务绕行线索 {checks.get('bypass', 0)}、专项旁路 {checks.get('scenario', 0)}。",
              '逐项比较配方路径和复核原因，重复记录分别计数。服务端独有的实测结论见冲突报告。',
              '两图一致仍可能存在共同的循环、缺失来源和不完整解析。门禁结论见 ci_trend.md。', '']
+    if counts := r.get("resolutionCounts"):
+        from recipe_graph.runtime.runtime_diff import RESOLUTIONS
+        lines.extend(["同 ID 配方差异核查结果为" + "、".join(
+            f"{label} {counts.get(k, 0)}" for k, label in RESOLUTIONS.items()) + "。原始差异与数量告警保留。", ""])
+    if scans := r.get("pairedScans"):
+        lines.extend(["同次服务端定向扫描循环物品，" + "，".join(
+            f"{title} {scans[k]['targeted']}/{scans[k]['cycleItems']}" for k, title in
+            (("static", "静态图"), ("runtime", "运行时图"))) + "。扫描覆盖不等于首件可得。", ""])
+    for group in r.get("cycleMembership", [])[:10]:
+        control = ("固定可达集合，仅移除已实测的原地升级路线后能复现静态分组。"
+                   if group["reproducedWithoutUpgrades"] else "")
+        lines.extend([f"共同成员 `{group['anchor']}` 所在循环 {group['before']} → {group['after']} 个节点。"
+                      f"移出后可达 {len(group['removedReachable'])}，仍不可达 {len(group['removedUnreachable'])}，"
+                      f"未出现在新图 {len(group['removedUnknown'])}。{control}", ""])
     for name, label in [('auditStatic', '仅静态'), ('auditRuntime', '仅运行时')]:
         counts = Counter(v['kind'] for v in r[name])
         lines.append(f"- {label}审计项 {len(r[name])} · " + ('、'.join(f'{k} × {v}' for k,v in sorted(counts.items())) or '无'))

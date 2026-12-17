@@ -144,6 +144,7 @@ def world_rules(book, cfg):
     rules = {}
     for dim, config in cfg.get("dimensions", {}).items():
         requirements = [[x] for x in config.get("requires", [])]
+        requirements.extend(config.get("requiresAny", []))
         quests = []
         for k, q in book.items():
             if not any(t.get("type") == "dimension" and t.get("value") == dim for t in q["tasks"]):

@@ -61,6 +61,33 @@ class Report:
         return {"total": len(values), "offset": self.offset,
                 "rows": values[self.offset:self.offset + self.limit]}
 
+    def scan_coverage(self):
+        scan = self.quests.get("scanCoverage")
+        if not scan:
+            return None
+        result = {k: self.page(v) if isinstance(v, list) else v for k, v in scan.items()}
+        if preflight := result.get("staticPlan"):
+            result["staticPlan"] = {k: self.page(v) if isinstance(v, list) else v for k, v in preflight.items()}
+        return result
+
+    def scan(self, key, members=None):
+        from recipe_graph.checks.first_copy import SCAN_LABELS
+        status = (key or "").upper()
+        if status and status not in SCAN_LABELS:
+            raise ValueError("未知扫描结论，可用 " + "、".join(SCAN_LABELS))
+        rows = []
+        for item, check in sorted(self.quests.get("firstCopy", {}).items()):
+            if members is not None and item not in members:
+                continue
+            scan = check.get("sourceScan", {})
+            if status and status != scan.get("status"):
+                continue
+            rows.append(dict(item=item, verdict=check.get("status"), status=scan.get("status"),
+                             label=scan.get("label"), coverage=scan.get("coverage"),
+                             supplemented=scan.get("supplemented"), depth=len(check.get("scanPath", [])) - 1
+                             if check.get("scanPath") else None))
+        return self.page(rows)
+
     def label(self, x):
         return {k: table[x] for k, table in self.names.items() if x in table}
 
@@ -213,12 +240,15 @@ class Report:
                     blocking=self.page([dict(id=rid, kind=kind, item=gate.get("identities", {}).get(kind, {}).get(rid))
                                         for rid, kind in sorted(findings.items())]),
                     probeFailure=gate.get("probeFailure"), strictDrops=self.page(pending),
+                    scanCoverage=self.scan_coverage(),
                     baseline=trend.get("baseline"), coverage=coverage(trend.get("coverage")),
                     previous=cycles.get("baseline"), recentCoverage=coverage(cycles.get("coverage")))
 
     def query(self, action, key):
         if action == "ci":
             return self.ci()
+        if action == "scan":
+            return dict(coverage=self.scan_coverage(), items=self.scan(key))
         if action == "summary":
             audit = self.quests.get("audit", {})
             diff = self.data.get("runtime") or {}
@@ -240,10 +270,13 @@ class Report:
                     "removedMachines": sorted(self.machine_gaps),
                     "assumptions": self.quests.get("assumptions", {}),
                     "firstProbes": sorted(self.quests.get("firstCopy", {})),
+                    "scanCoverage": self.scan_coverage(),
                     "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
                     "runtimeEvidenceCounts": diff.get("evidenceCounts", {}),
-                    "runtimeEvidence": self.page([{"id": k, "status": v["status"], "note": v["note"]}
+                    "runtimeResolutionCounts": diff.get("resolutionCounts", {}),
+                    "runtimeEvidence": self.page([{"id": k, "status": v["status"], "note": v["note"],
+                                                   "resolution": v.get("resolution")}
                                                   for k, v in self.reconciliation.items()]),
                     "runtime": diff.get("message"), "dependencyCycles": self.page([
                         {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
@@ -255,7 +288,7 @@ class Report:
         if action == "first":
             check = self.quests.get("firstCopy", {}).get(key)
             if check is None:
-                raise ValueError("该报告未预计算此首件，请使用 item 和 trace 查询，或检查 startupProbes")
+                raise ValueError("该报告未预计算此首件，请用 scan 查看自动核查范围，或用 item 和 trace 查询")
             return {**check, "item": key, "cycles": self.cycles(key)}
         if action == "trial":
             return self.health.get("cycleTrial") or None
@@ -275,6 +308,7 @@ class Report:
                 raise KeyError(key)
             steps = [dict(s, anchor=loop["anchor"]) for loop in row.get("requiredLoops", []) for s in loop["steps"]]
             return {"id": key, "verification": row["verification"], "path": row["path"],
+                    "sourceScan": self.scan(None, set(self.quests.get("cycleMembers", {}).get(key, []))),
                     "members": self.page(self.quests["cycleMembers"][key]) if key in self.quests.get("cycleMembers", {}) else None,
                     "exampleSteps": self.page(row["steps"]),
                     "steps": self.page(steps or row["steps"]), "differences": row.get("runtimeDifferences", {})}
@@ -294,7 +328,7 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "ci", "startup", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
+    parser.add_argument("action", choices=("summary", "ci", "startup", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "scan", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
     parser.add_argument("--pool", choices=("machines", "items"))
@@ -309,8 +343,8 @@ def main():
     path = args.out / "index.html" if args.out.is_dir() else args.out
     result = {"schema": SCHEMA, "report": str(path), "action": args.action, "key": args.key}
     try:
-        if args.action != "impact" and ((args.action in ("summary", "ci", "trial")) != (args.key is None)):
-            raise ValueError("summary、ci、trial 无需 ID，impact 可选目标 ID，其他命令需要查询词或 ID")
+        if args.action not in ("impact", "scan") and ((args.action in ("summary", "ci", "trial")) != (args.key is None)):
+            raise ValueError("summary、ci、trial 无需 ID，impact 可选目标 ID，scan 可选状态，其他命令需要查询词或 ID")
         if not 1 <= args.limit <= 50 or args.offset < 0:
             raise ValueError("limit 应为 1 到 50，offset 应为非负数")
         data = read_report(path)

@@ -831,7 +831,7 @@ def parse_source_specs(specs, tags):
 # 报告
 # ----------------------------------------------------------------------
 
-def main():
+def main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
@@ -847,7 +847,8 @@ def main():
     ap.add_argument("--strict", action="store_true", help="存在未忽略的生物掉落物依赖时退出码 2")
     ap.add_argument("--fail-unreachable", action="store_true", help="存在宽松口径不可达目标时退出码 3")
     ap.add_argument("--github-summary", help="摘要追加写入该文件（GitHub Actions 的 $GITHUB_STEP_SUMMARY）")
-    args = ap.parse_args()
+    ap.add_argument("--scan-plan", type=Path, help="仅计算本次静态图的服务端扫描目标")
+    args = ap.parse_args(argv)
 
     input_path = Path(args.input).resolve()
     out_dir = Path(args.out).resolve()
@@ -895,9 +896,19 @@ def main():
         from recipe_graph.sources import mining as world
         terrain_data = world.load()
         terrain_data["runtime"] = doc.get("meta", {}).get("source") == "runtime"
+        digest = doc.get("meta", {}).get("probeSnapshot")
+        terrain_data["boundProbe"] = bool(digest and digest == doc.get("interactions", {}).get("server", {}).get("codecSnapshot"))
         terrain_data["firstProbes"] = [*first_probes, *doc.get("removedOutputs", {})]
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
+        for mod in enabled.values():
+            if hasattr(mod, "base_biomes"):
+                terrain_data.setdefault("baseBiomes", {}).update(mod.base_biomes(terrain_data))
+        if terrain_data["runtime"] and terrain_data["boundProbe"]:
+            scan = terrain_data["interactions"]["server"].get("structureScan", {})
+            if not scan.get("worldError"):
+                terrain_data.setdefault("baseBiomes", {}).update(
+                    {dim: keys for dim, keys in scan.get("baseBiomes", {}).items() if keys})
         terrain_data["structureLoot"] = config.get("structureLoot", [])
         terrain_data["itemTags"] = tags.get("item", {})
         blocks = terrain_data.get("tags/block", {})
@@ -973,15 +984,24 @@ def main():
     mining = {}
     if "terrain" in config:
         cfg = json.loads(args.audit_config.read_text("utf8"))
+        dimensions = cfg["progression"]["dimensions"]
+        for mod in enabled.values():
+            if hasattr(mod, "travel_rules"):
+                for dim, rule in mod.travel_rules(terrain_data).items():
+                    dimensions.setdefault(dim, rule)
         for mod in enabled.values():
             if hasattr(mod, "world_blocks"):
                 terrain_data.setdefault("eventBlocks", []).extend(
-                    mod.world_blocks(terrain_data, cfg["progression"]["dimensions"]))
-        extra, mining = world.build(terrain_data, cfg["progression"]["dimensions"], config["terrain"])
+                    mod.world_blocks(terrain_data, dimensions))
+        bindings = {}
+        locations = defaultdict(dict)
+        extra, mining = world.build(terrain_data, dimensions, config["terrain"], bindings=bindings, locations=locations)
+        mining["travelRules"] = dimensions
+        mining["baseBiomes"] = terrain_data.get("baseBiomes", {})
         graph_recipes.extend(extra)
         for key, mod in enabled.items():
             if hasattr(mod, "world_recipes"):
-                added, status = mod.world_recipes(terrain_data, recipes_raw, tags, cfg["progression"]["dimensions"])
+                added, status = mod.world_recipes(terrain_data, recipes_raw, tags, dimensions)
                 graph_recipes.extend(added)
                 mining.setdefault("extensions", {})[key] = status
                 mining["sources"].update({r["id"]: r["mining"] for r in added if "mining" in r})
@@ -1016,10 +1036,9 @@ def main():
     mob_dimensions = {}
     if mining:
         from recipe_graph.sources.spawns import load_spawns
-        evidence = load_spawns()["evidence"]
+        evidence = load_spawns(base_biomes=mining["baseBiomes"])["evidence"]
         if special:
             special_sources.inherit_dimensions(evidence, special["parents"])
-        dimensions = cfg["progression"]["dimensions"]
         for mob in {m for mobs in mob_items.values() for m in mobs}:
             dims = set(evidence.get(mob, {}))
             for dim, rule in dimensions.items():
@@ -1031,6 +1050,7 @@ def main():
                 mob_dimensions[mob] = sorted(dims)
         # 已删除配方的火箭不能从无配方的宽松根节点重新进入图。
         ordinary.difference_update(x for rule in dimensions.values() for x in rule.get("requires", []))
+        ordinary.difference_update(x for rule in dimensions.values() for xs in rule.get("requiresAny", []) for x in xs)
         ordinary.difference_update(mining["skippedBlocks"])
         ordinary = {x for x in ordinary if not x.endswith(("_pickaxe", "_ore"))}
     # A deleted producer is evidence against assuming a free natural source.
@@ -1042,6 +1062,43 @@ def main():
     active = [r for r in graph_recipes if not r.get("blockedReason") and (r["inputs"] or r["type"] in allowed_zero)]
     seeds = (explicit_sources, ordinary, accepted, drops - accepted, drop_gates(mob_items, mob_dimensions))
     routes = build_routes(active, consumers, *seeds)
+    from recipe_graph.graph import scan_plan
+    plan = scan_plan.build({
+        "recipes": {r["id"]: r for r in graph_recipes},
+        "producers": {x: [r["id"] for r in rows] for x, rows in producers.items()},
+        "routes": routes, "mobSources": mob_items,
+        "solver": {"inactive": {r["id"] for r in graph_recipes} - {r["id"] for r in active}},
+    }, first_probes + [x for x in producers if x.startswith("@dim/")])
+    if args.scan_plan:
+        args.scan_plan.write_text(json.dumps(plan, ensure_ascii=False, indent=1), "utf8")
+        print(f"[scan] {plan['groups']} 组循环，自动选择 {len(plan['targets'])} 个物品")
+        return
+    server = doc.get("interactions", {}).get("server", {})
+    snapshot = doc.get("meta", {}).get("probeSnapshot")
+    scan_plan.supplement(plan, server, bool(snapshot and snapshot == server.get("codecSnapshot")))
+    if mining:
+        from recipe_graph.sources import containers
+        # Keep the original scan set even when a verified chest breaks a cycle.
+        # Only missing resources are candidates. Re-solve with the same travel
+        # edges, roots and mob gates, never by adding the loot item as a seed.
+        candidates = set(plan["targets"]) - routes.keys()
+        terrain_data["firstProbes"] += sorted(candidates)
+        mining["placements"] = world.placement_evidence(terrain_data, locations)
+        extra, mining["containers"] = containers.resolve(terrain_data, bindings, dimensions, candidates)
+        if extra:
+            if {r["id"] for r in graph_recipes}.intersection(r["id"] for r in extra):
+                ap.error("遗迹容器步骤与已有配方 ID 冲突")
+            graph_recipes.extend(extra)
+            mining["sources"].update({r["id"]: r["mining"] for r in extra})
+            active.extend(extra)
+            producers, consumers = index_graph(graph_recipes)
+            routes = build_routes(active, consumers, *seeds)
+    # Raw tables and template NBT evidence stay in interaction_probe.json.
+    # Reports need only the matches above and sizes of the scanned indexes.
+    for section, field in (("loot", "containerTables"), ("structureScan", "containers")):
+        scan = server.get(section, {})
+        if field in scan:
+            scan[field + "Count"] = len(scan.pop(field))
     if machines:
         machines.update(check_access(graph_recipes, producers, routes))
     strict_reach = {res for res, (phase, _, _) in routes.items() if phase == 0}
@@ -1165,7 +1222,8 @@ def main():
             trial = dict(target=spec["target"], candidates=spec["seeds"], skipped=str(exc))
         health["jointTrials"].append(trial)
     health["startupSearch"] = config.get("startupSearch", [])
-    health["firstProbes"] = first_probes
+    health["scanPlan"] = plan
+    health["firstProbes"] = _dedupe(first_probes + sorted(plan["nodes"]))
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})
     health["specialSources"] = special

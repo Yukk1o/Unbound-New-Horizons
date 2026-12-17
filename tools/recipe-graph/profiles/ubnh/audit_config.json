@@ -55,7 +55,6 @@
       "unbound:saturn": {"name": "土星", "requires": ["unbound:deep_space_rocket"]},
       "unbound:uranus": {"name": "天王星", "requires": ["unbound:deep_space_rocket"]},
       "unbound:neptune": {"name": "海王星", "requires": ["unbound:deep_space_rocket"]},
-      "unbound:pluto": {"name": "冥王星", "requires": ["unbound:deep_space_rocket"]},
       "unbound:moon": {
         "name": "月球",
         "requires": [
