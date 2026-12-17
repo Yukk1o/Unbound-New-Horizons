@@ -6,7 +6,9 @@
 //   属于 Java 侧工作，机器注册完成后再补主控配方（避免产出不存在方块的死配方）。
 //
 //   电池   2 个 = 钛板×4 + 铅板×2 + 超高压线圈×2 + 高级电路×1
-//   接口   2 个 = 钛板×2 + 端子排×1 + 超高压线圈×2 + 高级电路×1（入口 / 出口同料）
+//   接口   2 个 = 钛板×2 + 端子排×1 + 超高压线圈×2 + 高级电路×1
+//     2026-12-16：入口/出口此前同料会互抢配方（CL #20），
+//       入口加「高级传感器」、出口加「高级发射器」做方向区分。
 // ============================================================
 ServerEvents.recipes(event => {
 	var PLATE = 'kubejs:titanium_plate'
@@ -15,16 +17,18 @@ ServerEvents.recipes(event => {
 	var LEAD = 'immersiveengineering:plate_lead'
 	var TERM = 'kubejs:port_terminal_strip'
 	var SOLDER = 'kubejs:liquid_solder'
+	var SENSOR = 'kubejs:advanced_sensor'   // 入口方向区分件
+	var EMIT = 'kubejs:advanced_emitter'    // 出口方向区分件
 
 	var TABLE = [
 		['t1_substation_battery', 'new_horizoncore:t1_substation_battery', 2, 200, 40,
 			[[PLATE, 4], [LEAD, 2], [UHV, 2], [CIRC, 1]]],
 
 		['t1_substation_energy_in', 'new_horizoncore:t1_substation_energy_in', 2, 180, 30,
-			[[PLATE, 2], [TERM, 1], [UHV, 2], [CIRC, 1]]],
+			[[PLATE, 2], [TERM, 1], [UHV, 2], [CIRC, 1], [SENSOR, 1]]],
 
 		['t1_substation_energy_out', 'new_horizoncore:t1_substation_energy_out', 2, 180, 30,
-			[[PLATE, 2], [TERM, 1], [UHV, 2], [CIRC, 1]]],
+			[[PLATE, 2], [TERM, 1], [UHV, 2], [CIRC, 1], [EMIT, 1]]],
 
 		// 主控（多方块）：钛板 + 通用钛机壳 + 电池 + 端子排 + 超高压线圈 + 高级电路
 		['t1_substation', 'new_horizoncore:t1_substation', 1, 420, 100,

@@ -161,7 +161,10 @@ ServerEvents.recipes(event => {
 	var nRoll = 0
 	collected.forEach(function (c) {
 		var outN = c.mold.indexOf('_plate') >= 0 ? c.outN * 2 : c.outN
-		var tagN = c.mold.indexOf('_gear') >= 0 ? c.n0 : 1
+		// 2026-12-16 用户定稿：无限双金属齿轮（enderio:iron_gear）用量特判
+		//   基础/高级冲压机（POOL 镜像）：2 铁锭；IE 金属冲压机：3 铁锭（见下方 b 段）。
+		//   其它齿轮仍按原版 n0（4 锭）走，不受影响。
+		var tagN = c.out === 'enderio:iron_gear' ? 2 : (c.mold.indexOf('_gear') >= 0 ? c.n0 : 1)
 		var req = [
 			c.unit.tag
 				? { type: 'minecraft:item', io: 'input', item: { tag: c.unit.tag }, count: tagN }
@@ -176,12 +179,16 @@ ServerEvents.recipes(event => {
 		})
 
 		// b) 冲压机应急版：原生配方删除 → 重注册（机器保留，性价比差）
-		//    造价分档（用户定稿 2026-11-23）：板类 2锭 / 线·杆 3锭 / 齿轮 8锭
+		//    造价分档（用户定稿 2026-11-23）：板类 2锭 / 杆 3锭 / 齿轮 8锭
+		//    ⚠ 2026-12-16 用户定稿：线模具（mold_wire）1:1 —— 1 锭 → 1 线，
+		//      不再走"线·杆 3 锭"档（result 无 count 时默认 1 根，正好 1:1）
 		//    （工作台锤压更贵：3锭+锤→1板，见下方 c 段）
 		event.remove({ type: 'immersiveengineering:metal_press' })
 		var nPress = 0
 		collected.forEach(function (c) {
-			var upN = c.mold.indexOf('_gear') >= 0 ? c.n0 * 2 : (c.mold.indexOf('_plate') >= 0 ? 2 : Math.max(3, c.n0 * 3))
+			// 2026-12-16 用户定稿：无限双金属齿轮（enderio:iron_gear）IE 冲压 = 3 铁锭
+		//   （原齿轮档 c.n0*2 = 8 锭；基础/高级冲压机侧已在 a 段特判为 2 锭）
+		var upN = c.out === 'enderio:iron_gear' ? 3 : (c.mold.indexOf('_gear') >= 0 ? c.n0 * 2 : (c.mold.indexOf('_plate') >= 0 ? 2 : (c.mold.indexOf('_wire') >= 0 ? 1 : Math.max(3, c.n0 * 3))))
 			var resObj = c.resTag != null ? { tag: c.resTag } : { id: c.out, count: c.outN }
 			global.poolApi.regPoolRecipe(event, {
 				type: 'immersiveengineering:metal_press',
@@ -217,7 +224,7 @@ ServerEvents.recipes(event => {
 		console.info('[辊压机×IE] 螺栓冲压应急版：2 钢锭/银锭 + 螺栓模具 → 4 根（2400FE，模具不消耗）')
 
 		// ★ 金线 · IE 冲压机版（2026-11-28 补，用户反馈金线没有冲压路线）
-		//   与 IE 原生线材同工序同产率：1 锭 + 线模具 → 2 根（2400FE，模具不消耗）
+		//   ⚠ 2026-12-16 用户定稿：线模具 1 锭 = 1 线。原为 1 锭 → 2 根，改为 1:1。
 		//   与剪线钳路线（金板+剪线钳→1）平行：冲压省料（锭比板便宜），剪线钳就地取材
 		//   ⚠ 必须写在上面 remove({type:'immersiveengineering:metal_press'}) 之后
 		global.poolApi.regPoolRecipe(event, {
@@ -225,9 +232,9 @@ ServerEvents.recipes(event => {
 			energy: 2400,
 			input: { basePredicate: { tag: 'c:ingots/gold' }, count: 1 },
 			mold: 'immersiveengineering:mold_wire',
-			result: { id: 'kubejs:gold_wire', count: 2 }
+			result: { id: 'kubejs:gold_wire', count: 1 }
 		})
-		console.info('[辊压机×IE] 金线冲压配方：1 金锭 + 线模具 → 2 金线（2400FE）')
+		console.info('[辊压机×IE] 金线冲压配方：1 金锭 + 线模具 → 1 金线（1:1，2400FE）')
 
 		// ★ 金线 · MMR 辊压机镜像版（2026-11-28 补：用户反馈辊压机里没有金线）
 		//   按镜像规则（低造价高产出）：1 金锭 + 线模具（进+出净零）→ 2 金线
@@ -283,27 +290,28 @@ ServerEvents.recipes(event => {
 		//   现：树脂基板只由「覆膜绝缘电路切片 →任意合金炉」产出
 		//       → 见 server_scripts/unbound_coated_slice.js
 
-		// ★ 阴电芯 / 阳电芯（kubejs:cathode_cell / anode_cell，2026-11-24 用户定稿）
+		// ★ 阴电芯 / 阳电芯（kubejs:cathode_cell / anode_cell）
 		//   真空管的阴极与阳极，取代原配方里的红石粉（阴）与铜线（阳）
-		//   唯一来源 = 冲压机 + 线缆模具(mold_wire)，1 锭 → 2 根、2400FE
-		//   （与 IE 全部线缆配方同规格：wire_X = 1 锭 + mold_wire → 2 根）
+		//   2026-12-16 用户定稿：改用专用「电极模具」kubejs:electrode_mold
+		//     （原先借用线缆模具 mold_wire，易与线缆配方混淆；现独立模具）
+		//   唯一来源 = 冲压机 + 电极模具，1 锭 → 2 根、2400FE
 		//   阴：镍锭（真实电子管阴极材料）  阳：铜锭
 		//   ⚠ 必须在上面 remove({type:'immersiveengineering:metal_press'}) 之后注册
 		global.poolApi.regPoolRecipe(event, {
 			type: 'immersiveengineering:metal_press',
 			energy: 2400,
 			input: { basePredicate: { tag: 'c:ingots/nickel' }, count: 1 },
-			mold: 'immersiveengineering:mold_wire',
+			mold: 'kubejs:electrode_mold',
 			result: { id: 'kubejs:cathode_cell', count: 2 }
 		})
 		global.poolApi.regPoolRecipe(event, {
 			type: 'immersiveengineering:metal_press',
 			energy: 2400,
 			input: { basePredicate: { tag: 'c:ingots/copper' }, count: 1 },
-			mold: 'immersiveengineering:mold_wire',
+			mold: 'kubejs:electrode_mold',
 			result: { id: 'kubejs:anode_cell', count: 2 }
 		})
-		console.info('[辊压机×IE] 阴阳电芯冲压配方：镍锭→阴电芯×2 / 铜锭→阳电芯×2（线缆模具，2400FE）')
+		console.info('[辊压机×IE] 阴阳电芯冲压配方：镍锭→阴电芯×2 / 铜锭→阳电芯×2（电极模具，2400FE）')
 
 		// ★ 铜管（unbound:copper_tube）· 双冲压机版（2026-12-06 用户定稿）
 		//   2 铜锭 + 弹壳模具(mold_bullet_casing) → 1 根，2400FE

@@ -15,6 +15,7 @@
 //     建材   月壤烧结块（走熔炉烧结，不走装配机）
 //     接口   MV 通用接口 × 8（物品 / 流体 / 化学品 / 电源，各进各出）
 //     接口   通用室内传输口 × 4（流体 / 化学品，各进各出；2026-12-13 追加）
+//     接口   ★2026-12-16 三类接口各加专属区分件，消除同输入选方冲突（见 TABLE.portTag）
 //     船坞   地基 / 滑轨 / 推送器 / 电池 / 对接口 / 机身
 //
 //   新零件：mirror_segment 反光镜片 / port_terminal_strip 接口端子排 / dock_clamp 船坞锁扣
@@ -217,8 +218,26 @@ ServerEvents.recipes(event => {
 	var failed = []
 	var done = 0
 
+	// --------------------------------------------------------
+	// 2026-12-16 接口选方冲突修复（CL #5~#19）：
+	//   船坞 / MV / 通用室内三类端口此前用料完全相同，同设备同输入会互抢配方。
+	//   给每类加一个「专属区分件」（复用包内已有零件，不新增物品、不改各行数据）：
+	//     船坞 drone_dock_*       → 船坞锁扣 CLAMP
+	//     MV   mv_*               → 高级电路芯片 #c:circuits/mv
+	//     室内 universal_indoor_* → 钛环 RING
+	//   同系列 in/out 已由 传感器 SENSOR / 发射器 EMIT 区分，无需再动。
+	// --------------------------------------------------------
+	function portTag(rid) {
+		if (rid.indexOf('drone_dock_') === 0) return CLAMP
+		if (rid.indexOf('mv_') === 0) return CIRC
+		if (rid.indexOf('universal_indoor_') === 0) return RING
+		return null
+	}
+
 	TABLE.forEach(function (row) {
 		var rid = row[0], out = row[1], n = row[2], time = row[3], solder = row[4], items = row[5]
+		var tag = portTag(rid)
+		if (tag) items = items.concat([[tag, 1]])
 		var fe = row[6] || FE
 		try {
 			if (items.length > 9) {

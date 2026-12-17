@@ -42,6 +42,31 @@ ServerEvents.recipes(event => {
 		{ tag: 'immersiveengineering:tools/wirecutters' }
 	)
 	console.info('[Unbound/剪线钳] 所有用剪线钳的合成配方已改由 4 把自制剪线钳承担（IE 剪线钳已移出标签）')
+
+	// ── 2026-12-16 修复：IE 原版 8 个模具蓝图做不了（自制剪线钳放不进）──
+	// 根因：IE 原版模具蓝图用的是 IE 专属结构 {"inputs":[{...},{"item":"immersiveengineering:wirecutter"}]}，
+	//       上面的 replaceInput 只处理标准 ingredient 字段，覆盖不到 blueprint 的 inputs[].item，
+	//       于是这 8 条仍写死 IE 原剪线钳（已被移出标签/删配方）→ 永远匹配不到。
+	// 修法：显式删掉这 8 条原版蓝图，按原样用 tools/wirecutters 标签重建。
+	//       工序不变：钢板×3 + 剪线钳 → 模具（category=molds，同一个工程师装配台）。
+	var ieMolds = [
+		'mold_bullet_casing', 'mold_gear', 'mold_packing_4', 'mold_packing_9',
+		'mold_plate', 'mold_rod', 'mold_unpacking', 'mold_wire'
+	]
+	ieMolds.forEach(function (m) {
+		var id = 'immersiveengineering:' + m
+		event.remove({ type: 'immersiveengineering:blueprint', output: id })
+		event.custom({
+			type: 'immersiveengineering:blueprint',
+			category: 'molds',
+			inputs: [
+				{ basePredicate: { tag: 'c:plates/steel' }, count: 3 },
+				{ tag: 'immersiveengineering:tools/wirecutters' }
+			],
+			result: { id: id }
+		}).id('kubejs:ie_mold_fix/' + m)
+	})
+	console.info('[Unbound/剪线钳] IE 原版 8 个模具蓝图已用 tools/wirecutters 标签重建（自制剪线钳可做原版模具）')
 })
 
 // ============================================================================

@@ -6,6 +6,14 @@
 // ============================================================
 
 ServerEvents.tags('item', event => {
+	// --- 黑曜石（2026-12-16 修复匠魂炉无法熔炼黑曜石）---
+	//   匠魂自带配方 modernfoundry:smeltery/melting/obsidian/block 用的是
+	//   c:obsidian（单数），而全包从未定义该标签 → 熔炼永远匹配不到、提示"无法被熔炼"。
+	//   同时补 c:obsidians（复数）：EIO 半自磨机 sag_milling/obsidian 也要它（此前同样空标签）。
+	event.add('c:obsidian', 'minecraft:obsidian')
+	event.add('c:obsidian', '#c:obsidians/normal')   // 彩色黑曜石一并可熔炼
+	event.add('c:obsidians', 'minecraft:obsidian')
+
 	// --- 锭 ---
 	event.add('c:ingots/titanium', 'ltxi:titanium_ingot')
 	event.add('c:ingots/niobium', 'ltxi:niobium_ingot')
