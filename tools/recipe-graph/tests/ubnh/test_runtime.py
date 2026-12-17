@@ -28,6 +28,21 @@ def jar(mid):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_unmatched_payload_once_and_fifo(self):
+        from recipe_graph.runtime import runtime_diff as diff
+        left = snapshot(*(recipe(k, auto_id=True) for k in ('c', 'b', 'a')), recipe('manual'))
+        right = snapshot(recipe('y'), recipe('x'), recipe('broken', error='failed'))
+        with patch.object(diff, 'payload', wraps=diff.payload) as normalize, \
+                patch.object(diff, 'signature', wraps=diff.signature) as sign:
+            result = compare(left, right)
+        self.assertEqual(normalize.call_count, 6)
+        self.assertEqual(sign.call_count, 5)
+        self.assertEqual(result['matchedAuto'], [dict(static='a', runtime='x'), dict(static='b', runtime='y')])
+        self.assertEqual(result['staticOnly'], ['c', 'manual'])
+        self.assertEqual(result['unverified'], ['broken'])
+        right['meta']['format'] = 1
+        self.assertFalse(compare(left, right)['matchedAuto'])
+
     def test_mineral_pool_checks_filtered_weights_and_runtime_probability(self):
         kind = 'immersiveengineering:mineral_mix'
         ore = {'id': 'a:ore'}

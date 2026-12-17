@@ -221,8 +221,8 @@ def canonical_numbers(value):
     return value
 
 
-def signature(row):
-    return json.dumps(canonical_numbers(payload(row)), sort_keys=True, separators=(',', ':'))
+def signature(normalized):
+    return json.dumps(canonical_numbers(normalized), sort_keys=True, separators=(',', ':'))
 
 
 def mirror_permutations(left, right, changes):
@@ -237,10 +237,10 @@ def mirror_permutations(left, right, changes):
     for keys in groups.values():
         targets = defaultdict(deque)
         for key in keys:
-            targets[signature(right[key])].append(key)
+            targets[signature(payload(right[key]))].append(key)
         matched = []
         for key in keys:
-            options = targets[signature(left[key])]
+            options = targets[signature(payload(left[key]))]
             if not options:
                 break
             matched.append(dict(static=key, runtime=options.popleft()))
@@ -330,15 +330,17 @@ def compare(static, runtime):
     unmatched = right.keys() - left.keys()
     candidates = defaultdict(deque)
     for key in sorted(unmatched):
-        if payload(right[key]) is not None and meta.get('format', 1) >= 2:
-            candidates[signature(right[key])].append(key)
-        elif payload(right[key]) is None:
+        normalized = payload(right[key])
+        if normalized is None:
             result['unverified'].append(key)
+        elif meta.get('format', 1) >= 2:
+            candidates[signature(normalized)].append(key)
     result['staticOnly'] = []
     for key in sorted(left.keys() - right.keys()):
         row = left[key]
-        if row.get('auto_id') and payload(row) is not None and candidates[signature(row)]:
-            live = candidates[signature(row)].popleft()
+        normalized = payload(row) if row.get('auto_id') and candidates else None
+        if normalized is not None and (matches := candidates.get(signature(normalized))):
+            live = matches.popleft()
             unmatched.remove(live)
             result['matchedAuto'].append(dict(static=key, runtime=live))
         else:
