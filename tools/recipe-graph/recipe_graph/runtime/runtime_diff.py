@@ -133,11 +133,6 @@ def codec_defaults(kind, body):
         # Redundant legacy count only. Surface conflicts with the actual result stack.
         if body.get('count') == body['result'].get('count', 1):
             body.pop('count', None)
-    if kind == 'hilt:crafting_shaped_retextured':
-        texture, key = body.get('texture'), body.get('key')
-        if isinstance(texture, str) and isinstance(key, dict) and texture in key:
-            body['texture'] = key[texture]
-        body.setdefault('match_all', False)
     if kind == 'farmersdelight:cooking':
         body.setdefault('cookingtime', 200)
     if kind == 'farmersdelight:cutting':

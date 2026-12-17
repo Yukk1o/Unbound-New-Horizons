@@ -322,7 +322,9 @@ def scan_progression(graph, book, cfg):
     roots = set(cfg.get("sources", [])) | start
     harvest = [{"id": "@harvest/" + tool, "inputs": [{"alts": [tool]}], "outputs": drops}
                for tool, drops in cfg.get("sourcesAfter", {}).items()]
-    producers, consumers = index_graph(pool + world + harvest)
+    # Equal-depth witnesses must not depend on codec ordering or generated recipe IDs.
+    ordered = [dict(r, outputs=sorted(r["outputs"])) for r in pool + world + harvest]
+    producers, consumers = index_graph(ordered, aliases=cfg.get("recipeAliases"))
     known = {k: {x for t in q["tasks"] for x in t.get("members", [])}
              for k, q in book.items()}
     for k, q in book.items():
@@ -402,7 +404,7 @@ def scan_progression(graph, book, cfg):
                         if fallback is None:
                             fallback = reachable(seeds, blocked, consumers)
                         routes = fallback
-                    inputs = [next((x for x in slot["alts"] if x in routes), None) for slot in r["inputs"]]
+                    inputs = [min((x for x in slot["alts"] if x in routes), default=None) for slot in r["inputs"]]
                     if None in inputs:
                         continue
                     routes[target] = (0, r["id"], inputs)

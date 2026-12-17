@@ -222,7 +222,11 @@ def codec_evidence(record, live, change, sample, missing, tags):
                         ingredient = raw["key"].get(symbols[i])
                         tag = ingredient.get("tag") if isinstance(ingredient, dict) else None
                         if isinstance(tag, str) and not tags.get(tag):
-                            note += f"。第 {i + 1} 槽拒绝样本，运行时未导出 #{tag} 的成员"
+                            item = grid[i // len(grid[0])][i % len(grid[0])]
+                            note += f"。第 {i + 1} 槽拒绝样本 {item}，运行时未导出 #{tag} 的成员"
+                            other = tag[:-1] if tag.endswith("s") else tag + "s"
+                            if item in tags.get(other, []):
+                                note += f"，样本属于近似标签 #{other}，未替换原标签"
             return "no_match", note
         if any(t.get("output") != sample["output"] or t.get("count") != sample["count"] for t in hits):
             return "review", "试制产物与预览不符"

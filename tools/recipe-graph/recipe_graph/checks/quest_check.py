@@ -145,7 +145,7 @@ def report(result):
 
 def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     pending = []
-    cfg = dict(config["progression"])
+    cfg = dict(config["progression"], recipeAliases=aliases or {})
     enabled = graph.get("health", {}).get("extensions")
     cfg["batchLookup"] = batch_lookup(records, tags, enabled=enabled)
     if not graph.get("machines"):
@@ -182,7 +182,7 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     assess_paths(pending, result["book"]["quests"], graph["recipes"], cfg["batchLookup"], graph.get("dropCounts"))
     retired = graph.get("machines", {}).get("disabledRecipes", {})
     effective = [r for r in records if r["id"] not in retired]
-    ratios, coverage = yield_scan(effective, tags, config["yield"], enabled=enabled)
+    ratios, coverage = yield_scan(effective, tags, config["yield"], enabled=enabled, aliases=aliases)
     conflicts, conflict_stats = conflict_scan(
         effective, tags["item"], aliases, registries=tags, enabled=graph.get("health", {}).get("extensions", ()))
     stats["ungated"] = sum(bool(r["ungatedTypes"]) for r in pending)

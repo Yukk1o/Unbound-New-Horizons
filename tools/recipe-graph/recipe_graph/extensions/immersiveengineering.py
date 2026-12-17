@@ -53,6 +53,19 @@ BLOCKED = {
 }
 
 
+def reshape(kind, raw):
+    # A single mineral pool entry may serialize as a bare stack without a weight.
+    if kind != "immersiveengineering:mineral_mix":
+        return raw
+    result = raw.copy()
+    for field in ("ores", "spoils"):
+        pool = raw.get(field)
+        if isinstance(pool, list):
+            result[field] = [{"output": v} if isinstance(v, dict) and "output" not in v
+                             and any(key in v for key in ("id", "item", "tag")) else v for v in pool]
+    return result
+
+
 def balance_stack(obj, kind):
     if obj["type"] == "immersiveengineering:fluid_stack":
         return {k: v for k, v in obj.items() if k != "type"}, "fluid"

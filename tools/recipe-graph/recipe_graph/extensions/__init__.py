@@ -34,7 +34,7 @@ def integration(namespace):
 
 
 # Record-only codecs do not contribute to the graph extension manifest.
-CODECS = {**REGISTRY, "moonlight": "moonlight", "farmersdelight": "farmersdelight"}
+CODECS = {**REGISTRY, "hilt": "hilt", "moonlight": "moonlight", "farmersdelight": "farmersdelight"}
 
 
 # Hold raw resources until all nested JARs and their providers have been discovered.

@@ -143,6 +143,8 @@ class CodecEvidenceTests(unittest.TestCase):
         result = codec_evidence(row, row, change, sample, None, {'c:strings': ['minecraft:string']})
         self.assertEqual(result[0], 'no_match')
         self.assertIn('#c:string', result[1])
+        self.assertIn('近似标签 #c:strings', result[1])
+        self.assertNotIn('近似标签', codec_evidence(row, row, change, sample, None, {'c:strings': ['a:y']})[1])
         self.assertNotIn('#c:string', codec_evidence(row, row, change, sample, None, {})[1])
 
     def test_fields_must_be_isolated(self):

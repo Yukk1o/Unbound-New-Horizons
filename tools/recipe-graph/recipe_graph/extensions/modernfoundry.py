@@ -395,6 +395,16 @@ def reshape(kind, raw):
     return raw
 
 
+def material_blocker(record, row):
+    if record.get("materialSampleMatched"):
+        return "匠魂部件试配通过，通用物品 ID 不区分材料，仅采信单独核实的材料分支"
+    missing = sorted({x for slot in row["inputs"] if not slot["alts"] and slot.get("unresolved")
+                      for x in slot["raw"] if x.startswith("#item:")})
+    if missing:
+        return "匠魂配方输入无候选 · " + "、".join(missing) + "，不能用相似标签替代"
+    return "匠魂材料类型与部件匹配待核对"
+
+
 def normalize(r, record, raw, tool_parts, options, parse_slot):
     kind = record.get("type")
     if kind in PART_TYPES and isinstance(raw, dict):

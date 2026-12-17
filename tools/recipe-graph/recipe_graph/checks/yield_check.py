@@ -126,14 +126,20 @@ def balances(record, tags, *, gross=False, enabled=None):
     return +inputs, +outputs, uncertain
 
 
-def yield_scan(records, tags, cfg, *, enabled=None):
+def yield_scan(records, tags, cfg, *, enabled=None, aliases=None):
+    aliases = aliases or {}
+
+    def order(info):
+        rate, uncertain, rid = info
+        return rate, uncertain, aliases.get(rid, rid), rid
+
     threshold = Fraction(str(cfg.get("minMultiplier", 2)))
     if threshold <= 1:
         raise ValueError("minMultiplier 必须大于 1")
     groups, edges = defaultdict(dict), defaultdict(dict)
     stats = Counter(parsed=0)
     skipped, reasons = Counter(), {}
-    for rec in records:
+    for rec in sorted(records, key=lambda r: (aliases.get(r["id"], r["id"]), r["id"])):
         try:
             inputs, outs, uncertain = balances(rec, tags, enabled=enabled)
         except (Unsupported, KeyError, TypeError, ValueError) as exc:
@@ -164,8 +170,8 @@ def yield_scan(records, tags, cfg, *, enabled=None):
     for (basket, item), candidates in groups.items():
         if len(candidates) < 2:
             continue
-        lo = min(candidates.values())
-        for hi in sorted(candidates.values(), reverse=True):
+        lo = min(candidates.values(), key=order)
+        for hi in sorted(candidates.values(), key=order, reverse=True):
             if hi[0] < threshold * lo[0]:
                 break
             key = (hi[2], lo[2], item)

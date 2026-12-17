@@ -565,9 +565,10 @@ def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enable
     return recipes, stats, unresolved, coverage
 
 
-def index_graph(recipes):
+def index_graph(recipes, *, aliases=None):
     producers, consumers = defaultdict(list), defaultdict(list)
-    for r in sorted(recipes, key=lambda r: r["id"]):
+    aliases = aliases or {}
+    for r in sorted(recipes, key=lambda r: (aliases.get(r["id"], r["id"]), r["id"])):
         for o in r["outputs"]:
             producers[o].append(r)
         if r.get("blockedReason"):

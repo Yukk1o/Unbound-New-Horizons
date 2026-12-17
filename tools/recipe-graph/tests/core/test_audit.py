@@ -14,6 +14,13 @@ def edge(name, a, b, consumed=1, made=1):
 
 
 class AuditTests(unittest.TestCase):
+    def test_yield_ties_use_aliases_without_renaming_original_recipes(self):
+        rows = [edge('a', 'x', 'y'), edge('b', 'x', 'y'), edge('better', 'x', 'y', 1, 3)]
+        result, _ = yield_scan(rows, {}, {}, aliases={'a': 'z'})
+        self.assertEqual(result[0]['recipes'], ['better', 'b'])
+        result, _ = yield_scan(rows[::-1], {}, {}, aliases={'a': 'z'})
+        self.assertEqual(result[0]['recipes'], ['better', 'b'])
+
     def test_shaped_and_inverse(self):
         pack = rec("pack", "minecraft:crafting_shaped", pattern=["xxx"]*3,
                    key={"x": {"item": "nugget"}}, result={"id": "ingot"})
