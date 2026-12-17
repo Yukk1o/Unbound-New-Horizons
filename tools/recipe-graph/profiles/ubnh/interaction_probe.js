@@ -240,6 +240,92 @@ function rgLoot(server, report) {
   }
 }
 
+// Read the recipe holder independently of its JSON encoder. Test isolated inputs without awarding the result.
+function rgCodecEvidence(server, report) {
+  var cases = /*RG_CODEC*/[]
+  var observations = report.codecEvidence = []
+  var RL = Java.loadClass('net.minecraft.resources.ResourceLocation')
+  var Single = Java.loadClass('net.minecraft.world.item.crafting.SingleRecipeInput')
+  var Components = Java.loadClass('net.minecraft.core.component.DataComponents')
+  var manager = server.getRecipeManager(), access = server.registryAccess()
+  for (var i=0;i<cases.length;i++) {
+    var key=cases[i][0], mode=cases[i][2], obs={id:key, type:cases[i][1], mode:mode}
+    observations.push(obs)
+    try {
+      var holder=manager.byKey(RL.parse(key))
+      if (!holder.isPresent()) {obs.missing=true;continue}
+      var recipe=holder.get().value()
+      if (mode==='energy') {obs.energyRequired=Number(recipe.getEnergyRequired());continue}
+      if (mode==='identity') {obs.internalId=String(recipe.getId());continue}
+      var stack=recipe.getResultItem(access)
+      if (mode==='toast') {
+        var input=new Single(Item.of('minecraft:bread'))
+        obs.matchesBread=Boolean(recipe.matches(input,server.overworld()))
+        stack=recipe.assemble(input,access)
+      }
+      obs.output=String(stack.id)
+      obs.count=Number(stack.getCount())
+      obs.empty=Boolean(stack.isEmpty())
+      if (mode==='display') obs.customName=Boolean(stack.has(Components.CUSTOM_NAME))
+      if (mode==='material') {
+        obs.slots=Number(recipe.getIngredients().size())
+        obs.parts=Number(recipe.getPartCount())
+        var grid=cases[i][3]
+        if (!grid.length) continue
+        var Input=Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
+        var List=Java.loadClass('java.util.ArrayList')
+        var materialItem=grid[0][0]
+        var fake=['modernfoundry:fake_ingot','modernfoundry:fake_storage_block']
+        var variants=[null], trials=obs.trials=[], Parts=null
+        for (var y=0;y<grid.length;y++) for (var x=0;x<grid[y].length;x++) {
+          if (fake.indexOf(grid[y][x])!==-1) materialItem=grid[y][x]
+        }
+        if (fake.indexOf(materialItem)!==-1) {
+          var Registry=Java.loadClass('modernmods.modernfoundry.library.materials.MaterialRegistry')
+          Parts=Java.loadClass('modernmods.modernfoundry.library.tools.part.IMaterialItem')
+          var all=Registry.getInstance().getAllMaterials().iterator(), base=Item.of(materialItem)
+          variants=[]
+          obs.scannedMaterials=0
+          while (all.hasNext()) {
+            var mat=all.next().getIdentifier()
+            obs.scannedMaterials++
+            if (base.getItem().canUseMaterial(mat)) variants.push(mat)
+          }
+        }
+        obs.grid=grid
+        for (var v=0;v<variants.length;v++) {
+          var items=new List(), test={}
+          trials.push(test)
+          if (variants[v]) test.material=String(variants[v])
+          for (var y=0;y<grid.length;y++) for (var x=0;x<grid[y].length;x++) {
+            var name=grid[y][x], part=Item.of(name)
+            if (variants[v]&&name===materialItem) {
+              part=Parts.withMaterial(part,variants[v])
+              test.applied=String(Parts.getMaterialFromStack(part).getId())
+            }
+            items.add(part)
+          }
+          var sample=Input.of(grid[0].length,grid.length,items)
+          test.matches=Boolean(recipe.matches(sample,server.overworld()))
+          if (!test.matches) {
+            test.rejectedSlots=[]
+            var ingredients=recipe.getIngredients()
+            for (var slot=0;slot<items.size();slot++) {
+              if (!ingredients.get(slot).test(items.get(slot))) test.rejectedSlots.push(slot)
+            }
+          }
+          if (test.matches) {
+            var made=recipe.assemble(sample,access)
+            test.output=String(made.id)
+            test.count=Number(made.getCount())
+            if (fake.indexOf(test.output)!==-1) test.resultMaterial=String(Parts.getMaterialFromStack(made).getId())
+          }
+        }
+      }
+    } catch(e) {obs.error=String(e)}
+  }
+}
+
 function rgSources(server, report) {
   var level = server.overworld()
   var List = Java.loadClass('java.util.ArrayList')
@@ -420,6 +506,7 @@ ServerEvents.tick(function (event) {
       rgTradeTrials(server,report.trades,plans)
     } catch(e) {report.trades.trialError=String(e)+' '+e.stack}
   }
+  rgCodecEvidence(server, report)
   report.errors = report.errors.concat(report.special.errors)
   console.info('[RG-LTXI] ' + JSON.stringify(report.ltxi))
   console.info('[RG-PROBE] water='+(report.water||[]).length+' clicks='+report.clicks.length+' crafts='+report.crafts.length+' loot='+report.loot.checked+' errors='+JSON.stringify(report.errors))

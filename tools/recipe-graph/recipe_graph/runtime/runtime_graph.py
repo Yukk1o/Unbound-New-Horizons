@@ -1,6 +1,7 @@
 """Prepare graph input from a fresh runtime export, keeping the static baseline intact."""
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -60,11 +61,17 @@ def prepare(folder, snapshot):
     static = read(folder / EXPORT_FILE)
     diff = read(folder / 'runtime_diff.json')
     aliases = {p['runtime']: p['static'] for kind in ('matchedAuto', 'renumbered') for p in diff.get(kind, [])}
-    data = live_document(static, read(snapshot), aliases)
+    content = snapshot.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    if diff.get('snapshotSha256', digest) != digest:
+        raise ValueError('快照与对账报告摘要不一致')
+    data = live_document(static, json.loads(content.decode('utf-8-sig')), aliases)
     probe = snapshot.with_name('interaction_probe.json')
     from recipe_graph.adapters import PROBE
     if PROBE and probe.is_file():
         observed = read(probe)
+        if observed.get('codecSnapshot', digest) != digest:
+            raise ValueError('交互实测与快照摘要不一致')
         data.setdefault('interactions', {})['server'] = observed
         data['washing'] = PROBE.verified_washing(data['washing'], observed)
     live = folder / 'live'
@@ -75,6 +82,10 @@ def prepare(folder, snapshot):
     baseline = index(static)
     for record in data['recipes']:
         key = record['id']
+        evidence = diff.get('reconciliation', {}).get(key, {})
+        if (diff.get('snapshotSha256') == digest and record['layer'] == 'static-material-template'
+                and evidence.get('status') == 'sample_match' and evidence['observation'].get('scannedMaterials')):
+            record['materialSampleMatched'] = True
         source = baseline.get(aliases.get(key, key), {})
         for field in ('file', 'jar'):
             if source.get(field):

@@ -83,6 +83,35 @@ def input_compatibility(row, record, recipes, tags, registered, mods):
         return "possible", "金属熔炼模板，未找到对应标签或常见命名的注册物品", None
 
 
+def sample_grid(raw):
+    """One diagnostic example per known layout. Material stacks are constructed only inside the probe."""
+    pattern = raw.get("pattern")
+    if not pattern:
+        ingredients = raw.get("ingredients")
+        if (isinstance(ingredients, list) and len(ingredients) == 1 and isinstance(ingredients[0], dict)
+                and ingredients[0].get("item") == "modernfoundry:fake_storage_block" and raw.get("parts") == 1):
+            return [["modernfoundry:fake_storage_block"]]
+        return []
+    if (not isinstance(pattern, list) or len(pattern) > 3 or not isinstance(raw.get("key"), dict)
+            or not all(isinstance(line, str) and 0 < len(line) <= 3 for line in pattern)
+            or len(set(map(len, pattern))) != 1):
+        return []
+    key = raw.get("key", {})
+    values = {" ": "minecraft:air"}
+    for symbol, ingredient in key.items():
+        if isinstance(ingredient, dict) and isinstance(ingredient.get("item"), str):
+            values[symbol] = ingredient["item"]
+        elif isinstance(ingredient, dict) and ingredient.get("tag") in ("modernfoundry:scorched_blocks", "modernfoundry:seared_blocks"):
+            values[symbol] = ingredient["tag"].replace("_blocks", "_bricks")
+        elif symbol in {"s", "c", "l", "g", "f"}:
+            values[symbol] = "minecraft:" + {"s": "string", "c": "iron_ingot", "l": "leather", "g": "glass_pane", "f": "flint"}[symbol]
+    if isinstance(raw.get("result"), dict) and raw["result"].get("item") == "modernfoundry:travelers_shield":
+        values.update(s="minecraft:stick", c="minecraft:oak_planks")
+    if not all(c in values for line in pattern for c in line):
+        return []
+    return [[values[c] for c in line] for line in pattern]
+
+
 def material_requirements(raw):
     """Keep material predicates distinct from ordinary item/tag alternatives."""
     slots = []

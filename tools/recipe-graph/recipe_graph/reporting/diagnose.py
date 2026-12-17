@@ -30,6 +30,7 @@ class Report:
         self.recipes = data["recipes"]
         self.routes = data["views"]["graph"]
         self.health = data.get("health") or {}
+        self.reconciliation = (data.get("runtime") or {}).get("reconciliation", {})
         self.info = data.get("diagnostics", {})
         self.evidence = self.health.get("evidence", {})
         self.travel_gaps = self.evidence.get("removedTravel", {})
@@ -96,6 +97,7 @@ class Report:
             evidence = dict(evidence, sources=self.page(sorted(evidence.get("sources", {}).items())))
         return {"id": rid, "type": row[0], "mining": evidence, "bee": self.data.get("bees", {}).get(rid), "source": source, "origin": self.info.get("origins", {}).get(source),
                 "yieldSkipReason": self.yields.get("skipDetails", {}).get(source),
+                "runtimeEvidence": self.reconciliation.get(source),
                 "blockedReason": self.health.get("blockedRecipes", {}).get(rid),
                 "missingSlots": [s["slot"] for s in slots if not s["reachableChoices"]],
                 "blockYield": self.data.get("blockYields", {}).get(rid),
@@ -203,6 +205,9 @@ class Report:
                     "firstProbes": sorted(self.quests.get("firstCopy", {})),
                     "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
+                    "runtimeEvidenceCounts": diff.get("evidenceCounts", {}),
+                    "runtimeEvidence": self.page([{"id": k, "status": v["status"], "note": v["note"]}
+                                                  for k, v in self.reconciliation.items()]),
                     "runtime": diff.get("message"), "dependencyCycles": self.page([
                         {"id": r["id"], "item": r["item"], "anchors": [s["anchor"] for s in r.get("requiredLoops", [])]}
                         for r in self.quests.get("cycleGate", [])]),
@@ -235,6 +240,8 @@ class Report:
             return {"id": key, "verification": row["verification"], "path": row["path"],
                     "members": self.page(self.quests["cycleMembers"][key]) if key in self.quests.get("cycleMembers", {}) else None,
                     "steps": self.page(steps or row["steps"]), "differences": row.get("runtimeDifferences", {})}
+        if action == "recipe" and key not in self.recipes and key in self.reconciliation:
+            return {"id": key, "runtimeEvidence": self.reconciliation[key], "inGraph": False}
         if action == "recipe" and key not in self.recipes and key in self.yields.get("skipDetails", {}):
             return {"id": key, "yieldSkipReason": self.yields["skipDetails"][key], "inGraph": False}
         if action == "audit":

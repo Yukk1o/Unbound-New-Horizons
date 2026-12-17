@@ -16,7 +16,8 @@ def classify(rows, records, allowed, enabled=None):
         raw = record["json"]
         provider = for_type(kind) if enabled is None else enabled.get(kind.partition(":")[0])
         if kind in getattr(provider, "MATERIAL_CRAFT", ()) and not row.get("testedGrid"):
-            row["blockedReason"] = "匠魂材料类型与部件匹配待核对"
+            row["blockedReason"] = ("匠魂部件试配通过，对应材料的获取路径待核对" if record.get("materialSampleMatched")
+                                    else "匠魂材料类型与部件匹配待核对")
             continue
         if any(not slot.get("machine") for slot in row["inputs"]):
             continue

@@ -233,6 +233,17 @@ if(data.health){
     }
    }
    if(diff.status==='compared'){
+    const evidence=Object.entries(diff.reconciliation||{})
+    if(evidence.length){
+     const checks=el('details',sectionDiff)
+     el('summary',checks,'实测与计算核对 · '+evidence.length)
+     el('p',checks,'试配只验证指定样本。编码失败的配方保留证据，不作为产出来源。')
+     for(const [rid,entry] of evidence){
+      const out=R[rid]?.[2]?.[0]
+      const card=out?btn(checks,entry.note,()=>{dialog.close();$('view').value='graph';go(out,rid)},'entry'):el('p',checks,entry.note)
+      el('code',card,rid)
+     }
+    }
     const src=diff.graphSource
     el('p',sectionDiff,src?'当前图使用服务端配方 '+src.recipeCount+' 条，跳过编码失败 '+src.skipped.length+' 条。静态标签回退 · '+(src.staticTagFallback.join('、')||'无'):'当前图使用静态分析数据。')
     if(src?.materialTemplates?.length){
@@ -726,6 +737,8 @@ function draw(){
    for(const hint of gap.itemHints)btn(detail,'查看同名注册物品 '+hint.item+'（未代入）',()=>go(hint.item),'entry')
    for(const name of gap.absentMods)el('p',detail,'模组清单未列出 '+name+'，请核对兼容条件。')
   }
+  const evidence=data.runtime?.reconciliation?.[selected]
+  if(evidence)el('p',detail,'运行时核对 · '+evidence.note)
   const blockedReason=data.health?.blockedRecipes?.[selected]
   if(blockedReason)el('p',detail,blockedReason+'。仅供查看，不参与可达性推导。','bad')
   function predicate(p){

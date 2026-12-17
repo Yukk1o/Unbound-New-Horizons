@@ -79,6 +79,12 @@ def main():
     if reasons:
         lines.extend(['', '#### 差异判读', ''])
         lines.extend(f'- {reason} · {count} 条' for reason, count in reasons.most_common())
+    evidence = current.get('reconciliation', {})
+    if evidence:
+        lines.extend(['', '#### 实测与计算核对', '', '保留原始差异。试配仅代表指定输入，额外能耗不含机器基础消耗。', ''])
+        for note, count in Counter('证据不足，详见 runtime_diff.json' if v['status'] == 'review' else v['note']
+                                   for v in evidence.values()).most_common():
+            lines.append(f'- {note} · {count} 条')
     groups = Counter((r['staticType'], tuple(r['fields'])) for r in current['changed'])
     if groups:
         lines.extend(['', '#### 内容差异按配方类型与字段分组', '',

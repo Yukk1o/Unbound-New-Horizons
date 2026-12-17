@@ -1,7 +1,8 @@
 """Compare the static collector output with an optional live RecipeManager snapshot."""
 from recipe_graph.extensions import for_type
 from recipe_graph.extensions.kubejs import crafting_type
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
+import hashlib
 from datetime import datetime
 import json
 from recipe_graph.adapters import ACTIVE
@@ -361,11 +362,63 @@ def compare(static, runtime):
     return result
 
 
+def reconcile(data, static, runtime, source, digest):
+    """Keep the raw codec comparison intact. Only attach observations from the exact snapshot."""
+    from recipe_graph.adapters import PROBE
+    data['snapshotSha256'] = digest
+    sidecar = source.with_name('interaction_probe.json')
+    observations = {}
+    if hasattr(PROBE, 'codec_evidence') and sidecar.is_file():
+        try:
+            probe = json.loads(sidecar.read_text('utf-8-sig'))
+            if probe.get('codecSnapshot') == digest:
+                samples = probe.get('codecEvidence', [])
+                if not isinstance(samples, list) or not all(isinstance(v, dict) and isinstance(v.get('id'), str) for v in samples):
+                    raise ValueError('invalid probe samples')
+                observations = {v['id']: v for v in samples}
+                if len(samples) != len(observations):
+                    observations = {}
+                    data['probeWarning'] = '配方实测 ID 重复'
+            elif probe.get('codecEvidence'):
+                data['probeWarning'] = '实测与运行时快照不匹配'
+        except (ValueError, OSError, TypeError, KeyError, AttributeError):
+            data['probeWarning'] = '配方实测文件不可读'
+    left, right = index(static), index(runtime)
+    errors = {e.get('id'): e.get('error') for e in runtime['meta'].get('errors') or [] if isinstance(e, dict)}
+    verified = {w['id'] for w in data['quantityWarnings'] if w['verified'] is True}
+    findings = {}
+    changes = {row['id']: row for row in data['changed']}
+    for key in sorted(set(changes) | set(data['unverified'])):
+        change = changes.get(key, {})
+        status, note = 'review', change.get('reason') or errors.get(key) or '编码无法核对'
+        if key in verified:
+            status = 'quantity'
+        extra = {}
+        if key in observations and key in left and key in right:
+            sample = observations[key]
+            result = PROBE.codec_evidence(left[key], right[key], change, sample, data['missingOutputs'].get(key),
+                                          runtime.get('tags', {}).get('item', {}))
+            extra['observation'] = sample
+            if result:
+                status, note = result
+            elif sample.get('error'):
+                note = '实测失败，保留原差异 · ' + str(sample['error'])[:200]
+        if key in errors:
+            extra['codecError'] = errors[key]
+        if key in data['missingOutputs']:
+            extra['missingOutput'] = data['missingOutputs'][key]
+        findings[key] = dict(status=status, note=note, **extra)
+    data['reconciliation'] = findings
+    data['evidenceCounts'] = dict(Counter(x['status'] for x in findings.values()))
+
+
 def report(static, kubejs, output, path=None):
     source = path or kubejs / 'exported' / EXPORT_FILE
     try:
-        runtime = json.loads(source.read_text('utf-8-sig'))
+        content = source.read_bytes()
+        runtime = json.loads(content.decode('utf-8-sig'))
         data = compare(static, runtime)
+        reconcile(data, static, runtime, source, hashlib.sha256(content).hexdigest())
         stamp = datetime.fromisoformat(data['exportedAt']).timestamp()
         data['stale'] = any(p.stat().st_mtime > stamp for folder in ('server_scripts', 'startup_scripts', 'data')
                             for p in (kubejs / folder).rglob('*') if p.is_file())
@@ -378,6 +431,8 @@ def report(static, kubejs, output, path=None):
                            f"自动 ID 对齐 {len(data['matchedAuto'])}，镜像编号互换 {len(data['renumbered'])}，内容差异 {len(data['changed'])}，"
                            f"仅静态 {len(data['staticOnly'])}，仅运行时 {len(data['runtimeOnly'])}，"
                            f"无法核对内容 {len(data['unverified'])}，标签差异 {sum(map(len, data['tags'].values()))}。")
+        if data.get('probeWarning'):
+            data['message'] += ' ' + data['probeWarning'] + '，未采用该探针数据。'
         if data['missingOutputs']:
             data['message'] += f" 服务端注册表确认 {len(data['missingOutputs'])} 条静态配方产物未注册，已阻止用于可达性推导。"
         if data['registryConflicts']:

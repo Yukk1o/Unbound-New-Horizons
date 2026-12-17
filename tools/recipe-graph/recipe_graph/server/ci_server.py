@@ -118,6 +118,10 @@ def run(base, timeout=600):
                         time.sleep(1)
                         continue
                     PROBE.verify(results)
+                    if results.get('codecEvidence'):
+                        # Bind the sidecar to the exact bytes exported by this disposable server.
+                        results['codecSnapshot'] = hashlib.sha256(target.read_bytes()).hexdigest()
+                        probe.write_text(json.dumps(results, ensure_ascii=False), 'utf8')
                 print('Runtime recipes:', len(rows))
                 break
             time.sleep(2)
@@ -150,6 +154,8 @@ if __name__ == '__main__':
             text = script.read_text("utf8")
             if "/*RG_CASES*/[]" in text:
                 doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
+                if hasattr(PROBE, "codec_cases"):
+                    text = text.replace("/*RG_CODEC*/[]", json.dumps(PROBE.codec_cases(doc["recipes"])))
                 targets = set()
                 cases = samples(doc["recipes"], doc["tags"]["item"],
                                 registries=doc["tags"], enabled=doc.get("extensions", ()), targets=targets)

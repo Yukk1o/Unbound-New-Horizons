@@ -126,6 +126,112 @@ def lines(probe):
     return output
 
 
+def codec_cases(records):
+    from recipe_graph.extensions.modernfoundry import MATERIAL_CRAFT, sample_grid
+    cases = []
+    for record in records:
+        kind, key = record["type"], record["id"]
+        raw = record.get("json") or {}
+        if not isinstance(raw, dict):
+            continue
+        if kind in MATERIAL_CRAFT:
+            mode = "material"
+        elif kind == "mekanism:reaction" and "energyRequired" in raw:
+            mode = "energy"
+        elif kind == "cookingforblockheads:toaster" and raw.get("ingredient") == {"item": "minecraft:bread"}:
+            mode = "toast"
+        elif kind == "hilt:crafting_shaped_retextured" and isinstance(raw.get("result"), dict) and "nbt" in raw["result"]:
+            mode = "display"
+        elif kind in ("modernfoundry:basin_tool_casting", "modernfoundry:fixed_material_swapping") and raw.get("id", key) != key:
+            mode = "identity"
+        else:
+            continue
+        cases.append([key, kind, mode, sample_grid(raw) if mode == "material" else []])
+    return cases
+
+
+def codec_evidence(record, live, change, sample, missing, tags):
+    cases = codec_cases([record])
+    if not cases or "error" in sample or sample.get("missing"):
+        return
+    key, kind, mode, grid = cases[0]
+    if (sample.get("id"), sample.get("type"), sample.get("mode")) != (key, kind, mode) or live["type"] != kind:
+        return
+    raw = record["json"]
+    fields = change.get("fields", [])
+    if change and (change["staticType"] != kind or change["runtimeType"] != kind):
+        return
+    if mode == "toast":
+        if (missing and raw.get("result") == {"item": missing} and "fallback" in live and sample.get("matchesBread") is True and sample.get("empty") is True
+                and sample.get("output") == "minecraft:air" and sample.get("count") == 0):
+            return "empty_output", f"面包匹配，但试制为空栈，注册表缺少 {missing}，不计入产出"
+    elif mode == "energy" and fields == ["energyRequired"] and type(sample.get("energyRequired")) is int and sample["energyRequired"] != raw["energyRequired"]:
+        return "energy", f"声明额外能耗 {raw['energyRequired']}，服务端读取 {sample['energyRequired']}，不含机器基础耗能"
+    elif mode == "identity" and fields == ["id"] and isinstance(raw.get("id"), str) and sample.get("internalId") == raw["id"]:
+        return "internal_id", f"配方管理器使用 {key}，对象内部仍为 {raw['id']}"
+    elif mode in ("material", "display"):
+        result = raw.get("result")
+        if not isinstance(result, dict) or sample.get("empty") is not False:
+            return
+        if (sample.get("output"), sample.get("count")) != (result.get("id", result.get("item")), result.get("count", 1)):
+            return "review", "实测产物或数量与模板不符"
+        if mode == "display":
+            nbt = result.get("nbt")
+            if (fields == ["result"] and isinstance(nbt, dict) and set(nbt) == {"display"}
+                    and isinstance(nbt["display"], dict) and set(nbt["display"]) == {"Name"}
+                    and change["reason"] == "产物 NBT 未保留" and sample.get("customName") is False):
+                return "display", "产物 ID 与数量一致，服务端预览未保留旧版 NBT 自定义名称"
+            return
+        if not change.get("emptyRuntimeBody") or not grid:
+            return
+        parts = raw.get("parts")
+        if (sample.get("slots") != sum(map(len, grid)) or sample.get("parts") != (len(parts) if isinstance(parts, str) else parts)):
+            return "review", "槽数或材料部件数与模板不符"
+        trials = sample.get("trials")
+        if sample.get("grid") != grid or not isinstance(trials, list):
+            return "review", "材料试配记录不完整"
+        scanned = sample.get("scannedMaterials")
+        dynamic = any(item in ("modernfoundry:fake_ingot", "modernfoundry:fake_storage_block")
+                      for line in grid for item in line)
+        if dynamic and (type(scanned) is not int or scanned < len(trials) or any(
+                not isinstance(t, dict) or not isinstance(t.get("material"), str) or not t["material"] or t.get("applied") == "modernfoundry:unknown"
+                for t in trials)):
+            return "review", "未核实输入堆栈的实际材料"
+        if dynamic and len({t["material"] for t in trials}) != len(trials):
+            return "review", "重复的材料样本"
+        if not dynamic and (len(trials) != 1 or any(not isinstance(t, dict) or "material" in t for t in trials)):
+            return "review", "普通材料试配记录不完整"
+        if dynamic and not trials and type(scanned) is int and scanned > 0:
+            return "no_material", f"遍历 {scanned} 个材料，部件未接受任何材料，仅核实了模板预览"
+        if not trials or any(not isinstance(t, dict) or t.get("material") != t.get("applied")
+                             or type(t.get("matches")) is not bool for t in trials):
+            return "review", "材料样本与预期不符"
+        hits = [t for t in trials if t["matches"]]
+        if not hits:
+            note = f"预览产物和槽数一致，{len(trials)} 个指定样本未匹配，保留阻塞"
+            if not dynamic and tags:
+                symbols = "".join(raw["pattern"])
+                rejected = trials[0].get("rejectedSlots", [])
+                # Rhino may serialize array indices as integral doubles.
+                if isinstance(rejected, list) and all(type(i) in (float, int) and 0 <= i < len(symbols)
+                                                       and int(i) == i for i in rejected):
+                    for i in map(int, rejected):
+                        ingredient = raw["key"].get(symbols[i])
+                        tag = ingredient.get("tag") if isinstance(ingredient, dict) else None
+                        if isinstance(tag, str) and not tags.get(tag):
+                            note += f"。第 {i + 1} 槽拒绝样本，运行时未导出 #{tag} 的成员"
+            return "no_match", note
+        if any(t.get("output") != sample["output"] or t.get("count") != sample["count"] for t in hits):
+            return "review", "试制产物与预览不符"
+        if sample["output"] in ("modernfoundry:fake_ingot", "modernfoundry:fake_storage_block") and any(
+                not t.get("resultMaterial") or t["resultMaterial"] != t.get("material") for t in hits):
+            return "review", "试制结果未保留输入材料"
+        note = f"{len(hits)}/{len(trials)} 个样本匹配并组装出预期产物，仅验证指定组合"
+        if dynamic:
+            note += "。仍需验证部件的获取路径，试配材料为 " + "、".join(sorted(t["material"] for t in hits))
+        return "sample_match", note
+
+
 def install_probe(base):
     """Install in the disposable copy only. Parse literal input/output pairs, never execute source here."""
     scripts = base / 'kubejs/server_scripts'
