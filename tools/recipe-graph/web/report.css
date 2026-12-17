@@ -179,3 +179,32 @@ body{--ink:#1c1b19;--line:#d9d3c4;--accent:#ff8a36;--sun:#ffdc55;font-family:"Mi
 .blockHead small{font-size:.8rem;font-weight:400;border:1px solid var(--ink);border-radius:1rem;padding:0 .55rem}
 .reportPage .blockFix{background:#fff6cf;border-radius:.5rem;padding:.45rem .7rem}
 @media(min-width:40rem) and (max-width:69.99rem){#reportNav{flex-wrap:wrap;overflow:visible}}
+/* 主题延伸到配方图、任务图、列表页和弹窗。原料/机器/不可达等语义色保留 */
+body{--green:#9a4a00;--line:#d9d3c4}
+body button:hover,body select:hover{background:#fff6cf;border-color:var(--ink)}
+body input,body select{border:2px solid var(--ink)}
+body dialog{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:#fffefa}
+#viewer header button,#viewer header select,#viewer #questHeader button{color:var(--ink);background:#fffefa;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+#viewer header button:hover,#viewer #questHeader button:hover{background:var(--sun)}
+#viewer #canvas,#viewer #qCanvas{background-color:#fbf9f2;background-image:radial-gradient(#d5cebb 1px,transparent 1px)}
+#viewer #questMap{background:#fbf9f2}
+#viewer .node,#viewer .qnode{border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#viewer .node.machine{background:#eef2ff}
+#viewer .node.missing{border-color:#c54c2b;border-style:dashed;box-shadow:3px 3px 0 #c54c2b}
+#viewer .node.process,#viewer .qnode.current{background:var(--sun);color:var(--ink)}
+#viewer .node.process :is(code,small),#viewer .qnode.current span{color:#4a4232}
+#viewer .graphCard .node.process:hover{background:#ffe88a}
+#viewer .qnode.parent{border-color:#2f6ca3;background:#f0f7ff}
+#viewer .qnode.child{border-color:#1f806c;background:#eefbf6}
+#viewer .pickRecipe{background:#fffefa;color:var(--ink);border:1px solid var(--ink)}
+#viewer .branchToggle{background:#fffefa;color:var(--ink);border:2px solid var(--ink)}
+#viewer .node[aria-expanded=true] .branchToggle{background:var(--accent);color:var(--ink)}
+#viewer #zoom,#viewer #qTools,#viewer #qMini{border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#viewer #tabs .active,#viewer #qChapters .active{color:var(--ink);border-color:var(--accent);background:#fff6cf}
+#viewer .entry.active{background:#fff6cf;box-shadow:inset 5px 0 var(--accent)}
+#viewer #qSide h3{background:#f4efe0;color:var(--ink)}
+#viewer .auditTabs .active,#viewer .exportRules{background:var(--sun);color:var(--ink);border:2px solid var(--ink)}
+#viewer .reportPage :is(h1,summary,.findingTitle b){color:var(--ink)}
+#viewer .finding[open]>summary,#viewer .finding>summary:hover{background:#fff6cf}
+#viewer .findingTools input{box-shadow:3px 3px 0 var(--ink)}
+#viewer .evidenceSection,#viewer .reportPage>.rawEvidence{border:2px solid var(--ink)}
