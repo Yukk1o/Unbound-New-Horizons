@@ -1,0 +1,42 @@
+.assetsOpen{color:#113e36;white-space:nowrap}
+.assetsOpen.loaded:before{content:'✓';color:#08775b;margin-right:.25rem}
+#reportAssets.loaded:before{color:#92efb4}
+#assetsDialog{max-width:min(95vw,35rem);max-height:92dvh;padding:1.35rem}
+#assetsDialog p{color:#526b65;font-size:.87rem;line-height:1.7;margin:.7rem 0}
+#assetsDialog summary{cursor:pointer;color:#126351}
+#assetsSummary{padding:.8rem 1rem;background:#edf6f1;border-radius:.55rem;overflow-wrap:anywhere}
+#assetsSummary p{margin:.2rem 0}
+#assetsProgress{color:#176753;font-size:.85rem;margin:.5rem 0;overflow-wrap:anywhere}
+#assetsProgress:empty{display:none}
+#assetsSelection>div{padding:.4rem .25rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#assetsSelection button{font-size:.82rem}
+.assetControls{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0}
+.assetControls button{flex:auto}
+#applyAssets{background:#116554;color:#fff}
+.itemIcon{overflow:hidden;display:inline-block;vertical-align:middle;flex:none;width:1.65rem;height:1.65rem;margin-right:.5rem;image-rendering:pixelated;line-height:0}
+.itemIcon img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.previewHead .itemIcon{margin-right:.1rem}
+#title .itemIcon{margin-top:-.2rem}
+.graphCard .node:has(.itemIcon){padding-left:3.35rem}
+.graphCard .itemIcon{position:absolute;left:.65rem;top:calc(50% - 1.05rem);width:2.1rem;height:2.1rem}
+.qnode .itemIcon,.findingTitle .itemIcon,#hits .itemIcon{float:left;margin:.4rem .6rem .15rem 0;width:1.85rem;height:1.85rem}
+.qnode .itemIcon{width:1.5rem;height:1.5rem;margin-right:.38rem}
+.qnode:has(.itemIcon){padding-left:.55rem}
+.floor .itemIcon{display:block;margin:0 auto;width:70%;height:auto;aspect-ratio:1}
+.plan .floor button:has(.itemIcon),#detail .floor button:has(.itemIcon){font-size:0}
+.itemIcon+.branchToggle{margin:0}
+@media(min-width:53.126rem) and (max-width:70rem){
+ #graphHeader{padding-inline:.8rem;gap:.4rem}
+ #graphHeader #packName{display:none}
+ #graphHeader #searchbox{min-width:8rem}
+ #graphHeader #view{max-width:9rem}
+}
+@media(max-width:53.125rem){
+ .reportHead button{font-size:.83rem;padding-inline:.5rem}
+}
+@media(max-width:31rem){
+ .reportHead{gap:.35rem;padding-inline:.6rem}
+ .reportHead svg,#reportSource{display:none}
+ .reportHead strong{font-size:1rem}
+ .reportHead button{padding-inline:.4rem}
+}

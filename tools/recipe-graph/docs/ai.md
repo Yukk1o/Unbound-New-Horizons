@@ -6,7 +6,7 @@
 
 两张图的结论不一致时，先运行 `python ci.py run graph_diff out`。查看 `graph_diff.json` 的 `recipeChanges`、`routeChanges`、`phaseChanges`、`targets` 和 `cycles`，再分别对两份 HTML 运行 `diagnose recipe` 或 `diagnose trace`。`witnesses[].equalAfterOrdering` 为真只说明统一排序后首条路线和选料相同。不要用它忽略产量、任务和来源差异。`evidence` 按配方 ID 保留原始差异判读，字段定义见[双图对账](reference.md#静态图与运行时图对账)。
 
-先读 `diagnose summary` 的 `runtimeEvidenceCounts` 和分页的 `runtimeEvidence`，再按配方 ID 查询 `recipe`。即使服务端编码失败、配方未入图，也能查到 `inGraph: false`、`runtimeEvidence.codecError` 和实测记录。网页从「主线检查 → 实测与计算核对」进入。原始字段和数量仍在 `runtime_diff.json` 的 `changed`、`unverified`、`quantityWarnings`。
+先读 `diagnose summary` 的 `runtimeEvidenceCounts` 和分页的 `runtimeEvidence`，再按配方 ID 查询 `recipe`。即使服务端编码失败、配方未入图，也能查到 `inGraph: false`、`runtimeEvidence.codecError` 和实测记录。网页从「检查报告 → 配方对账」进入。原始字段和数量仍在 `runtime_diff.json` 的 `changed`、`unverified`、`quantityWarnings`。
 
 | `reconciliation` 状态 | 能确认的范围 |
 | --- | --- |
@@ -31,7 +31,7 @@
 
 遇到 `kubejs.dynamic_crafting` 时，检查脚本中的 `craftActions` 对应调用。工具暂不采信这条可达路径，也不将其纳入倍率或冲突判断。核对 `normalization_coverage.json` 中的 `unresolvedInputs` 时，`empty_predicate` 表示集合运算后没有候选，`missing_tag` 表示复合条件引用的标签未收录，`unsupported_predicate` 表示解析器不支持该条件，`empty_or_missing_tag` 表示普通标签为空或缺失。缺少证据时应先核对快照和脚本。
 
-网页的「主线检查 → 无候选输入槽」和 `diagnose summary` 提供分类统计。`recipe` 和 `trace` 返回的 `inputGap` 列出每个标签的来源和成员数，`null` 表示快照没有该标签，`0` 表示有标签但无成员。服务端未导出某个注册表而回退到静态标签时，来源标为 `static`。`normalization_coverage.json` 还保留了失败的复合原料条件，包含差集的排除项。
+网页的「检查报告 → 解析覆盖」和 `diagnose summary` 提供分类统计。`recipe` 和 `trace` 返回的 `inputGap` 列出每个标签的来源和成员数，`null` 表示快照没有该标签，`0` 表示有标签但无成员。服务端未导出某个注册表而回退到静态标签时，来源标为 `static`。`normalization_coverage.json` 还保留了失败的复合原料条件，包含差集的排除项。
 
 `similarTags` 仅比较标签末尾的单复数拼写。`itemHints` 来自运行时物品注册表，按模组扩展提供的常见物品路径匹配。`phase` 和 `via` 说明同名物品自身的取得路线。`absentMods` 表示清单里没有与标签命名空间同名的模组，其他模组仍可提供这个标签。以上线索均不参与可达性或 CI 豁免判断。判断产物是否可达还需检查其他配方。
 
@@ -44,7 +44,7 @@ python ci.py run diagnose summary --out out
 python ci.py run diagnose summary --out out/live
 ```
 
-`--out` 接受目录或单个 `index.html`，默认读取工具目录下的 `out/index.html`。下载的 Docker 或 Actions 产物也能直接查询。查看 `snapshot.source`、生成或导出时间、`warnings` 和 `result.runtime`。仅在两份报告对应相同代码和模组版本时对比。旧报告没有来源或阶段时保留未知，不要根据目录名判断是否实测。若报告缺失，可用 `python ci.py static` 重新生成本地报告。CI 阻断时报告仍可读取。
+`--out` 接受目录或单个 `index.html`，默认读取工具目录下的 `out/index.html`。下载的 Docker 或 Actions 产物也能直接查询。查看 `snapshot.source`、生成或导出时间、`warnings` 和 `result.runtime`。仅在两份报告对应相同代码和模组版本时对比。旧报告没有来源或阶段时保留未知，不要根据目录名判断是否实测。若报告缺失，可用 `python ci.py static` 重新生成本地报告。CI 阻断时报告仍可读取。`diagnose` 和 MCP 仅读取 `data` 图谱区。网页展示的门禁与双图结果放在 `reportData`，本地名称和贴图放在 `gameData`。可直接把 `index.local.html` 传给 `--out`，本地资源覆盖不会改变机器查询的名称、证据和可达结果。
 
 每次查询输出一份 UTF-8 JSON。结构版本是 `recipe-graph.diagnose/v1`。退出码 0 表示完成查询，检查结论取自 `result`。找不到 ID、报告缺失和数据格式错误返回 2 并包含 `error`。命令行语法错误由 argparse 报告。支持分页的字段包含 `total`、`offset` 和 `rows`。默认每页 6 项，使用 `--limit 10 --offset 10` 取下一页。不同字段独立分页。`trace` 的 `--limit` 限制节点和每个节点的候选数，后续可从任一缺失 ID 再查。
 
@@ -185,7 +185,7 @@ Mekanism 探针覆盖锯木、熔炼、富集、粉碎、压缩、合并、提�
 
 `placement` 核对静态生成配置与结构引用，不要求方块已有掉落表。`structureScan` 来自临时服务端生效的结构 NBT，检查实际引用的方块状态及方块实体 `Items` 内的固定物品。`null` 表示没有核对该目标，`failed` 或 `error` 表示扫描不完整。模板命中不保证会生成、能到达或能拆下。随机战利品、交易样本、任务奖励和生物来源分别查 `loot`、`trades`、`rewards`、`mobs`。代码动态放置、特殊容器和外部商店仍可能遗漏。
 
-用 `python ci.py run diagnose first ltxi:t2_circuit --out out/live` 或 MCP 的 `diagnose(action="first", key="ltxi:t2_circuit")` 查询。`summary` 的 `firstProbes` 列出报告中预先检查的物品，来自 `config.json` 的 `startupProbes`。网页入口为「主线检查 → 首件来源核对」。
+用 `python ci.py run diagnose first ltxi:t2_circuit --out out/live` 或 MCP 的 `diagnose(action="first", key="ltxi:t2_circuit")` 查询。`summary` 的 `firstProbes` 列出报告中预先检查的物品，来自 `config.json` 的 `startupProbes`。网页入口为「检查报告 → 首件来源」。
 
 - `commonMissing` 取所有启用配方共同缺失的单选项。多选标签和机器候选保留在 `sources[].missing`。空交集仍可能有不同缺口。`literalLines` 是物品 ID 在来源脚本的引用行，动态生成的配方可能没有对应行。
 - `crafts` 记录临时服用给定材料进行的工作台匹配和组装，`omit` 记录去掉的原料。机器配方从服务端导出核对，未模拟通电加工。`loot` 和 `trades` 为 null 表示没有此次核对数据，空列表仅表示已扫描范围内未命中。奖励、战利品、交易命中只作为线索。`trial.gain` 排除补入物本身，`rebuild` 为空表示单独补入后仍未找到再制路线。
@@ -200,7 +200,7 @@ Mekanism 探针覆盖锯木、熔炼、富集、粉碎、压缩、合并、提�
 python ci.py run diagnose joint ltxi:t2_circuit --seed kubejs:epoxy_fiberglass_substrate --seed kubejs:chip_die --seed kubejs:transistor --out out/live
 ```
 
-MCP 调用 `simulate_seeds(target="ltxi:t2_circuit", seeds=["kubejs:epoxy_fiberglass_substrate", "kubejs:chip_die", "kubejs:transistor"])`。每次选择 1 至 5 个图中不可达的资源，目标不能是补入项。先复算原图核对阶段，再独立计算每个子集。5 个候选会运行 32 次求解。配置 `config.json` 的 `jointTrials` 可在 CI 预计算常用组合，结果保存在 `cycle_report.json`，网页入口为「主线检查 → 联合试算」。配置中的补入项已可达或失效时显示跳过原因。
+MCP 调用 `simulate_seeds(target="ltxi:t2_circuit", seeds=["kubejs:epoxy_fiberglass_substrate", "kubejs:chip_die", "kubejs:transistor"])`。每次选择 1 至 5 个图中不可达的资源，目标不能是补入项。先复算原图核对阶段，再独立计算每个子集。5 个候选会运行 32 次求解。配置 `config.json` 的 `jointTrials` 可在 CI 预计算常用组合，结果保存在 `cycle_report.json`，网页入口为「检查报告 → 启动试算 → 联合试算」。配置中的补入项已可达或失效时显示跳过原因。
 
 - `minimal` 只列出在给定候选内、移除任意一项就不能新解锁目标的组合。检查 `cases[0].reached` 可区分目标已可达和没有组合成功。
 - `gain` 排除本次补入项，`via` 是求解器为目标选中的配方，`unlocked` 列出新解锁的主线目标。给定同一组合，多补入一件已能推导出的资源会使 `gain` 少一项。
@@ -214,7 +214,7 @@ python ci.py run diagnose startup ltxi:t2_circuit --out out/live
 python ci.py run diagnose startup ltxi:t2_circuit --pool items --depth 2 --out out/live
 ```
 
-MCP 使用 `search_startup(target="ltxi:t2_circuit", pool="machines", depth=4)`。CI 读取 `config.json` 的 `startupSearch` 条目，每项含 `target`、`pool`、`depth`，在 `cycle_report.json` 和网页「主线检查 → 自动启动搜索」生成结果。只检查未豁免的必需依赖组。
+MCP 使用 `search_startup(target="ltxi:t2_circuit", pool="machines", depth=4)`。CI 读取 `config.json` 的 `startupSearch` 条目，每项含 `target`、`pool`、`depth`，在 `cycle_report.json` 和网页「检查报告 → 启动试算 → 自动启动搜索」生成结果。只检查未豁免的必需依赖组。
 
 - `machines` 从当前组中选择出现在启用配方机器槽的物品。`items` 包含设备和中间物品。均排除目标本身、流体、化学品、标签、虚拟节点、已可达项和没有启用配方的资源。搜索不会把候选写入起始资源或豁免名单。
 - 深度 1 到 5，默认 4。按数量从小到大搜索，每组同时考虑所有必需槽、标签备选和维度前置。找到解后只搜索完当前数量，`minimum` 仅在当前候选集合和宽松图内成立。`tested` 最多 300000，`truncated` 表示达到预算，未命中时不能断言无解。`count` 是实际命中数，`plans` 按 ID 顺序保留最多 1024 组，MCP 对该列表分页。

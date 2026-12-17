@@ -11,9 +11,21 @@ python -m unittest discover -s tools/recipe-graph
 python tools/recipe-graph/ci.py static
 ```
 
-打开 `tools/recipe-graph/out/index.html` 查看配方和任务图。本地命令默认全量严格检查。退出码 5 表示 CI 检查未通过，先看 `out/ci_trend.md` 和 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
+打开 `tools/recipe-graph/out/index.html`，从同一目录切换「检查概览」「配方图」「任务图」。点概览里的阻断项查看依赖链和首件证据。配方图中点击原料展开来源、点击产物展开用途，任务和报告里的物品也能原地展开。地址末尾加 `#report`、`#recipes` 或 `#quests` 可直接进入对应视图。
+
+本地命令默认全量严格检查。退出码 5 表示 CI 检查未通过，详见 `out/ci_trend.md` 和 `out/cycle_report.md`。退出码 2 也可能来自严格掉落检查，详见 `out/mob_drops_report.md` 和控制台日志。
 
 GitHub 和 Docker 默认执行增量检查。要在本地复现首次增量检查，执行 `python tools/recipe-graph/ci.py static --mode incremental --baseline tools/recipe-graph/profiles/ubnh/baseline/static`。后续使用同分支成功产物中的对应目录。详见[基线说明](docs/reference.md#统一-ci-基线)。
+
+## 用自己的游戏资源查看报告
+
+在网页点「游戏资源 → 选择游戏目录」，选择含 `mods` 的实例。若启动器分开存放资源，可继续添加共享 `assets` 目录、同版本客户端 JAR、KubeJS 资源或资源包 ZIP。点击「加载资源」后可保存带贴图的 HTML 副本。原报告和 CI 结果不变。
+
+也可以在工具目录用以下命令给已有报告生成 `index.local.html`。将路径换成自己的游戏目录。默认 CI 不附带本地贴图，副本仅供本地查看。更多参数与限制见[本地游戏资源](docs/reference.md#本地游戏资源)。
+
+```sh
+python ci.py run game_resources out/index.html --game-dir "D:/Minecraft/实例" --game-dir "D:/Minecraft/.minecraft"
+```
 
 ## AI 排查
 

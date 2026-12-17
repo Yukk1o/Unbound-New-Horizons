@@ -6,10 +6,11 @@ from pathlib import Path
 
 from recipe_graph.graph.simulate import simulate
 from recipe_graph.collection.resource_names import catalog, lookup
+from recipe_graph.reporting import game_resources, offline
 
 
 
-def build(graph, scenario=None, quests=None, coverage=None):
+def build(graph, scenario=None, quests=None, coverage=None, *, reports=None, game=None):
     stages = {}
     data = {"recipes": {}, "drops": graph["mobSources"], "views": stages}
     data["dropCounts"] = graph.get("dropCounts", {})
@@ -75,12 +76,27 @@ def build(graph, scenario=None, quests=None, coverage=None):
             missing = sorted(nodes - labels.keys())
             coverage[lang] = {"named": len(nodes) - len(missing), "missing": missing}
     data["pack"] = SETTINGS.get("name", PROFILE_DIR.name)
+    assets = game_resources.load(data, **game) if game and any(game.values()) else {}
+    return html_page(data, reports, assets)
+
+
+def html_page(data, reports=None, assets=None):
     template = (WEB_DIR / "viewer.html").read_text(encoding="utf8")
     template = template.replace("__STRUCTURE_JS__", (WEB_DIR / "structure_view.js").read_text(encoding="utf8"))
     for ext in ("css", "html", "js"):
         template = template.replace(f"__QUEST_{ext.upper()}__", (WEB_DIR / f"quest_map.{ext}").read_text(encoding="utf8"))
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return template.replace("__GRAPH_DATA__", payload)
+    for name in ("report.html", "report.css", "report.js", "findings.js", "evidence.js",
+                 "inline.js", "branches.js", "branches.css", "assets.js", "assets.html", "assets.css",
+                 "asset_index.js"):
+        template = template.replace('__' + name.upper().replace('.', '_') + '__',
+                                    (WEB_DIR / name).read_text('utf8'))
+    extra = dict(reports or {}, snapshotSha256=(data.get("runtime") or {}).get("snapshotSha256"))
+    extra.setdefault("minecraft", SETTINGS.get("minecraft"))
+    extra.setdefault("assetIndex", SETTINGS.get("assetIndex"))
+    # Only interpolate trusted template code before inserting untrusted JSON.
+    head, tail = template.split('__GRAPH_DATA__')
+    mid, tail = tail.split('__REPORT_DATA__')
+    return head + offline.encode(data) + mid + offline.encode(extra) + tail.replace('__GAME_DATA__', offline.encode(assets or {}))
 
 
 def main():
@@ -89,6 +105,8 @@ def main():
     parser.add_argument("--simulation", type=Path, help="使用指定 simulation.json 中的场景，重新计算可达性")
     parser.add_argument("--quests", type=Path, help="quest_report.json 路径")
     parser.add_argument("--out", type=Path, default=OUT_DIR / "index.html")
+    parser.add_argument("--strict-drops", action="store_true", help="本次已按严格模式检查生物掉落")
+    game_resources.options(parser)
     args = parser.parse_args()
     graph = json.loads(args.graph.read_text(encoding="utf8"))
     diff = args.graph.with_name("runtime_diff.json")
@@ -96,7 +114,9 @@ def main():
         graph["runtime"] = json.loads(diff.read_text("utf8"))
     cfg = json.loads(args.simulation.read_text(encoding="utf8"))["config"] if args.simulation else None
     coverage = {}
-    html = build(graph, cfg, json.loads(args.quests.read_text(encoding="utf8")) if args.quests else None, coverage)
+    reports = offline.initial(args.graph.parent, quests=args.quests, strict_drops=args.strict_drops)
+    html = build(graph, cfg, json.loads(args.quests.read_text(encoding="utf8")) if args.quests else None, coverage,
+                 reports=reports, game=game_resources.from_args(args))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(html, encoding="utf8")
     args.out.with_suffix(".names.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=1), encoding="utf8")

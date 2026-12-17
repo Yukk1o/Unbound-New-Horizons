@@ -6,9 +6,7 @@ function buildingList(){
  $('heading').textContent='多方块结构 · '+Object.keys(buildings).length
  for(const [key,s] of Object.entries(buildings)){
   const id='@built/'+key
-  const b=btn(panel,s.name+' · '+s.size.join(' × '),()=>{
-   $('dialog').close();$('view').value='graph';go(id,'@build/'+key)
-  },'entry')
+  const b=resourceRow(panel,id,{title:s.name+' · '+s.size.join(' × '),rid:'@build/'+key})
   el('small',b,s.disabled?'含基岩':Object.hasOwn(data.views.graph,id)?'可达':'缺前置',!s.disabled&&Object.hasOwn(data.views.graph,id)?'ok':'bad')
   el('code',b,key)
  }
@@ -16,7 +14,7 @@ function buildingList(){
 }
 $('buildings').hidden=!Object.keys(buildings).length
 $('buildings').onclick=buildingList
-function showStructure(panel,key){
+function showStructure(panel,key,view=mode,path=[]){
  const info=buildings[key],parts=Object.keys(info.parts)
  const slots=R['@build/'+key][1]
  const box=el('div',panel,null,'plan')
@@ -33,10 +31,10 @@ function showStructure(panel,key){
  grid.style.gridTemplateColumns='repeat('+info.size[0]+',minmax(0,1fr))'
  const color=i=>'hsl('+((160+47*i)%360)+' 46% 84%)'
  const name=x=>x.startsWith('@port/')?portNames[x.slice(6)]:label(x)
+ const rows=[]
  function inspect(i){
-  const values=slots[i][0]
-  if(values.length>1)choose(name(parts[i]),values)
-  else if(values.length)go(values[0])
+  if(rows[i].getAttribute('aria-expanded')!=='true')rows[i].click()
+  rows[i].scrollIntoView({block:'nearest'})
  }
  let level=0
  function paint(y){
@@ -47,18 +45,21 @@ function showStructure(panel,key){
    const i=parts.indexOf(x)
    if(!x){el('span',grid);continue}
    const cell=btn(grid,String(i+1),()=>inspect(i))
+   itemIcon(cell,slots[i][0][0])
    cell.title=name(x);cell.setAttribute('aria-label',name(x));cell.style.background=color(i)
   }
  }
  paint(0)
  el('strong',box,'建造清单 · 按材料种类判断可达性')
  parts.forEach((x,i)=>{
-  const row=btn(box,null,()=>inspect(i),'part')
+  const row=btn(box,null,null,'part'),values=slots[i][0]
+  rows.push(row)
+  bindPreview(row,values[0]||x,{view,path,members:values.length===1?null:values})
   const n=el('b',row,i+1);n.style.background=color(i)
   const range=info.ports?.[x.slice(6)]
   el('span',row,name(x)+(range?.[1]?'（上限 '+range[1]+'）':''),'fill')
   el('strong',row,'× '+info.parts[x])
-  if(!slots[i][0].some(has))el('small',row,'缺','bad')
+  if(!values.some(item=>availableIn(view,item)))el('small',row,'缺','bad')
  })
- for(const tool of info.tools)btn(box,'成型工具 · '+label(tool),()=>go(tool))
+ for(const tool of info.tools)resourceRow(box,tool,{title:'成型工具 · '+label(tool),view,path})
 }

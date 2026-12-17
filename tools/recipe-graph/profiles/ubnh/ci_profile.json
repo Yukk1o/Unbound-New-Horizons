@@ -9,6 +9,7 @@
   "serverFolders": ["config", "defaultconfigs"],
   "patches": "patched-mods",
   "minecraft": "1.21.1",
+  "assetIndex": "17",
   "neoforge": "21.1.267",
   "release": {
     "url": "https://github.com/knifeHD/Unbound-New-Horizons/releases/download/TEST-0.2.3/Unbound_NewHorizons_TEST-0.2.3.zip",

@@ -231,6 +231,9 @@ if __name__ == '__main__':
     text = markdown(result)
     (folder / 'graph_diff.json').write_text(json.dumps(result, ensure_ascii=False, indent=1), 'utf8')
     (folder / 'graph_diff.md').write_text(text, 'utf8')
+    from recipe_graph.reporting.offline import attach
+    for directory in (static, folder / 'live'):
+        attach(directory, 'paired', result, key='snapshotSha256', expected=result['snapshotSha256'])
     print(text)
     if args.summary:
         with args.summary.open('a', encoding='utf8') as f:

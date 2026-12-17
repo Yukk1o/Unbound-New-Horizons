@@ -1,5 +1,5 @@
 // Chapter coordinates are in FTB units. The local view also shows cross-chapter edges.
-const qMap=$('questMap'),qc=$('qCanvas'),qw=$('qWorld'),side=$('qSide')
+const qc=$('qCanvas'),qw=$('qWorld'),side=$('qSide')
 const qKeys=Object.keys(book),children=new Map(qKeys.map(k=>[k,[]]))
 for(const id of qKeys)for(const p of book[id].parents)children.get(p)?.push(id)
 const flagged=new Set(qr?.scenarios.flatMap(c=>[...(c.hits.length?[c.rule.quest]:[]),...c.leads.map(l=>l.quest)]))
@@ -47,7 +47,7 @@ function routeSteps(path,target){
  visit(target)
  return steps
 }
-function renderRoute(body,steps,openRecipe){
+function renderRoute(body,steps,view='graph'){
  const head=el('div',body,null,'routeHead')
  el('strong',head,'制作路线 · '+steps.length+' 步')
  el('span',head,'用量按单次配方显示')
@@ -55,7 +55,7 @@ function renderRoute(body,steps,openRecipe){
  for(const {recipe:rid,out,inputs,harvest,dimension,travel,mobs} of steps){
   const li=el('li',list)
   if(harvest||dimension||travel){
-   const row=el('div',li,null,'routeStep')
+   const row=bindPreview(btn(li,null,null,'routeStep'),out,{view})
    const title=el('span',row,null,'routeTitle')
    el('strong',title,travel?'进入'+dimensionName(travel):label(out))
    el('span',title,travel?'维度前置':dimension?'生物掉落':'采集假设','routeMethod')
@@ -74,11 +74,11 @@ function renderRoute(body,steps,openRecipe){
    const byInput=data.inputCounts?.[rid]?.[i]
    amounts.set(x,(amounts.get(x)??0)+(byInput?byInput[x]??NaN:slots[i][2]??1))
   })
-  const b=btn(li,null,()=>openRecipe(out,rid),'routeStep')
-  b.title='查看配方图 · '+rid
+  const b=bindPreview(btn(li,null,null,'routeStep'),out,{rid,view,inputs})
+  b.title='展开配方 · '+rid
   const title=el('span',b,null,'routeTitle')
   el('strong',title,label(out)).title=out
-  el('span',title,processName(type)+' ↗','routeMethod')
+  el('span',title,processName(type),'routeMethod')
   const row=el('span',b,null,'routeInputs')
   for(const [x,n] of amounts){
    if(row.childElementCount)el('span',row,'+','routePlus')
@@ -181,7 +181,7 @@ function showTrades(head,checks,query,indirect){
    el('p',box,'实购 · '+price(Object.entries(r.purchased)))
    showCoverage(box,r.questCoverage)
    box.addEventListener('toggle',()=>{
-    if(box.open)renderRoute(box,routeSteps(r.path,r.item),(out,rid)=>{qMap.close();go(out,rid)})
+    if(box.open)renderRoute(box,routeSteps(r.path,r.item))
    },{once:true})
   }
   for(const r of checks){
@@ -216,7 +216,7 @@ function showTrades(head,checks,query,indirect){
     const detail=el('details',box)
     el('summary',detail,'追溯 · '+label(item))
     const steps=routeSteps(r.path,item)
-    if(steps.length)renderRoute(detail,steps,(out,rid)=>{qMap.close();go(out,rid)})
+    if(steps.length)renderRoute(detail,steps)
     else el('p',detail,'基础来源')
    }
   }
@@ -224,6 +224,97 @@ function showTrades(head,checks,query,indirect){
  }
  input.oninput=select.onchange=render
  render()
+}
+function auditEvidence(body,r,locateQuest){
+ if(!['bypass','scenario'].includes(r.kind))el('code',body,r.item+' · '+r.id)
+ if(r.quest)btn(body,'定位任务 · '+questTitle(r.quest),()=>locateQuest(r.quest),'entry')
+ if(r.kind==='bypass'){
+  showCoverage(body,r.questCoverage)
+  if(r.reviewReasons?.length)el('p',body,r.reviewReasons.join(' · '),'qWarn')
+  btn(body,'前置任务 · '+questTitle(r.parent),()=>locateQuest(r.parent),'entry')
+  if(r.referenceGate?.length)el('p',body,'常规路线用到 · '+r.referenceGate.map(requirementName).join('、'))
+  const blocked=book[r.parent]?.tasks.flatMap(t=>t.item?[t.item]:t.type==='dimension'?['@dim/'+t.value]:[])||r.blocked
+  el('p',body,'排除 · '+blocked.map(x=>x.startsWith('#')?x:requirementName(x)).join('、'))
+  if(r.sources.length)el('p',body,'基础来源 · '+r.sources.map(label).join('、'))
+  if(r.unproven?.length)el('p',body,'仅在早期任务中出现，未推导出来源 · '+r.unproven.map(label).join('、'),'qWarn')
+  if(r.ungatedTypes.length)el('p',body,'未配置机器 '+r.ungatedTypes.join('、'),'qWarn')
+  if(r.tagOutput)el('p',body,'标签产物需核对实际物品 ID','qWarn')
+ }else if(r.kind==='conflict'){
+  if(r.probe){
+   const obs=r.probe
+   if(obs.status==='UNVERIFIED')el('p',body,'待核实 · '+obs.reason,'qWarn')
+   else if(obs.status==='MATCHED'){
+    el('p',body,'服务端输入匹配 '+obs.matches.length+' 条 · '+obs.reason)
+    el('code',body,obs.first)
+    const test=obs.execution
+    if(test?.cold){
+     const run=test.cold
+     const product=run.outputs.map(([x,n])=>label(x)+' ×'+n).join(' + ')
+     el('p',body,(test.mode==='plan'?'MMCR 单次收支模拟':'MBD2 空仓加工 '+run.ticks+' tick')+' · '+product)
+     if(test.ports)el('p',body,'临时连接输入、输出和能源接口，未搭建完整结构')
+     if(!r.recipes.includes(run.id))el('p',body,'空仓选中了这两条以外的配方','qWarn')
+     if(test.seeded.length)el('p',body,'探针直接写入内部输出仓后可切换，玩家能否放入需另查。','qWarn')
+     else el('p',body,'尚未验证可切换到其他产物。')
+    }
+    if(test?.error)el('p',body,'加工待核实 · '+test.error,'qWarn')
+   }
+   else el('p',body,'服务端默认选中 · '+label(obs.output[0])+' ×'+obs.output[1])
+  }
+  if(r.crafter)el('p',body,'原版合成器 · '+(r.crafter.output?label(r.crafter.output[0])+' ×'+r.crafter.output[1]:'待核实'))
+  if(r.process){
+   el('p',body,'共同原料 · A / B 各自需求')
+   if(r.process.conditions.some(c=>c.oreRate))el('p',body,'矿石熔炼显示倍率调整前的基础值')
+   const table=el('div',body,null,'processInputs')
+   r.inputs.forEach((x,j)=>{
+    const name=el('span',table,label(x))
+    name.title=x
+    r.process.amounts[j].forEach((n,i)=>{
+     const role=r.process.roles[j][i]
+     el('span',table,'AB'[i]+' '+processQty(x,n)+(role==='input'?'':' · '+processRoles[role]))
+    })
+   })
+  }else{
+  el('p',body,r.width?'可复现摆法':'共同输入示例')
+  const grid=el('div',body,null,'conflictGrid')
+  grid.style.gridTemplateColumns='repeat('+(r.width||Math.min(3,r.inputs.length))+',minmax(0,1fr))'
+  for(const x of r.inputs){
+   const cell=el('span',grid,x?label(x):'—')
+   cell.title=x||'空位'
+  }
+  if(Math.max(...r.counts)>1)el('p',body,'投入至少 '+Math.max(...r.counts)+' 个，分别消耗 '+r.counts.join(' / ')+' 个')
+  }
+  if(audit.conflicts?.blocking.includes(r.id))el('p',body,'CI 阻断','qWarn')
+ }else if(r.kind==='cycle')el('p',body,r.inputs.map(label).join(' → '))
+ else if(r.kind==='ratio')el('p',body,'每份投入 '+r.inputs.map(x=>x.count+' × '+x.alts.map(label).join(' / ')).join(' + '))
+ else el('p',body,r.scenario)
+ if(r.uncertain)el('p',body,'期望值 · 含概率或标签产物','qWarn')
+ const scenario=Object.keys(checks).find(k=>checks[k].rule.name===r.scenario)
+ const path=r.path||checks[scenario]?.hits.find(h=>h.item===r.item)?.path
+ if(path){
+  const steps=routeSteps(path,r.item)
+  renderRoute(body,steps,scenario||'graph')
+  const ids=el('details',body,null,'routeIds')
+  el('summary',ids,'查看物品、检查和配方 ID')
+  el('code',ids,r.item+' · '+r.id)
+  steps.forEach(({recipe,travel,mobs},i)=>el('code',ids,(i+1)+'. '+(recipe||travel||mobs?.[0]||'采集假设')))
+ }else for(const [i,rid] of r.recipes.entries()){
+  if(!R[rid])continue
+  const out=r.kind==='conflict'?r.outputs[i][0]:r.kind==='cycle'?r.inputs[i+1]:r.item
+  const text=r.process?'AB'[i]+' · '+processOutputs(r,i):r.kind==='conflict'?label(out)+' ×'+r.outputs[i][1]:'单位产出 '+r.rates[i]
+  const selected=r.probe?.selected===rid&&r.probe?.status!=='UNVERIFIED'
+  const b=resourceRow(body,R[rid][2].includes(out)?out:R[rid][2][0],{title:(selected?'默认 · ':'')+text,rid,view:scenario||'graph'})
+  if(r.process){
+   const test=r.probe?.execution
+   if(test?.cold?.id===rid)el('code',b,'空仓选中')
+   const access=test?.outputAccess?.[out]
+   if(access)el('code',b,'界面配置'+(access.guiInput?'允许':'禁止')+'放入 · '+access.insertingSides+'/6 面接受插入')
+   if(test?.seeded.includes(rid))el('code',b,'内部预放后产出'+(test.repeat.includes(rid)?' · 清空后继续产出':''))
+   if(test?.cache.includes(rid))el('code',b,'模拟缓存命中，不代表玩家可锁定')
+   const notes=Object.entries(r.process.conditions[i]).filter(([k,v])=>v!==false).map(([k,v])=>(processKeys[k]||k)+' '+(v===true?'是':typeof v==='object'?JSON.stringify(v):v))
+   if(notes.length)el('code',b,notes.join(' · '))
+  }
+  el('code',b,rid)
+ }
 }
 function showAudit(filter,kind,query=''){
  const rows=[...audit.active,...(audit.review||[]),...audit.ignored].filter(r=>!filter||r.quest===filter)
@@ -265,7 +356,7 @@ function showAudit(filter,kind,query=''){
     el('summary',box,title+' · '+(risk.counts[key]||0)+' 项')
     for(const [item,entry] of Object.entries(risk.items)){
      if(entry.status!==key)continue
-     const link=btn(box,label(item)+' ↗',()=>{qMap.close();go(item)},'entry')
+     const link=resourceRow(box,item)
      el('code',link,item)
      for(const offer of entry.evidence?.trades||[]){
       const tier=offer.merchant==='minecraft:wandering_trader'?'交易池 ':'等级 '
@@ -298,7 +389,7 @@ function showAudit(filter,kind,query=''){
    el('summary',box,'机器空仓试算 · 失去来源 '+cold.lost.length+' 项')
    el('p',box,cold.scope+' 仅用于排查首件来源，不计入 CI 阻断。')
    for(const x of cold.lost){
-    const entry=btn(box,label(x)+' ↗',()=>{qMap.close();go(x)},'entry')
+    const entry=resourceRow(box,x)
     for(const note of cold.firstSources?.[x]?.notes||[])el('code',entry,note)
    }
   }
@@ -311,7 +402,7 @@ function showAudit(filter,kind,query=''){
    el('p',impact,'依赖循环组新增 '+trial.newGroups.length+' · 移出 '+trial.removedGroups.length)
    for(const hit of trial.quests)btn(impact,hit.title||hit.quest,()=>selectQuest(hit.quest),'entry')
    for(const x of trial.lost){
-    const b=btn(impact,label(x),()=>{qMap.close();go(x)},'entry')
+    const b=resourceRow(impact,x)
     el('code',b,(trial.causes[x]||[]).join(' · '))
    }
   }
@@ -357,99 +448,7 @@ function showAudit(filter,kind,query=''){
    el('b',top,r.process?[0,1].map(i=>processOutputs(r,i)).join(' / '):r.kind==='conflict'?r.outputs.map(([x,n])=>label(x)+' ×'+n).join(' / '):label(r.item))
    el('code',top,r.kind==='conflict'?r.domain:r.quest?questTitle(r.quest):r.item)
    const body=el('div',card)
-   if(!['bypass','scenario'].includes(r.kind))el('code',body,r.item+' · '+r.id)
-   if(r.quest)btn(body,'定位任务 · '+questTitle(r.quest),()=>selectQuest(r.quest),'entry')
-   if(r.kind==='bypass'){
-    showCoverage(body,r.questCoverage)
-    if(r.reviewReasons?.length)el('p',body,r.reviewReasons.join(' · '),'qWarn')
-    btn(body,'前置任务 · '+questTitle(r.parent),()=>selectQuest(r.parent),'entry')
-    if(r.referenceGate?.length)el('p',body,'常规路线用到 · '+r.referenceGate.map(requirementName).join('、'))
-    const blocked=book[r.parent]?.tasks.flatMap(t=>t.item?[t.item]:t.type==='dimension'?['@dim/'+t.value]:[])||r.blocked
-    el('p',body,'排除 · '+blocked.map(x=>x.startsWith('#')?x:requirementName(x)).join('、'))
-    if(r.sources.length)el('p',body,'基础来源 · '+r.sources.map(label).join('、'))
-    if(r.unproven?.length)el('p',body,'仅在早期任务中出现，未推导出来源 · '+r.unproven.map(label).join('、'),'qWarn')
-    if(r.ungatedTypes.length)el('p',body,'未配置机器 '+r.ungatedTypes.join('、'),'qWarn')
-    if(r.tagOutput)el('p',body,'标签产物需核对实际物品 ID','qWarn')
-   }else if(r.kind==='conflict'){
-    if(r.probe){
-     const obs=r.probe
-     if(obs.status==='UNVERIFIED')el('p',body,'待核实 · '+obs.reason,'qWarn')
-     else if(obs.status==='MATCHED'){
-      el('p',body,'服务端输入匹配 '+obs.matches.length+' 条 · '+obs.reason)
-      el('code',body,obs.first)
-      const test=obs.execution
-      if(test?.cold){
-       const run=test.cold
-       const product=run.outputs.map(([x,n])=>label(x)+' ×'+n).join(' + ')
-       el('p',body,(test.mode==='plan'?'MMCR 单次收支模拟':'MBD2 空仓加工 '+run.ticks+' tick')+' · '+product)
-       if(test.ports)el('p',body,'临时连接输入、输出和能源接口，未搭建完整结构')
-       if(!r.recipes.includes(run.id))el('p',body,'空仓选中了这两条以外的配方','qWarn')
-       if(test.seeded.length)el('p',body,'探针直接写入内部输出仓后可切换，玩家能否放入需另查。','qWarn')
-       else el('p',body,'尚未验证可切换到其他产物。')
-      }
-      if(test?.error)el('p',body,'加工待核实 · '+test.error,'qWarn')
-     }
-     else el('p',body,'服务端默认选中 · '+label(obs.output[0])+' ×'+obs.output[1])
-    }
-    if(r.crafter)el('p',body,'原版合成器 · '+(r.crafter.output?label(r.crafter.output[0])+' ×'+r.crafter.output[1]:'待核实'))
-    if(r.process){
-     el('p',body,'共同原料 · A / B 各自需求')
-     if(r.process.conditions.some(c=>c.oreRate))el('p',body,'矿石熔炼显示倍率调整前的基础值')
-     const table=el('div',body,null,'processInputs')
-     r.inputs.forEach((x,j)=>{
-      const name=el('span',table,label(x))
-      name.title=x
-      r.process.amounts[j].forEach((n,i)=>{
-       const role=r.process.roles[j][i]
-       el('span',table,'AB'[i]+' '+processQty(x,n)+(role==='input'?'':' · '+processRoles[role]))
-      })
-     })
-    }else{
-    el('p',body,r.width?'可复现摆法':'共同输入示例')
-    const grid=el('div',body,null,'conflictGrid')
-    grid.style.gridTemplateColumns='repeat('+(r.width||Math.min(3,r.inputs.length))+',minmax(0,1fr))'
-    for(const x of r.inputs){
-     const cell=el('span',grid,x?label(x):'—')
-     cell.title=x||'空位'
-    }
-    if(Math.max(...r.counts)>1)el('p',body,'投入至少 '+Math.max(...r.counts)+' 个，分别消耗 '+r.counts.join(' / ')+' 个')
-    }
-    if(audit.conflicts?.blocking.includes(r.id))el('p',body,'CI 阻断','qWarn')
-   }else if(r.kind==='cycle')el('p',body,r.inputs.map(label).join(' → '))
-   else if(r.kind==='ratio')el('p',body,'每份投入 '+r.inputs.map(x=>x.count+' × '+x.alts.map(label).join(' / ')).join(' + '))
-   else el('p',body,r.scenario)
-   if(r.uncertain)el('p',body,'期望值 · 含概率或标签产物','qWarn')
-   const scenario=Object.keys(checks).find(k=>checks[k].rule.name===r.scenario)
-   const path=r.path||checks[scenario]?.hits.find(h=>h.item===r.item)?.path
-   function openRecipe(out,rid){
-    auditPage.scroll=side.scrollTop;auditPage.open=r.id
-    qMap.close();$('view').value=scenario||'graph';go(R[rid][2].includes(out)?out:R[rid][2][0],rid)
-   }
-   if(path){
-    const steps=routeSteps(path,r.item)
-    renderRoute(body,steps,openRecipe)
-    const ids=el('details',body,null,'routeIds')
-    el('summary',ids,'查看物品、检查和配方 ID')
-    el('code',ids,r.item+' · '+r.id)
-    steps.forEach(({recipe,travel,mobs},i)=>el('code',ids,(i+1)+'. '+(recipe||travel||mobs?.[0]||'采集假设')))
-   }else for(const [i,rid] of r.recipes.entries()){
-    if(!R[rid])continue
-    const out=r.kind==='conflict'?r.outputs[i][0]:r.kind==='cycle'?r.inputs[i+1]:r.item
-    const text=r.process?'AB'[i]+' · '+processOutputs(r,i):r.kind==='conflict'?label(out)+' ×'+r.outputs[i][1]:'单位产出 '+r.rates[i]
-    const selected=r.probe?.selected===rid&&r.probe?.status!=='UNVERIFIED'
-    const b=btn(body,(selected?'默认 · ':'')+text+' ↗',()=>openRecipe(out,rid),'entry')
-    if(r.process){
-     const test=r.probe?.execution
-     if(test?.cold?.id===rid)el('code',b,'空仓选中')
-     const access=test?.outputAccess?.[out]
-     if(access)el('code',b,'界面配置'+(access.guiInput?'允许':'禁止')+'放入 · '+access.insertingSides+'/6 面接受插入')
-     if(test?.seeded.includes(rid))el('code',b,'内部预放后产出'+(test.repeat.includes(rid)?' · 清空后继续产出':''))
-     if(test?.cache.includes(rid))el('code',b,'模拟缓存命中，不代表玩家可锁定')
-     const notes=Object.entries(r.process.conditions[i]).filter(([k,v])=>v!==false).map(([k,v])=>(processKeys[k]||k)+' '+(v===true?'是':typeof v==='object'?JSON.stringify(v):v))
-     if(notes.length)el('code',b,notes.join(' · '))
-    }
-    el('code',b,rid)
-   }
+   auditEvidence(body,r,selectQuest)
    if(r.rule)el('p',body,'配置白名单 · '+(r.rule.reason||'未备注'))
    else{
     const saved=localRules[r.id]
@@ -469,23 +468,22 @@ function showAudit(filter,kind,query=''){
  }
  input.oninput=renderRows;renderRows()
 }
+function refreshQuestLabels(){
+ if(!current)return
+ drawChapter()
+ updateTransform()
+ if(!auditPage)return showQuest()
+ const {filter,kind,query}=auditPage
+ const scroll=side.scrollTop,open=new Set([...side.querySelectorAll('.auditItem[open]')].map(d=>d.dataset.id))
+ showAudit(filter,kind,query)
+ for(const card of side.querySelectorAll('.auditItem'))card.open=open.has(card.dataset.id)
+ side.scrollTop=scroll
+}
 function questDialog(id){
  if(!qKeys.length)return
- if(!qMap.open){
-  qMap.showModal()
-  if(innerWidth<=850)$('qExit').focus()
- }
+ showScreen('quests')
+ if(!id&&current)return
  const target=id||current||qr.scenarios.find(c=>book[c.rule.quest])?.rule.quest||qKeys[0]
- if(!id&&current){
-  if(auditPage){
-   const old=auditPage
-   showAudit(old.filter,old.kind,old.query)
-   const card=side.querySelector('[data-id="'+old.open+'"]')
-   if(card)card.open=true
-   side.scrollTop=old.scroll||0
-  }else showQuest()
-  updateTransform();return
- }
  selectQuest(target,true)
 }
 function selectQuest(id,center=true,remember=true){
@@ -558,6 +556,7 @@ function drawChapter(){
   b.title=[title,...items,id].join(' · ')
   b.setAttribute('aria-label',b.title)
   b.setAttribute('aria-pressed',id===current)
+  itemIcon(b,q.tasks.find(t=>t.item)?.members?.[0]||q.tasks.find(t=>t.item)?.item)
   el('strong',b,title)
   const sub=q.title?items.join(' · '):q.tasks.length>1?'共 '+q.tasks.length+' 项 · '+items.slice(1).join('、'):(q.tasks[0]?.item||id)
   el('span',b,q.chapter!==book[current].chapter?'跨章 · '+chapterName(id):sub)
@@ -609,7 +608,6 @@ $('qFit').onclick=()=>{localView=false;drawChapter();fitChapter()}
 $('qFocus').onclick=()=>{localView=!localView;drawChapter();localView?fitChapter():centerQuest()}
 $('qPlus').onclick=()=>scaleQuest(1.3)
 $('qMinus').onclick=()=>scaleQuest(1/1.3)
-$('qExit').onclick=()=>qMap.close()
 $('qBack').onclick=()=>{if(historyQ.length)selectQuest(historyQ.pop(),true,false)}
 qc.onwheel=e=>{e.preventDefault();const rect=qc.getBoundingClientRect();scaleQuest(e.deltaY<0?1.15:1/1.15,e.clientX-rect.left,e.clientY-rect.top)}
 let drag=null
@@ -624,7 +622,15 @@ qc.onpointermove=e=>{
  qc.setPointerCapture(e.pointerId);qX=drag.left+dx;qY=drag.top+dy;updateTransform()
 }
 qc.onpointerup=qc.onpointercancel=()=>drag=null
-new ResizeObserver(()=>{if(qMap.open)centerQuest()}).observe(qc)
+let questWidth,questHeight
+new ResizeObserver(()=>{
+ if(current&&questWidth){
+  qX+=(qc.clientWidth-questWidth)/2
+  qY+=(qc.clientHeight-questHeight)/2
+  updateTransform()
+ }
+ questWidth=qc.clientWidth;questHeight=qc.clientHeight
+}).observe(qc)
 function showQuest(){
  auditPage=null
  const id=current,q=book[id]
@@ -647,17 +653,15 @@ function showQuest(){
    continue
   }
   if(!t.item){el('section',side,t.value||t.type);continue}
-  const b=btn(side,label(t.item)+' × '+t.count,()=>{
-   qMap.close();$('view').value='graph'
-   if(t.item.startsWith('#')){render();choose(label(t.item),t.members)}else go(t.item)
-  },'entry')
-  el('small',b,t.reachable?'图中可达 ↗':'未推导出 ↗')
+  const b=btn(side,label(t.item)+' × '+t.count,null,'entry')
+  bindPreview(b,t.item,{members:t.item.startsWith('#')?t.members:null})
+  el('small',b,t.reachable?'图中可达':'未推导出')
   el('code',b,t.item)
   if(t.components)el('code',b,JSON.stringify(t.components))
  }
  if(q.rewards.length){
   el('h3',side,'物品奖励')
-  for(const r of q.rewards)if(r.item)el('section',side,named(r.item)+' × '+r.count)
+  for(const r of q.rewards)if(r.item)bindPreview(btn(side,named(r.item)+' × '+r.count,null,'entry'),r.item)
  }
  for(const [title,ids] of [['前置任务',q.parents],['后续任务',children.get(id)]]){
   el('h3',side,title+' · '+ids.length)
@@ -682,9 +686,7 @@ function showAlerts(filter){
   if(main){
    btn(side,'定位任务 · '+questTitle(c.rule.quest),()=>selectQuest(c.rule.quest),'entry')
    for(const hit of c.hits){
-    const b=btn(side,(hit.exact?'任务物品候选':'替代品')+' · '+label(hit.item),()=>{
-     qMap.close();$('view').value=key;go(hit.item,hit.path[hit.item].recipe)
-    },'entry')
+    const b=resourceRow(side,hit.item,{view:key,title:(hit.exact?'任务物品候选':'替代品')+' · '+label(hit.item),rid:hit.path[hit.item].recipe})
     el('code',b,hit.item);el('code',b,hit.path[hit.item].recipe)
     if(Object.keys(hit.tagSteps).length)el('span',b,'含标签产出，需验证实际 ID','qWarn')
    }
@@ -693,9 +695,7 @@ function showAlerts(filter){
   if(leads.length){
    const fold=el('details',side);fold.open=Boolean(filter)
    el('summary',fold,'跨任务顺序线索 · '+leads.length,'entry')
-   for(const l of leads)btn(fold,questTitle(l.quest)+' / '+named(l.item),()=>{
-    qMap.close();$('view').value=key;go(l.item,c.available[l.item])
-   },'entry')
+   for(const l of leads)resourceRow(fold,l.item,{title:questTitle(l.quest)+' / '+named(l.item),rid:c.available[l.item],view:key})
   }
  }
 }
@@ -717,4 +717,4 @@ qq.onkeydown=e=>{
  if(e.key==='Enter')matchesQ.querySelector('button')?.click()
  if(e.key==='Escape'&&qq.value){e.preventDefault();qq.value='';matchesQ.replaceChildren()}
 }
-qMap.onclick=e=>{if(!e.target.closest('#qSearch'))matchesQ.replaceChildren()}
+document.addEventListener('click',e=>{if(!e.target.closest('#qSearch'))matchesQ.replaceChildren()})

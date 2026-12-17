@@ -26,6 +26,8 @@ scp -r host:/data/ubnh-recipe-ci/last-good/. out/docker
 - `runtime_diff.json` 记录差异，`runtime_trend.json` 与上次成功任务比较。首次运行没有基线。
 - `latest.log` 和 `server.log` 分别记录 Minecraft 和 KubeJS 日志。
 
+双击任一 `index.html` 进入「检查报告」。门禁按图展示，双图对账使用同一次服务端快照。需要物品贴图时，在本机通过「游戏资源」添加实例，或在工具目录执行 `python ci.py run game_resources out/docker/live/index.html --game-dir "本地实例目录"`。无需将客户端、贴图或游戏目录挂载到 CI。
+
 ## 部署
 
 在 Linux 宿主机上准备 Git、Python 3.11+、cron 和 Docker，使用有 Docker 权限的专用部署账户。在独立目录中放置经过审阅的 `watch.py` 和 `worker.sh`。分支提交不会自动更新宿主机脚本。更新脚本时须重新部署，保持 LF 换行。升级时一起更新 `watch.py` 和 `worker.sh`，并准备宿主机配置。旧版仍调用已迁移的顶层脚本。

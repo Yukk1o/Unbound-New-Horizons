@@ -22,6 +22,7 @@ COMMANDS = {
     "quests": "recipe_graph.collection.quests",
     "resource_names": "recipe_graph.collection.resource_names",
     "graph_diff": "recipe_graph.runtime.graph_diff",
+    "game_resources": "recipe_graph.reporting.game_resources",
     "runtime_diff": "recipe_graph.runtime.runtime_diff",
     "runtime_graph": "recipe_graph.runtime.runtime_graph",
     "runtime_trend": "recipe_graph.runtime.runtime_trend",
@@ -60,14 +61,15 @@ def collect(cfg, out, server, summary, compare):
     step("collect", *args)
 
 
-def render(cfg, out, summary=None):
+def render(cfg, out, summary=None, *, resources=None):
     graph = out / "recipe_graph.json"
     args = ["--input", out / cfg["exportFile"], "--config", cfg["graph"], "--audit-config", cfg["audit"], "--out", out, "--strict"]
     if summary:
         args.extend(["--github-summary", summary])
     # A drop dependency is a gate failure. Still produce diagnostics before exiting.
     status = step("mobdrops", *args, allowed=(2,))
-    view = ["--graph", graph, "--quests", out / "quest_report.json", "--out", out / "index.html"]
+    view = ["--graph", graph, "--quests", out / "quest_report.json", "--out", out / "index.html", "--strict-drops"]
+    view.extend(resources or [])
     if cfg["scenario"]:
         step("simulate", "--graph", graph, "--scenario", cfg["scenario"], "--out", out)
         view.extend(["--simulation", out / "simulation.json"])
@@ -94,6 +96,8 @@ def main():
     p.add_argument("--mode", choices=("strict", "incremental"), default="strict")
     p.add_argument("--baseline", type=Path)
     p.add_argument("--baseline-run")
+    from recipe_graph.reporting import game_resources
+    game_resources.options(p)
     args = p.parse_args()
     if args.stage != "static" and (args.mode != "strict" or args.baseline or args.baseline_run):
         p.error("增量参数仅用于 static")
@@ -101,10 +105,13 @@ def main():
     cfg = load()
     if args.stage != "collect" and (args.server or args.compare):
         p.error("--server 和 --compare 仅用于 collect")
+    resources = game_resources.forward(args)
+    if args.stage == "collect" and resources:
+        p.error("游戏资源选项仅用于 static 或 render 导出")
     if args.stage in ("static", "collect"):
         collect(cfg, args.out, args.server, args.summary, args.compare)
     if args.stage != "collect":
-        status = render(cfg, args.out, args.summary)
+        status = render(cfg, args.out, args.summary, resources=resources)
         if args.stage == "static":
             from recipe_graph.checks.cycle_gate import enforce
             status = enforce([args.out], args.summary, mode=args.mode, reference=args.baseline,

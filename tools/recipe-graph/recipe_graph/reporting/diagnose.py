@@ -7,18 +7,16 @@ import sys
 
 from recipe_graph.paths import OUT_DIR
 from recipe_graph.graph.input_gaps import TRIAGE
+from recipe_graph.reporting import offline
 
 SCHEMA = "recipe-graph.diagnose/v1"
 PHASES = ("strict", "exploration_or_assumed", "accepted_drop", "pending_drop")
 
 
 def read_report(path):
-    html = path.read_text("utf8")
-    _, start, body = html.partition('<script id="data" type="application/json">')
-    payload, end, _ = body.partition("</script>")
-    if not start or not end:
+    data = offline.read_block(path, offline.GRAPH)
+    if data is None:
         raise ValueError("缺少配方图谱数据")
-    data = json.loads(payload)
     if not isinstance(data, dict) or not isinstance(data.get("recipes"), dict) or "graph" not in data.get("views", {}):
         raise ValueError("图谱格式不兼容")
     return data

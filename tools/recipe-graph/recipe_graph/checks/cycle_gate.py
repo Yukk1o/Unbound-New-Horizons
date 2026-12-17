@@ -485,6 +485,7 @@ def trend_summary(folder, report, previous, run):
 
 
 def enforce(folders, summary, previous=None, run=None, *, mode="strict", reference=None, reference_run=None):
+    from recipe_graph.reporting import offline
     failed = False
     for folder in folders:
         report = json.loads((folder / "cycle_report.json").read_text("utf8"))
@@ -492,17 +493,18 @@ def enforce(folders, summary, previous=None, run=None, *, mode="strict", referen
         if previous and len(folders) > 1:
             baseline = previous / ("live" if folder.name == "live" else "static")
         message = trend_summary(folder, report, baseline, run) + markdown(report, folder.name, 4)
+        trend, ref, blocked = None, None, False
         if (folder / regression.FILE).is_file() or mode == "incremental":
             source = "live" if folder.name == "live" else "static"
             ref = reference / source if reference and len(folders) > 1 else reference
             blocked, details = regression.evaluate(folder, mode, ref, reference_run)
             message = details + message
-            failed |= blocked
+            trend = json.loads((folder / "ci_trend.json").read_text("utf8"))
         if conflicts := report.get("conflicts"):
             message += (f"\n配方冲突 · {folder.name} · 已解析 {conflicts['parsed']}/{conflicts['total']} · "
                         f"完全相同 {conflicts['exact']} 对 · 部分重叠 {conflicts['partial']} 对 · "
                         f"额外策略命中 {len(conflicts['blocking'])} 对。详见异常检查和 audit_report.json。\n")
-            failed |= bool(conflicts["blocking"])
+            blocked |= bool(conflicts["blocking"])
         if probe := report.get("conflictProbe"):
             message += "服务端冲突探针（MATCHED 仅表示输入匹配） · " + "、".join(f"{k} {n}" for k, n in probe["counts"].items())
             if probe["lost"] is not None:
@@ -517,10 +519,21 @@ def enforce(folders, summary, previous=None, run=None, *, mode="strict", referen
             with summary.open("a", encoding="utf8") as f:
                 f.write(message)
         result = report.get("interactions", {}).get("server", {}).get("result")
-        if PROBE and (reason := PROBE.failure(result)):
+        reason = PROBE.failure(result) if PROBE else None
+        if reason:
             print(reason)
-            failed = True
-        failed |= mode == "strict" and bool(report["active"])
+            blocked = True
+        blocked |= mode == "strict" and bool(report["active"])
+        failed |= blocked
+        if (folder / "index.html").is_file():
+            # Keep independent sources of failure separate, including stricter conflict policies.
+            gate = dict(mode=mode, blocked=blocked, trend=trend, labels=regression.LABELS, probeFailure=reason,
+                        identities=offline.trend_names(folder, ref, trend),
+                        conflictBlocks=(conflicts or {}).get("blocking", []),
+                        strictBlocks=[r["id"] for r in report["active"]] if mode == "strict" else [],
+                        questCycles=[r for r in report["active"] if r["kind"] == "quest_cycle"],
+                        cycles=json.loads((folder / "cycle_trend.json").read_text("utf8")))
+            offline.attach(folder, "gate", gate, key="gateDigest", expected=offline.gate_digest(folder))
     return 5 if failed else 0
 
 

@@ -1,11 +1,10 @@
 .processInputs{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:1px;background:#d9e6e2;padding:1px;border-radius:6px;overflow:hidden}
 .processInputs span{background:#f5faf8;padding:7px 5px;font-size:12px;overflow-wrap:anywhere}
-#questMap{padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#f5f8f6}
-#questMap[open]{display:flex;flex-direction:column}
+#questMap{display:flex;flex-direction:column;background:#f5f8f6;overflow:hidden}
 #questMap *{min-width:0}
-#questMap header{gap:14px;padding:12px 18px;flex-wrap:nowrap}
-#questMap header button{color:white;background:#23534b;border-color:#527970}
-#questMap header button:hover{background:#387063}
+#questHeader{gap:14px;padding:12px 18px;flex-wrap:nowrap}
+#questHeader button{color:white;background:#23534b;border-color:#527970}
+#questHeader button:hover{background:#387063}
 #qSearch{position:relative;flex:1;max-width:560px;margin:auto}
 #qSearch input{padding-left:14px}
 #qMatches{position:absolute;top:46px;width:100%;max-height:50vh;overflow:auto;background:white;color:#163a36;z-index:5;box-shadow:0 10px 32px #122d3029;border-radius:8px}
@@ -16,7 +15,8 @@
 #qChapters small{margin-left:7px;font:12px Consolas;color:#647c79}
 #qBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,380px);flex:1;min-height:0}
 #qPane{display:flex;flex-direction:column;min-height:0}
-#qCanvas{position:relative;overflow:hidden;flex:1;touch-action:none;cursor:grab;background-image:radial-gradient(#c9dad3 1px,transparent 1px);background-size:18px 18px}
+#qCanvas{position:relative;overflow:hidden;flex:1;touch-action:none;cursor:grab;background-image:radial-gradient(#c9dad3 1px,transparent 1px);background-size:18px 18px;container-type:inline-size}
+@container (max-width:34rem){#qCanvas #qMini{display:none}}
 #qWorld{position:absolute;transform-origin:0 0}
 #qWorld svg{overflow:visible;pointer-events:none;position:absolute}
 .qnode{width:168px;height:76px;position:absolute;text-align:left;padding:8px 12px;background:#fff;border:1.5px solid #bfd0cb;border-radius:10px;box-shadow:0 3px 7px #1539320b;overflow:hidden}
@@ -49,8 +49,9 @@
 #qSide p{overflow-wrap:anywhere}
 #qPane footer{gap:14px}
 @media(max-width:850px){
- #questMap header{padding:8px;gap:7px;flex-wrap:wrap}
- #questMap header strong{flex:1}
+ #questHeader{padding:8px;gap:7px;flex-wrap:wrap}
+ #questHeader strong{flex:1}
+ #questHeader button{font-size:.83rem;padding-inline:.45rem}
  #qSearch{order:4;flex-basis:100%;max-width:none}
  #qBody{display:flex;flex-direction:column}
  #qPane{height:52%;flex:none}
