@@ -6,10 +6,11 @@ from pathlib import Path
 import shutil
 
 from recipe_graph.extensions import for_type
-from recipe_graph.runtime.runtime_diff import CRAFT, KINDS, index, payload
+from recipe_graph.extensions.kubejs import crafting_type, dynamic
+from recipe_graph.runtime.runtime_diff import KINDS, index, payload
 
 
-def live_document(static, runtime):
+def live_document(static, runtime, aliases=None):
     if runtime['meta'].get('source') != 'runtime' or runtime['meta'].get('format') != 2:
         raise ValueError('需要格式 2 的服务端快照')
     records, skipped, supplemented = [], [], []
@@ -21,7 +22,7 @@ def live_document(static, runtime):
         raw = row['json']
         # MBD2 stores the machine type inside the codec payload.
         kind = raw.get('type', row['type'])
-        kind = CRAFT.get(kind, kind)
+        kind = crafting_type(kind)
         layer = 'runtime'
         if raw == {} and kind in getattr(for_type(kind), "MATERIAL_CRAFT", ()):
             candidate = baseline.get(key, {})
@@ -32,7 +33,13 @@ def live_document(static, runtime):
                          else template.get('key') and template.get('pattern'))):
                 raw, layer = template, 'static-material-template'
                 supplemented.append(key)
-        records.append({'id': key, 'type': kind, 'json': {**raw, 'type': kind}, 'layer': layer})
+        record = {'id': key, 'type': kind, 'json': {**raw, 'type': kind}, 'layer': layer}
+        source = baseline.get((aliases or {}).get(key, key), {})
+        if source.get("craftActions") and crafting_type(source.get("type")) == kind:
+            record["craftActions"] = source["craftActions"]
+        elif dynamic(row):
+            record['craftActions'] = row.get('craftActions') or ['unknown']
+        records.append(record)
     if not records:
         raise ValueError('未导出可分析配方')
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
@@ -50,7 +57,9 @@ def prepare(folder, snapshot):
     def read(path):
         return json.loads(path.read_text('utf-8-sig'))
     static = read(folder / EXPORT_FILE)
-    data = live_document(static, read(snapshot))
+    diff = read(folder / 'runtime_diff.json')
+    aliases = {p['runtime']: p['static'] for kind in ('matchedAuto', 'renumbered') for p in diff.get(kind, [])}
+    data = live_document(static, read(snapshot), aliases)
     probe = snapshot.with_name('interaction_probe.json')
     from recipe_graph.adapters import PROBE
     if PROBE and probe.is_file():
@@ -59,11 +68,9 @@ def prepare(folder, snapshot):
         data['washing'] = PROBE.verified_washing(data['washing'], observed)
     live = folder / 'live'
     live.mkdir(exist_ok=True)
-    diff = read(folder / 'runtime_diff.json')
     if diff.get('exportedAt') != data['meta']['exportedAt']:
         raise ValueError('快照与对账报告时间不一致')
     diff['graphSource'] = data['meta']
-    aliases = {p['runtime']: p['static'] for kind in ('matchedAuto', 'renumbered') for p in diff.get(kind, [])}
     baseline = index(static)
     for record in data['recipes']:
         key = record['id']

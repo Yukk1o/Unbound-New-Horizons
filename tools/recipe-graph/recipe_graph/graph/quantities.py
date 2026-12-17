@@ -1,4 +1,5 @@
 """Quantity fields read by the 1.21.1 serializers. Never mutate the source export."""
+from recipe_graph.extensions.kubejs import crafting_type
 
 
 def positive(value):
@@ -9,7 +10,7 @@ def effective(record, warnings=None):
     raw = record.get("json")
     if not isinstance(raw, dict) or record.get("layer") == "runtime":
         return raw
-    kind = record.get("type")
+    kind = crafting_type(record.get("type"))
 
     def warn(path, resource, declared, amount, chance=1):
         if warnings is not None and declared != amount:

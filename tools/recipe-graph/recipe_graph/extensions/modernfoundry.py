@@ -185,6 +185,23 @@ def observed(doc, recipes, records, mobs, tags, ref, evidence, info):
         info["crafts"].append(key)
 
 
+ALTERNATIVE_FIELDS = {
+    "modernfoundry:casting_table": {"cast"}, "modernfoundry:casting_basin": {"cast"},
+    "modernfoundry:molding_table": {"pattern"},
+}
+
+
+def reshape(kind, raw):
+    # Keep the concrete alternatives. A material-specific tool cannot be inferred from its bare item ID.
+    for field in ALTERNATIVE_FIELDS.get(kind, ()):
+        options = raw.get(field)
+        if isinstance(options, list):
+            concrete = [v for v in options if not isinstance(v, dict) or v.get("type") != "modernfoundry:material"]
+            if concrete:
+                return {**raw, field: concrete}
+    return raw
+
+
 def normalize(r, record, raw, tool_parts, options, parse_slot):
     kind = record.get("type")
     if kind in PART_TYPES and isinstance(raw, dict):
@@ -198,7 +215,7 @@ def normalize(r, record, raw, tool_parts, options, parse_slot):
                 r["outputCount"] = amount
         if raw.get("cast") and not raw.get("cast_consumed"):
             for slot in r["inputs"]:
-                if slot["raw"] == parse_slot(raw["cast"], "item"):
+                if slot["raw"] == parse_slot(reshape(kind, raw)["cast"], "item"):
                     slot["tool"] = True
     if kind == "modernfoundry:material_fluid":
         r["blockedReason"] = "材料流体映射仅用于匹配浇铸配方"

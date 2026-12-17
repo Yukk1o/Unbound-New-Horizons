@@ -79,6 +79,16 @@ def world_recipes(data, records, tags, dimensions):
     return rows, {"evidence": evidence}
 
 
+def normalize(row, record, raw, tool_parts, options, parse_slot):
+    if not isinstance(raw, dict):
+        return
+    for slot in row["inputs"]:
+        predicate = slot.get("itemPredicate")
+        if isinstance(predicate, dict) and predicate.get("consume_chance") == 0:
+            slot["itemPredicate"] = {k: v for k, v in predicate.items() if k != "consume_chance"}
+            slot["tool"] = True
+
+
 def balance(typ, raw, add):
     if typ not in ("ltxi:grinding", "ltxi:fabricating"):
         return False

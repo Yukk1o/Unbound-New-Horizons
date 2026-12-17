@@ -1,5 +1,6 @@
 """Attach reusable workstations to normalized recipes before indexing."""
 from recipe_graph.paths import MACHINES
+from recipe_graph.extensions.kubejs import crafting_type
 from collections import Counter, defaultdict
 from fnmatch import fnmatchcase
 import json
@@ -20,9 +21,10 @@ def crafting_types(rules):
 def needs_table(record, types=None):
     shaped, shapeless = types or default_types()
     raw = record["json"]
-    if record["type"] in shapeless:
+    kind = crafting_type(record["type"])
+    if kind in shapeless:
         return len(raw.get("ingredients", [])) > 4
-    if record["type"] not in shaped:
+    if kind not in shaped:
         return False
     pattern = raw.get("pattern", [])
     if isinstance(pattern, dict):
@@ -58,7 +60,7 @@ def attach_machines(recipes, records, rules=None):
         if typ == "immersiveengineering:no_container_item" and record:
             base = record["json"].get("baseRecipe", {})
             record = {"json": base, "type": base.get("type")}
-        craft = bool(record and record["type"] in crafting)
+        craft = bool(record and crafting_type(record["type"]) in crafting)
         if craft and record and needs_table(record, types):
             required.append("minecraft:crafting_table")
         for pattern, parts in rules.get("machinesByRecipe", {}).items():

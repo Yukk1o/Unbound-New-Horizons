@@ -23,7 +23,8 @@ from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR, rule_path
 import argparse
 from recipe_graph.graph.quantities import effective
-from recipe_graph.graph.ingredients import item_choices
+from recipe_graph.graph.ingredients import EmptyPredicate, ITEM_SETS, item_choices
+from recipe_graph.extensions.kubejs import crafting_type, dynamic
 from recipe_graph import extensions
 from recipe_graph.sources.source_rules import classify
 from recipe_graph.graph.structures import attach
@@ -49,7 +50,7 @@ EXACT_IN = {"key", "mold", "catalyst", "base", "addition", "template", "additive
 EXACT_OUT = {"stripped", "secondaries", "secondary", "slag", "creosote"}
 RES_STR_KEYS = {"item", "id", "tag", "fluid", "fluid_tag", "chemical", "gas", "infuse_type", "slurry", "pigment", "items"}
 TAG_STR_KEYS = {"tag", "fluid_tag"}
-NEOFORGE_ING = {"neoforge:components", "neoforge:compound", "neoforge:difference", "neoforge:intersection"}
+NEOFORGE_ING = {"neoforge:components", *ITEM_SETS}
 
 
 def _squash(k):
@@ -221,6 +222,16 @@ def _dedupe(seq):
     return out
 
 
+def input_slot(value, alts, count, hint=None):
+    slot = {"raw": _dedupe(alts or []), "alts": [], "count": count}
+    non_items = ("#block:", "#fluid:", "#chem:", "fluid:", "chem:")
+    if hint not in ("fluid", "chem", "block") and not any(x.startswith(non_items) for x in slot["raw"]):
+        options = value if isinstance(value, list) else [value]
+        if any(isinstance(obj, dict) and obj.get("type") in ITEM_SETS for obj in options):
+            slot["itemPredicate"] = value
+    return slot
+
+
 def parse_slots(value, hint, is_out):
     """把容器值解析成槽位列表（列表=多个槽 AND；字典=能力表或单个资源）。"""
     slots = []
@@ -236,15 +247,18 @@ def parse_slots(value, hint, is_out):
             if isinstance(el, list):
                 # ingredients 的内层数组是同一槽位的备选原料
                 alts = parse_slot(el, hint, is_out) or []
-                slots.append({"raw": _dedupe(alts), "alts": [], "count": None})
+                slots.append(input_slot(el, alts, None, hint))
             else:
                 slots.extend(parse_slots(el, hint, is_out))
         return slots
     if isinstance(value, dict):
         if is_resource_dict(value):
             alts = parse_slot(value, hint, is_out)
-            if alts:
-                slot = {"raw": _dedupe(alts), "alts": [], "count": _count_of(value)}
+            if alts or (not is_out and value.get("type") in ITEM_SETS):
+                if is_out:
+                    slot = {"raw": _dedupe(alts), "alts": [], "count": _count_of(value)}
+                else:
+                    slot = input_slot(value, alts, _count_of(value), hint)
                 if hint == "fluid" or value.get("type") == "immersiveengineering:fluid_stack":
                     slot["unit"] = "mB"
                 slots.append(slot)
@@ -277,6 +291,8 @@ def _walk_requirements(reqs, slots, outs, chances):
         else:
             alts = parse_slot(sub, hint, is_out)
         if not alts:
+            if not is_out and isinstance(sub, dict) and sub.get("type") in ITEM_SETS:
+                slots.append(input_slot(sub, [], _count_of(req) or _count_of(sub), hint))
             continue
         alts = _dedupe(alts)
         if is_out:
@@ -286,10 +302,11 @@ def _walk_requirements(reqs, slots, outs, chances):
                 for alt in alts:
                     chances[alt] = max(chances.get(alt, 0), chance)
         else:
-            slots.append({"raw": alts, "alts": [], "count": _count_of(req) or _count_of(sub)})
+            slots.append(input_slot(sub, alts, _count_of(req) or _count_of(sub), hint))
 
 
 def normalize_recipe(rid, type_, raw, enabled=None):
+    type_ = crafting_type(type_)
     slots, outs, chances = [], [], {}
     if not isinstance(raw, dict):
         return [{"id": rid, "type": type_, "inputs": [], "outputs": [], "ok": False}]
@@ -301,6 +318,9 @@ def normalize_recipe(rid, type_, raw, enabled=None):
         variants = provider.variants(rid, type_, raw, parse_slot, _dedupe)
         if variants:
             return variants
+
+    tool_fields = getattr(provider, "TOOL_FIELDS", {}).get(type_, ())
+    alternative_fields = getattr(provider, "ALTERNATIVE_FIELDS", {}).get(type_, ())
 
     def walk(node, depth=0):
         if depth > 8 or not isinstance(node, dict):
@@ -322,7 +342,7 @@ def normalize_recipe(rid, type_, raw, enabled=None):
                 # 这两种都走下面的递归/忽略，不进这里
                 alts = parse_slot(v, "item", False)
                 if alts:
-                    slots.append({"raw": _dedupe(alts), "alts": [], "count": None})
+                    slots.append(input_slot(v, alts, None, "item"))
                 continue
             if kl == "key" and isinstance(v, dict):
                 pattern = node.get("pattern")
@@ -339,12 +359,12 @@ def normalize_recipe(rid, type_, raw, enabled=None):
                 for ch in keys:
                     if ch in v:
                         alts = parse_slot(v[ch], "item")
-                        if alts:
+                        if alts or (isinstance(v[ch], dict) and v[ch].get("type") in ITEM_SETS):
                             copies = sum(row.count(ch) for row in pattern if isinstance(row, str)) if symbols else 1
                             entry = v[ch]
                             if isinstance(entry, dict) and entry.get("type") == "immersiveengineering:fluid_stack":
                                 copies *= _count_of(entry) or 1
-                            slots.append({"raw": _dedupe(alts), "alts": [], "count": copies})
+                            slots.append(input_slot(entry, alts, copies, "item"))
                 continue
             kc = key_class(k)
             hint = hint_from_key(k)
@@ -355,8 +375,17 @@ def normalize_recipe(rid, type_, raw, enabled=None):
             if kc == "out":
                 for s in parse_slots(v, hint, True):
                     outs.extend(s["raw"])
-            elif kc == "in":
-                slots.extend(parse_slots(v, hint, False))
+            elif kc == "in" or kl in alternative_fields:
+                start = len(slots)
+                if (isinstance(v, list) and hint not in ("chem", "fluid")
+                        and (kl == "ingredient" or kl in alternative_fields)):
+                    # One ingredient can offer several alternatives. A recipe's ingredients array is AND.
+                    slots.append(input_slot(v, parse_slot(v, "item"), None, "item"))
+                else:
+                    slots.extend(parse_slots(v, hint, False))
+                if kl in tool_fields:
+                    for slot in slots[start:]:
+                        slot["tool"] = True
             else:
                 if isinstance(v, dict):
                     walk(v, depth + 1)
@@ -454,9 +483,11 @@ def resolve_tags(recipes, tags):
             if predicate := slot.pop("itemPredicate", None):
                 try:
                     alts = item_choices(predicate, tags)
-                except (KeyError, TypeError, ValueError):
+                except (KeyError, TypeError, ValueError) as exc:
                     alts = []
                     slot["unresolved"] = True
+                    slot["reason"] = ("missing_tag" if isinstance(exc, KeyError) else
+                                      "empty_predicate" if isinstance(exc, EmptyPredicate) else "unsupported_predicate")
             slot["alts"] = _dedupe(alts)
             if had_tag:
                 stats["input_slots_with_tag"] += 1
@@ -490,6 +521,8 @@ def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enable
         kind = record.get("type", "unknown")
         for r in normalize_recipe(rid, kind, raw, enabled):
             r["source"] = rid
+            if dynamic(record):
+                r["blockedReason"] = "KubeJS 动态合成行为未核实 · " + ", ".join(map(str, record.get("craftActions") or ["unknown"]))
             if record.get("missingOutput") in r["outputs"]:
                 r["blockedReason"] = "产物未在服务端注册 " + record["missingOutput"]
             namespace = kind.partition(":")[0]
@@ -520,7 +553,8 @@ def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enable
         "issues": issues,
         "unresolvedTags": dict(unresolved.most_common()),
         "unresolvedInputs": [
-            {"id": r["id"], "type": r["type"], "slot": i, "alternatives": slot["raw"]}
+            {"id": r["id"], "type": r["type"], "slot": i, "alternatives": slot["raw"],
+             "reason": slot.get("reason", "empty_or_missing_tag")}
             for r in variants for i, slot in enumerate(r["inputs"], 1) if slot.get("unresolved")
         ],
         "zeroInput": [r["id"] for r in recipes if not r["inputs"] and "entity" not in r],
@@ -1280,7 +1314,7 @@ def main():
 
     L.append("## 5. 标签（矿辞）处理与解析覆盖\n")
     L.append(f"- 标签表：item {len(tags.get('item') or {})} 个 / fluid {len(tags.get('fluid') or {})} 个（已叠加脚本 ServerEvents.tags 增删）")
-    L.append(f"- 配方输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处，其中标签缺失/为空 {tag_stats.get('input_slots_unresolved_tag', 0)} 处；标签引用命中 {tag_stats.get('tag_refs', 0)} 次；标签产出 {tag_stats.get('output_tags', 0)} 处")
+    L.append(f"- 配方输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处，其中无可用候选 {tag_stats.get('input_slots_unresolved_tag', 0)} 处；标签引用命中 {tag_stats.get('tag_refs', 0)} 次；标签产出 {tag_stats.get('output_tags', 0)} 处")
     L.append(f"- 解析出 {len(recipes)} 条有产出的配方；其中零输入配方 {len(zero_input)} 条（未放行的配方不参与推导，按类型 Top：" + "、".join(f"`{k}`×{v}" for k, v in zero_input_types.most_common(6)) + "）")
     if unresolved_tags:
         L.append("- 未解析标签（Top 12，其余见 `mob_drops_report.json`）：" + "、".join(f"`{k}`×{v}" for k, v in unresolved_tags.most_common(12)))
@@ -1292,12 +1326,12 @@ def main():
     L.append(f"- 匠魂材料配方使用静态模板补充 {len(coverage['materialTemplates'])} 条，试配通过 {len(special.get('crafts', []))} 组，其他材料条件待核对。")
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:
-        L.extend(["", f"### 空标签阻塞的输入槽（{len(missing_inputs)} 处）", "",
+        L.extend(["", f"### 标签或原料条件未解析的输入槽（{len(missing_inputs)} 处）", "",
                   "下列输入槽没有可用候选，求解时不会被当作免费原料。", "",
-                  "| 配方 ID | 槽位 | 候选标签 |", "| --- | ---: | --- |"])
+                  "| 配方 ID | 槽位 | 原始候选 | 原因 |", "| --- | ---: | --- | --- |"])
         for row in missing_inputs:
             labels = "、".join(f"`{v}`" for v in row["alternatives"])
-            L.append(f"| `{row['id']}` | {row['slot']} | {labels} |")
+            L.append(f"| `{row['id']}` | {row['slot']} | {labels} | `{row['reason']}` |")
     L.append("")
     L.append("> 每个可达目标展示一条可行路线，优先使用显式来源、普通外部来源、全部已忽略的掉落物，最后才使用待确认掉落物。不可达目标仅展示候选路径的阻塞原因。")
     L.append("> 忽略规则写在 `config.json` 的 `ignoreMobDrops`：`{\"mob\": \"minecraft:zombie\", \"item\": \"minecraft:rotten_flesh\", \"reason\": \"...\"}`，支持 `*` 与 `ns:*` 通配；`--strict` 下只要还有未忽略项就退出码 2。")
@@ -1325,7 +1359,7 @@ def main():
         lines.append(f"- 标签：item {len(tags.get('item') or {})} / fluid {len(tags.get('fluid') or {})}，输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处、未解析 {tag_stats.get('input_slots_unresolved_tag', 0)} 处")
         if missing_inputs:
             groups = Counter(row["id"].partition(":")[0] for row in missing_inputs)
-            lines.append("- 空标签阻塞的输入槽按配方命名空间统计 " +
+            lines.append("- 标签或原料条件未解析的输入槽按配方命名空间统计 " +
                          "、".join(f"`{k}` × {n}" for k, n in groups.most_common()) +
                          "。详见 `mob_drops_report.md` 和 `normalization_coverage.json`。")
         with open(args.github_summary, "a", encoding="utf-8") as f:

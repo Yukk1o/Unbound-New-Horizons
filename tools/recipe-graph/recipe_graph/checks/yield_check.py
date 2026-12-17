@@ -5,7 +5,8 @@ from fractions import Fraction
 from math import gcd
 
 from recipe_graph.graph.quantities import effective
-from recipe_graph.graph.ingredients import item_choices
+from recipe_graph.graph.ingredients import ITEM_SETS, item_choices
+from recipe_graph.extensions.kubejs import crafting_type, dynamic
 from recipe_graph.graph.mobdrops import parse_slot
 from recipe_graph.checks.balance_shapes import Unsupported, shaped, shapeless
 
@@ -53,26 +54,38 @@ def stack(obj, tags, kind="item", probability=1):
 
 def balances(record, tags, *, gross=False, enabled=None):
     raw = effective(record)
-    typ = record["type"]
+    if dynamic(record):
+        raise Unsupported("kubejs.dynamic_crafting")
+    typ = crafting_type(record["type"])
     inputs, outputs = Counter(), Counter()
     uncertain = False
 
-    def add(obj, out=False, repeat=1, kind="item", chance=1, catalyst=False, item_predicate=False):
-        nonlocal uncertain
-        if item_predicate:
+    def ingredient(obj, kind, chance):
+        if kind == "item" and isinstance(obj, dict) and obj.get("type") in ITEM_SETS:
+            count = obj.get("count", 1)
+            if chance != 1 or type(count) is not int or count <= 0:
+                raise Unsupported("ingredient.invalid_count")
             try:
-                choices = item_choices(obj, tags)
+                return tuple(item_choices(obj, tags)), count, 1
             except (KeyError, TypeError, ValueError) as exc:
                 raise Unsupported("ingredient.unresolved_predicate") from exc
-            choices, count, prob = tuple(choices), obj.get("count", 1), 1
-        elif isinstance(obj, list) and not out:
-            options = [stack(x, tags, kind) for x in obj]
+        return stack(obj, tags, kind, chance)
+
+    def add(obj, out=False, repeat=1, kind="item", chance=1, catalyst=False):
+        nonlocal uncertain
+        if out:
+            choices, count, prob = stack(obj, tags, kind, chance)
+        elif (kind == "item" and isinstance(obj, list)
+              and any(isinstance(x, dict) and x.get("type") in ITEM_SETS for x in obj)):
+            choices, count, prob = ingredient({"type": "neoforge:compound", "children": obj}, kind, chance)
+        elif isinstance(obj, list):
+            options = [ingredient(x, kind, chance) for x in obj]
             if not options or len({(n, p) for _, n, p in options}) != 1:
                 raise Unsupported
             choices = tuple(sorted({x for values, _, _ in options for x in values}))
             _, count, prob = options[0]
         else:
-            choices, count, prob = stack(obj, tags, kind, chance)
+            choices, count, prob = ingredient(obj, kind, chance)
         if catalyst:
             return  # Required by the graph, never consumed by a batch.
         if out:

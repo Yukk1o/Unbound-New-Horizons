@@ -2,6 +2,9 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
+from recipe_graph.extensions.kubejs import crafting_type, dynamic
+from recipe_graph.graph.ingredients import members
+
 SHAPED = "minecraft:crafting_shaped"
 SHAPELESS = "minecraft:crafting_shapeless"
 COOKING = {"minecraft:" + k for k in ("smelting", "blasting", "smoking", "campfire_cooking")}
@@ -24,29 +27,15 @@ class Rule:
 
 
 def parse(row, tags):
-    kind, body = row["type"], row.get("json")
+    kind, body = crafting_type(row["type"]), row.get("json")
     if kind not in COOKING | MEK | {SHAPED, SHAPELESS, SMITH}:
         return None
     # Callers pass effective records after data-pack load conditions have been evaluated.
-    if not isinstance(body, dict) or body.get("conditions"):
+    if not isinstance(body, dict) or body.get("conditions") or dynamic(row):
         raise ValueError
 
     def ingredient(value):
-        if isinstance(value, list):
-            if value:
-                return frozenset().union(*(ingredient(v) for v in value))
-        if isinstance(value, dict):
-            if value.get("type") == "neoforge:difference" and set(value) == {"type", "base", "subtracted"}:
-                result = ingredient(value["base"]) - ingredient(value["subtracted"])
-                if result:
-                    return result
-            if set(value) == {"item"} and isinstance(value["item"], str):
-                return frozenset([value["item"]])
-            if set(value) == {"tag"}:
-                values = tags.get(value["tag"])
-                if values and all(isinstance(v, str) and not v.startswith("#") for v in values):
-                    return frozenset(values)
-        raise ValueError
+        return members(value, "item", {"item": tags})
 
     def number(x):
         if type(x) not in (float, int) or x < 1 or int(x) != x:

@@ -1,5 +1,6 @@
 """Compare the static collector output with an optional live RecipeManager snapshot."""
 from recipe_graph.extensions import for_type
+from recipe_graph.extensions.kubejs import crafting_type
 from collections import defaultdict, deque
 from datetime import datetime
 import json
@@ -22,9 +23,6 @@ def index(doc):
         if doc.get('meta', {}).get(field, len(rows)) != len(rows):
             raise ValueError('快照数量与实际记录不符')
     return result
-
-
-CRAFT = {'kubejs:shaped': 'minecraft:crafting_shaped', 'kubejs:shapeless': 'minecraft:crafting_shapeless'}
 
 
 def ie_stack(value):
@@ -162,7 +160,7 @@ def payload(row):
     # Serializers encode the body only. Load conditions have already run.
     body = {k: v for k, v in raw.items() if k not in ('type', 'neoforge:conditions')}
     kind = raw.get('type', row['type'])
-    kind = CRAFT.get(kind, kind)
+    kind = crafting_type(kind)
     if body.get('id') == row['id']:
         del body['id']
     body.pop('fabric:load_conditions', None)

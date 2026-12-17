@@ -533,26 +533,37 @@
     }
     if (state.added[id]) state.stats.addedOverrides++
     state.added[id] = { id: id, type: type, json: json, layer: 'script', file: state.currentFile, auto_id: auto }
+    b.__record = state.added[id]
+    if (b.__actions.length) b.__record.craftActions = b.__actions
     state.addedOrder.push(id)
     state.stats.addedCalls++
     if (type === 'unknown') state.errors.push({ file: state.currentFile, phase: 'add', error: 'recipe without type: ' + id })
   }
 
+  // Keep unmodelled script behavior outside the codec JSON and automatic ID hash.
+  function craftAction(name) {
+    return function () {
+      this.__actions.push(name)
+      if (this.__record) this.__record.craftActions = this.__actions
+      return this
+    }
+  }
+
   function makeBuilder(json, explicitId) {
     var b = {
-      __json: json, __id: explicitId || null, __registered: false,
+      __json: json, __id: explicitId || null, __registered: false, __actions: [],
       id: function (id) { this.__id = String(id); if (!this.__registered) registerAdded(this); return this },
       group: function () { return this },
       merge: function (obj) { if (obj && typeof obj === 'object') for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) this.__json[k] = obj[k]; return this },
-      stage: function () { return this },
+      stage: craftAction('stage'),
       xp: function (x) { this.__json.experience = x; return this },
       cookingTime: function (t) { this.__json.cookingTime = t; return this },
-      damageIngredient: function () { return this },
-      keepIngredient: function () { return this },
-      consumeIngredient: function () { return this },
-      replaceIngredient: function () { return this },
-      customIngredientAction: function () { return this },
-      modifyResult: function () { return this },
+      damageIngredient: craftAction('damageIngredient'),
+      keepIngredient: craftAction('keepIngredient'),
+      consumeIngredient: craftAction('consumeIngredient'),
+      replaceIngredient: craftAction('replaceIngredient'),
+      customIngredientAction: craftAction('customIngredientAction'),
+      modifyResult: craftAction('modifyResult'),
       toString: function () { return '[RecipeBuilder ' + (this.__id || 'auto') + ']' }
     }
     state.pending.push(b)
@@ -1039,6 +1050,7 @@
         if (!a) continue
         if (recipes[aid]) overridden++
         recipes[aid] = { type: a.type, json: a.json, layer: 'script', file: a.file, auto_id: a.auto_id }
+        if (a.craftActions) recipes[aid].craftActions = a.craftActions
       }
       return {
         washing, interactions,

@@ -132,7 +132,7 @@ def account_stack(obj, kind, out, add):
     if not positive(obj.get(field, 1 if kind == "item" else None)):
         raise Unsupported("mekanism.invalid_quantity")
     if kind == "item" and not out and obj.get("type") in ITEM_SETS:
-        add(obj, item_predicate=True)
+        add(obj)
         return
     keys = obj.keys() - {field}
     resource = {"item": "item", "fluid": "fluid", "chem": "chemical"}[kind]

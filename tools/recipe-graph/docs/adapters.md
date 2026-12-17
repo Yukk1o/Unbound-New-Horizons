@@ -61,7 +61,11 @@ python ci.py static --out out/demo
 
 MBD2 的机器类型可能使用整合包命名空间。`MACHINE_CODECS` 登记这类跨命名空间解析器。存在清单时仅匹配已启用的扩展，独立记录按配方结构识别。`decode` 统一读取资源通道和机器条件。`chance=0` 的输入作为可复用工具保留在前置图中。物料带 `perTick` 时，单批数量按配方声明的正整数时长计算，未模拟机器升级和并行。概率输出按期望值比较，库存试算不保证取得。能量不参与物料倍率比较。冲突检查仍跳过逐刻物料和随机消耗或产出。
 
-Mekanism 的 `LAYOUTS` 指明输入和产出分别属于物品、流体或化学品。`item_predicate=True` 表示带数量的复合物品原料，建图和核算共用 `graph/ingredients.py` 展开交集、差集和并集。同一个槽位只选一种符合条件的物品。无法展开时保留未解析前置，跳过产量比较。`per_tick_usage` 控制的配方仅在明确为 `false` 时按批次核算。
+Mekanism 的 `LAYOUTS` 指明输入和产出分别属于物品、流体或化学品。`per_tick_usage` 控制的配方仅在明确为 `false` 时按批次核算。
+
+建图、产量核算和冲突匹配共用 `graph/ingredients.py` 解析 NeoForge 物品交集、差集和并集。扩展将原始物品条件传给 `add` 即可。`ingredient` 数组表示同一槽的备选项，`ingredients` 外层数组表示多个必需槽。扩展可用 `ALTERNATIVE_FIELDS` 声明其他单槽字段，用 `TOOL_FIELDS` 标记可复用工具，按配方类型分别配置。农夫乐事切割工具仅采信可展开的物品和标签。匠魂模具候选同时包含指定材料和普通物品时，仅采用明确的普通物品分支。
+
+`extensions/kubejs.py` 将 `kubejs:shaped` 和 `kubejs:shapeless` 映射到对应的原版合成类型。沙箱把未模拟的脚本动作保存在 `craftActions`，独立于配方 JSON 和自动 ID。运行时按对账后的 ID 继承动作标记。仅凭服务端序列化数据无法恢复脚本回调。
 
 ### 新增模组
 
