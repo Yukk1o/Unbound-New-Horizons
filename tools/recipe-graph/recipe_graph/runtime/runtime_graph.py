@@ -72,6 +72,18 @@ def prepare(folder, snapshot):
         observed = read(probe)
         if observed.get('codecSnapshot', digest) != digest:
             raise ValueError('交互实测与快照摘要不一致')
+        if observed.get('codecSnapshot') == digest == diff.get('snapshotSha256') and not diff.get('probeWarning'):
+            rows = observed.get('codecEvidence', [])
+            samples = {s['id']: s for s in rows if isinstance(s, dict) and isinstance(s.get('id'), str)}
+            if len(samples) != len(rows):
+                raise ValueError('配方实测 ID 重复或缺失')
+            for record in data['recipes']:
+                sample = samples.get(record['id'])
+                if sample and sample.get('type') == record['type'] and 'error' not in sample and not sample.get('missing'):
+                    if sample.get('mode') == 'casting' and record['layer'] == 'runtime':
+                        record['castingProbe'] = sample
+                    elif sample.get('mode') == 'material' and sample == diff.get('reconciliation', {}).get(record['id'], {}).get('observation'):
+                        record['craftProbe'] = sample
         data.setdefault('interactions', {})['server'] = observed
         data['washing'] = PROBE.verified_washing(data['washing'], observed)
     live = folder / 'live'

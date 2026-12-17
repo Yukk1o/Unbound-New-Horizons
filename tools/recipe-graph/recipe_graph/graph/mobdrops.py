@@ -994,7 +994,7 @@ def main():
     # Flowing variants and unparsed chemicals are not independent natural sources.
     unknown_fluids = {x for x in ordinary - explicit_sources if x.startswith(("fluid:", "chem:"))}
     ordinary -= unknown_fluids
-    ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/", "@surface/", "@blueprint/"))}
+    ordinary = {x for x in ordinary if not x.startswith(("@dim/", "@ability/", "@surface/", "@blueprint/", "@material/"))}
     mob_dimensions = {}
     if mining:
         from recipe_graph.sources.spawns import load_spawns

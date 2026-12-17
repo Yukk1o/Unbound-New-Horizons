@@ -36,6 +36,18 @@ class FirstCopyTests(unittest.TestCase):
         self.assertEqual([x['status'] for x in split], ['SHRUNK', 'SHRUNK'])
         self.assertFalse(dependency_changes(old, {'d': group('D')}))
 
+    def test_upstream_probes_follow_all_alternatives(self):
+        def recipe(*choices):
+            return dict(type='craft', inputs=[dict(alts=list(choices))])
+        graph = dict(health={'firstProbes': ['target', 'machine', 'a']}, routes={},
+                     producers={'target': ['or', 'other'], 'a': ['a'], 'b': ['b'], 'machine': ['cycle']},
+                     recipes={'or': recipe('a', 'b'), 'other': recipe('a'), 'a': recipe('machine'),
+                              'b': recipe('machine'), 'cycle': recipe('target')})
+        quests = {'book': {'quests': {}}}
+        self.assertEqual(collect(graph, quests)['target']['upstreamProbes'], ['machine'])
+        graph['routes']['b'] = {'phase': 0}
+        self.assertEqual(collect(graph, quests)['target']['upstreamProbes'], [])
+
     def test_first_query(self):
         report = Report({'recipes': {}, 'views': {'graph': {}}, 'questReport': {
             'firstCopy': {'chip': {'commonMissing': ['board']}}}})

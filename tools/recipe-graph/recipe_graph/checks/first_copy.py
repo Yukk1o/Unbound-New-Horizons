@@ -14,6 +14,32 @@ def references(origin, item):
             if item in line and not line.lstrip().startswith('//')][:8]
 
 
+def required_probes(graph, inactive, probes):
+    """Propagate only dependencies shared by every active recipe and every slot alternative."""
+    routes = graph['routes']
+    required = {item: {item} for item in probes if item not in routes}
+    pending = {item: [graph['recipes'][rid]['inputs'] for rid in ids if rid not in inactive]
+               for item, ids in graph['producers'].items() if item not in routes}
+    changed = True
+    while changed:
+        changed = False
+        for item, recipes in pending.items():
+            common = None
+            for slots in recipes:
+                needs = set()
+                for slot in slots:
+                    choices = slot['alts']
+                    if choices and all(x in required for x in choices):
+                        needs.update(set.intersection(*(required[x] for x in choices)))
+                common = needs if common is None else common & needs
+                if not common:
+                    break
+            if common and not common.issubset(required.get(item, ())):
+                required.setdefault(item, set()).update(common)
+                changed = True
+    return required
+
+
 def collect(graph, quests):
     health = graph.get('health', {})
     server = health.get('interactions', {}).get('server', {})
@@ -22,6 +48,7 @@ def collect(graph, quests):
     inactive = set(graph.get('solver', {}).get('inactive', []))
     routes = graph['routes']
     checks = {}
+    dependencies = required_probes(graph, inactive, health.get('firstProbes', []))
     for item in health.get('firstProbes', []):
         sources, must = [], []
         for rid in sorted(graph['producers'].get(item, [])):
@@ -38,6 +65,7 @@ def collect(graph, quests):
         checks[item] = dict(
             status='ESCAPABLE' if item in routes else 'UNSUPPORTED' if status == 'UNSUPPORTED' or not must else 'UNRESOLVED',
             route=routes.get(item), trial=trials.get(item), sources=sources,
+            upstreamProbes=sorted(dependencies.get(item, set()) - {item} - (set.intersection(*must) if must else set())),
             commonMissing=sorted(set.intersection(*must)) if must else [],
             rewards=[qid for qid, q in quests['book']['quests'].items()
                      if any(r.get('item') == item for r in q.get('rewards', []))],
@@ -60,6 +88,8 @@ def describe(checks):
         lines.append(f"- `{item}` · {check['status']}{gain}")
         if check['commonMissing']:
             lines.append('  - 各路线共同缺少 ' + '、'.join(check['commonMissing']))
+        if check.get('upstreamProbes'):
+            lines.append('  - 所有启用路线还需经过的上游核对项 ' + '、'.join(check['upstreamProbes']))
         for r in check['sources']:
             hint = '、'.join(map(str, r['literalLines']))
             origin = (r['origin'] or r['type']) + (f' 第 {hint} 行' if hint else '')

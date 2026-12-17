@@ -134,7 +134,10 @@ def codec_cases(records):
         raw = record.get("json") or {}
         if not isinstance(raw, dict):
             continue
-        if kind in MATERIAL_CRAFT:
+        if kind in ("modernfoundry:basin_casting_material", "modernfoundry:table_casting_material") and raw.get("result") in (
+                "modernfoundry:fake_ingot", "modernfoundry:fake_storage_block"):
+            mode = "casting"
+        elif kind in MATERIAL_CRAFT:
             mode = "material"
         elif kind == "mekanism:reaction" and "energyRequired" in raw:
             mode = "energy"
@@ -228,7 +231,7 @@ def codec_evidence(record, live, change, sample, missing, tags):
             return "review", "试制结果未保留输入材料"
         note = f"{len(hits)}/{len(trials)} 个样本匹配并组装出预期产物，仅验证指定组合"
         if dynamic:
-            note += "。仍需验证部件的获取路径，试配材料为 " + "、".join(sorted(t["material"] for t in hits))
+            note += "。部件可达性见对应材料分支，试配材料为 " + "、".join(sorted(t["material"] for t in hits))
         return "sample_match", note
 
 
@@ -255,6 +258,7 @@ def install_probe(base):
     template = template.replace('__WASH_MODE__', json.dumps(method))
     from pathlib import Path
     extensions = Path(__file__).parents[2] / 'extensions'
+    template = (extensions / 'modernfoundry_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'trade_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'ltxi_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'conflict_probe.js').read_text('utf8') + '\n' + template

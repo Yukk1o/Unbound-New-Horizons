@@ -92,6 +92,11 @@ try{const prev=localStorage.getItem(packKey+'-name-language');if(['zh_cn','en_us
 const pretty=x=>x.split(':').pop().replaceAll('_',' ')
 function label(x){
  if(locale.value==='id')return x
+ if(x==='recipe_graph:material_cast')return '材料浇铸 · 实测'
+ if(x.startsWith('@material/')){
+  const [,part,material]=x.split('/')
+  return label(material)+' · '+label(part)
+ }
  if(x.startsWith('@bee/'))return '蜂种 · '+x.slice(5)
  if(x==='recipe_graph:hive')return '采集野生蜂巢'
  if(x==='recipe_graph:bee_mutation')return '蜜蜂杂交'
@@ -449,6 +454,7 @@ if(data.health){
     el('summary',d,label(id)+' · '+({UNRESOLVED:'待核实',ESCAPABLE:'图中可达',UNSUPPORTED:'来源未覆盖'})[check.status])
     jump(d,id,'查看全部来源')
     for(const x of check.commonMissing)jump(d,x,'共同缺少 · '+label(x))
+    for(const x of check.upstreamProbes||[])jump(d,x,'上游共同前置 · '+label(x))
     for(const r of check.sources){
      el('p',d,(r.inactive?'未启用 · ':'')+label(r.type)+' · '+(r.missing.map(s=>(s.machine?'机器 ':'')+s.choices.map(label).join(' 或 ')).join('、')||'槽位已满足'))
      el('code',d,r.recipe)
@@ -737,7 +743,9 @@ function draw(){
    for(const hint of gap.itemHints)btn(detail,'查看同名注册物品 '+hint.item+'（未代入）',()=>go(hint.item),'entry')
    for(const name of gap.absentMods)el('p',detail,'模组清单未列出 '+name+'，请核对兼容条件。')
   }
-  const evidence=data.runtime?.reconciliation?.[selected]
+  const sourceId=data.diagnostics?.sources?.[selected]||selected
+  if(selected.startsWith('@material/'))el('p',detail,'实测材料分支 · '+sourceId)
+  const evidence=data.runtime?.reconciliation?.[sourceId]
   if(evidence)el('p',detail,'运行时核对 · '+evidence.note)
   const blockedReason=data.health?.blockedRecipes?.[selected]
   if(blockedReason)el('p',detail,blockedReason+'。仅供查看，不参与可达性推导。','bad')

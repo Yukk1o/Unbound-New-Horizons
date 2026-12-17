@@ -19,6 +19,12 @@
 
 匠魂配方编码为 `{}` 时只回填同 ID 同类型模板。`observation.grid` 记录样本，`trials` 记录实际写入的材料、匹配结果和组装产物。块锭转换还要核对产物材料。图中不把无材料信息的通用部件当作特定材料的部件。标签缺失时不自动替换相似标签。
 
+### 追踪匠魂材料
+
+在运行时报告中查询 `python ci.py run diagnose trace @material/modernfoundry:fake_ingot/modernfoundry:invar --out out/live`。`@material/<部件 ID>/<材料 ID>` 独立记录材料，同名无材料部件仍然阻塞。每条分支可由 `recipe` 的 `source` 回查原配方。静态图没有本轮试配证据，不生成这些分支。
+
+浇铸探针从模组展示配方取候选，在独立容器中验证 `matches`、实际用量、默认选中 ID 和 `assemble` 返回的材料，再与服务端流体映射、铸模标签、消耗标记交叉检查。仅采信试过的工作站。重复候选去重，工作台也只采用默认选中且有同材料浇铸来源的组合。此检查未模拟整套熔炉的加热、浇注与冷却过程，不能据此认定产线可持续运行。
+
 ## 核对合成前置
 
 遇到 `kubejs.dynamic_crafting` 时，检查脚本中的 `craftActions` 对应调用。工具暂不采信这条可达路径，也不将其纳入倍率或冲突判断。核对 `normalization_coverage.json` 中的 `unresolvedInputs` 时，`empty_predicate` 表示集合运算后没有候选，`missing_tag` 表示复合条件引用的标签未收录，`unsupported_predicate` 表示解析器不支持该条件，`empty_or_missing_tag` 表示普通标签为空或缺失。缺少证据时应先核对快照和脚本。
@@ -148,6 +154,8 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 
 
 ### 首件与跨版本依赖核对
+
+例如 `python ci.py run diagnose first @built/unboundmm:assembly_foundry --out out/live`。`commonMissing` 列出共同缺少的直接单选槽，`upstreamProbes` 补充所有启用路线都需要的未到达核对项。每个槽位对候选取交集，同一配方对必需槽取并集，再对所有配方取交集，直到集合不变。范围限于已建图来源和 `startupProbes`，列表不代表先后顺序。应结合 `trial` 的补入结果和 `loot` 的具体战利品表判断。方块掉落自身不证明世界中存在可挖掘的首件。
 
 用 `python ci.py run diagnose first ltxi:t2_circuit --out out/live` 或 MCP 的 `diagnose(action="first", key="ltxi:t2_circuit")` 查询。`summary` 的 `firstProbes` 列出报告中预先检查的物品，来自 `config.json` 的 `startupProbes`。网页入口为「主线检查 → 首件来源核对」。
 

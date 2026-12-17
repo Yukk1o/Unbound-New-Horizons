@@ -251,7 +251,96 @@ def part_slots(row, raw, options, parse_slot):
         row["blockedReason"] = "缺少图案、铸模或匹配的材料属性"
 
 
+FAKE_PARTS = {"modernfoundry:fake_ingot", "modernfoundry:fake_storage_block"}
+
+
+def material_variants(records, tags):
+    """Only connect a typed part to an observed casting of that exact material."""
+    rates = set()
+    for row in records:
+        if row["type"] != "modernfoundry:material_fluid":
+            continue
+        raw = row["json"]
+        fluid = raw.get("fluid", {})
+        if isinstance(fluid, dict) and positive(fluid.get("amount")) and isinstance(raw.get("output"), str):
+            for name in tags.get("fluid", {}).get(fluid.get("tag"), []):
+                rates.add((raw["output"], name, fluid["amount"]))
+
+    def slot(item, **kwargs):
+        return dict(raw=[item], alts=[item], **kwargs)
+
+    def typed(item, material):
+        return f"@material/{item}/{material}" if item in FAKE_PARTS else item
+
+    def variant(record, material, suffix, inputs, output, count):
+        return dict(id=f"@material/{record['id']}/{material}{suffix}", source=record["id"], type=record["type"],
+                    inputs=inputs, outputs=[typed(output, material)], outputCount=count, ok=True)
+
+    variants = {}
+    supplied = set()
+    for record in records:
+        sample = record.get("castingProbe")
+        if not sample or record["type"] not in ("modernfoundry:table_casting_material", "modernfoundry:basin_casting_material"):
+            continue
+        raw = record["json"]
+        part = raw.get("result")
+        if not isinstance(part, str) or part not in FAKE_PARTS or not positive(raw.get("item_cost")):
+            continue
+        table = record["type"] == "modernfoundry:table_casting_material"
+        station = "modernfoundry:scorched_table" if table else "modernfoundry:scorched_basin"
+        if not isinstance(raw.get("cast", {}), dict) or not isinstance(sample.get("trials"), list):
+            continue
+        cast_tag = raw.get("cast", {}).get("tag")
+        if table != bool(cast_tag) or (table and not isinstance(cast_tag, str)):
+            continue
+        for t in sample.get("trials", []):
+            if not isinstance(t, dict) or t.get("matches") is not True or t.get("selected") != record["id"]:
+                continue
+            material, fluid, cast = t.get("material"), t.get("fluid"), t.get("cast")
+            if not all(isinstance(x, str) and x for x in (material, fluid, cast)):
+                continue
+            amount = t.get("required")
+            if (t.get("output") != part or t.get("count") != 1 or t.get("station") != station
+                    or t.get("consumed") is not raw.get("cast_consumed", False) or not positive(amount)
+                    or t.get("amount") != amount or amount % raw["item_cost"]
+                    or (material, fluid, amount // raw["item_cost"]) not in rates):
+                continue
+            if cast not in (tags.get("item", {}).get(cast_tag, []) if table else ["minecraft:air"]):
+                continue
+            inputs = [slot("fluid:" + fluid, count=amount, unit="mB"), slot(station, machine=True)]
+            if table:
+                inputs.append(slot(cast, count=1, tool=not t["consumed"]))
+            row = variant(record, material, f"/{fluid}/{cast}", inputs, part, 1)
+            row["type"] = "recipe_graph:material_cast"  # Only the tested station, not every table in the profile.
+            variants[row["id"]] = row
+            supplied.update(row["outputs"])
+    for record in records:
+        sample = record.get("craftProbe")
+        if not record.get("materialSampleMatched") or not sample or record["type"] not in MATERIAL_CRAFT:
+            continue
+        grid = sample_grid(record["json"])
+        if not grid or sample.get("grid") != grid:
+            continue
+        counts = Counter(x for line in grid for x in line if x != "minecraft:air")
+        for t in sample["trials"]:
+            if not t["matches"] or t.get("selected") != record["id"]:
+                continue
+            material = t["material"]
+            parts = {typed(x, material) for x in counts if x in FAKE_PARTS}
+            if not parts or not parts.issubset(supplied):
+                continue
+            inputs = [slot(typed(x, material), count=n) for x, n in counts.items()]
+            row = variant(record, material, "", inputs, t["output"], t["count"])
+            row["testedGrid"] = grid
+            variants[row["id"]] = row
+    return [variants[key] for key in sorted(variants)]
+
+
 def observed(doc, recipes, records, mobs, tags, ref, evidence, info):
+    if doc.get("meta", {}).get("source") == "runtime" and not doc["meta"].get("staticTagFallback"):
+        variants = material_variants(records, doc["tags"])
+        recipes.extend(variants)
+        info["materialVariants"] = [r["id"] for r in variants]
     templates = {r["id"]: r["json"] for r in records if r["id"] in ref["templates"]}
     rows = {r["id"]: r for r in recipes if r["id"] in templates}
     item_tags = doc.get("tags", {}).get("item", {})

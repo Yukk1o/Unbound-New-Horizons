@@ -85,11 +85,47 @@ class CodecEvidenceTests(unittest.TestCase):
             records = json.loads((folder / 'live' / EXPORT_FILE).read_text('utf8'))['recipes']
             graph = dict(id=key, type=kind, inputs=[])
             classify([graph], records, set())
-            self.assertIn('获取路径', graph['blockedReason'])
+            self.assertIn('材料分支', graph['blockedReason'])
             self.assertNotIn('testedGrid', graph)
             path.write_bytes(path.read_bytes() + b' ')
             with self.assertRaisesRegex(ValueError, '摘要'):
                 prepare(folder, path)
+
+    def test_casting_requires_same_material_winner_amount_and_cast(self):
+        from recipe_graph.extensions.modernfoundry import material_variants
+        part, ingot = 'modernfoundry:fake_storage_block', 'modernfoundry:fake_ingot'
+        mat = 'modernfoundry:invar'
+        tags = {'fluid': {'a:molten': ['a:liquid']}, 'item': {'a:casts': ['a:cast']}}
+        mapping = dict(type='modernfoundry:material_fluid', json=dict(output=mat, fluid=dict(tag='a:molten', amount=90)))
+        trial = dict(matches=True, selected='a:basin', station='modernfoundry:scorched_basin', cast='minecraft:air',
+                     consumed=False, material=mat, count=1, output=part, amount=810, required=810, fluid='a:liquid')
+        basin = dict(id='a:basin', type='modernfoundry:basin_casting_material', json=dict(result=part, item_cost=9),
+                     castingProbe=dict(trials=[trial, trial]))
+        hit = dict(matches=True, selected='a:unpack', output=ingot, count=9, material=mat)
+        craft = dict(id='a:unpack', type='modernfoundry:crafting_shapeless_materials', materialSampleMatched=True,
+                     json=dict(ingredients=[dict(item=part)], parts=1), craftProbe=dict(grid=[[part]], trials=[hit]))
+        records = [mapping, basin, craft]
+        cast, convert = material_variants(records, tags)
+        self.assertEqual(cast['outputs'], convert['inputs'][0]['alts'])
+        self.assertEqual(cast['inputs'][0]['count'], 810)
+        self.assertTrue(cast['inputs'][1]['machine'])
+        self.assertEqual(convert['outputs'], ['@material/' + ingot + '/' + mat])
+        hit['material'] = 'a:other'
+        self.assertEqual(material_variants(records, tags), [cast])
+        hit.update(material=mat, selected='a:other')
+        self.assertEqual(material_variants(records, tags), [cast])
+        for change in [dict(selected='other'), dict(required=90, amount=90), dict(cast='a:cast'),
+                       dict(fluid='a:other'), dict(output=ingot), dict(matches=False)]:
+            basin['castingProbe']['trials'] = [dict(trial, **change)]
+            self.assertFalse(material_variants(records, tags))
+        basin.update(type='modernfoundry:table_casting_material', json=dict(result=ingot, item_cost=1, cast=dict(tag='a:casts')))
+        trial.update(station='modernfoundry:scorched_table', cast='a:cast', output=ingot, amount=90, required=90)
+        basin['castingProbe']['trials'] = [trial]
+        self.assertTrue(material_variants(records, tags)[0]['inputs'][2]['tool'])
+        trial['consumed'] = True
+        self.assertFalse(material_variants(records, tags))
+        basin['json']['cast_consumed'] = True
+        self.assertFalse(material_variants(records, tags)[0]['inputs'][2]['tool'])
 
     def test_specific_slot_and_missing_tag(self):
         kind = 'modernfoundry:crafting_shaped_materials'

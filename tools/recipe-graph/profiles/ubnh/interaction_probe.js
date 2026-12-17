@@ -255,6 +255,7 @@ function rgCodecEvidence(server, report) {
       var holder=manager.byKey(RL.parse(key))
       if (!holder.isPresent()) {obs.missing=true;continue}
       var recipe=holder.get().value()
+      if (mode==='casting') {rgMaterialCasting(server,recipe,obs);continue}
       if (mode==='energy') {obs.energyRequired=Number(recipe.getEnergyRequired());continue}
       if (mode==='identity') {obs.internalId=String(recipe.getId());continue}
       var stack=recipe.getResultItem(access)
@@ -315,6 +316,8 @@ function rgCodecEvidence(server, report) {
             }
           }
           if (test.matches) {
+            var winner=manager.getRecipeFor(recipe.getType(),sample,server.overworld())
+            if(winner.isPresent()) test.selected=String(winner.get().id())
             var made=recipe.assemble(sample,access)
             test.output=String(made.id)
             test.count=Number(made.getCount())
@@ -466,7 +469,7 @@ ServerEvents.tick(function (event) {
     targets:['unbound:advanced_assembler','kubejs:advanced_sensor','kubejs:flawless_diamond',
       'new_horizoncore:basic_laser_cutter','new_horizoncore:advanced_laser_cutter',
       'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
-      'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
+      'kubejs:assembly_machinery','ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
       'kubejs:epoxy_fiberglass_substrate','kubejs:transistor','kubejs:etched_wafer','kubejs:epoxy_resin_bucket',
       'mekanism:basic_infusing_factory','mekanism:basic_crushing_factory','mekanism:basic_injecting_factory',
       'mekanism:metallurgic_infuser','mekanism:crusher','mekanism:chemical_injection_chamber',
