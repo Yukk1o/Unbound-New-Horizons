@@ -7,7 +7,7 @@ from pathlib import Path
 import tomllib
 import zipfile
 
-from recipe_graph.checks.balance_shapes import Unsupported, shaped
+from recipe_graph.checks.balance_shapes import Unsupported, shaped, shapeless
 from recipe_graph.paths import DATA_DIR
 from recipe_graph.sources.spawns import biome_index
 
@@ -206,17 +206,27 @@ BLOCKED = {
 
 
 def balance(typ, raw, add):
-    if typ in ("forestry:carpenter", "forestry:fabricator"):
-        if raw.get("box"):
-            add(raw["box"])
-        for fluid in ("liquid", "molten"):
-            if raw.get(fluid):
-                add(raw[fluid], kind="fluid")
-        if "result" in raw:
-            raise Unsupported
-        shaped(raw["recipe"], add)
-    else:
+    if typ not in ("forestry:carpenter", "forestry:fabricator"):
         return False
+    recipe = raw.get("recipe")
+    if "result" in raw or not isinstance(recipe, dict) or "result" not in recipe:
+        raise Unsupported
+    if "ingredients" in recipe:
+        ingredients = recipe["ingredients"]
+        if (not isinstance(ingredients, list) or not ingredients
+                or any(key in recipe for key in ("pattern", "key", "item_results"))):
+            raise Unsupported
+        layout = shapeless
+    elif "pattern" in recipe and "key" in recipe:
+        layout = shaped
+    else:
+        raise Unsupported
+    if raw.get("box"):
+        add(raw["box"])
+    for fluid in ("liquid", "molten"):
+        if raw.get(fluid):
+            add(raw[fluid], kind="fluid")
+    layout(recipe, add)
     return True
 
 

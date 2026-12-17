@@ -1,7 +1,7 @@
 import unittest
 from fractions import Fraction
 
-from recipe_graph.checks.yield_check import balances, Unsupported
+from recipe_graph.checks.yield_check import balances, Unsupported, yield_scan
 from recipe_graph.extensions import for_type, select
 
 
@@ -25,6 +25,39 @@ class BalanceExtensions(unittest.TestCase):
         for typ in ("forestry:carpenter", "forestry:fabricator"):
             self.assertEqual(account(typ, recipe=shaped, box="x:c", liquid={"fluid": "x:f", "amount": 5})[0],
                              {("x:a",): 2, ("x:c",): 1, ("fluid:x:f",): 5})
+
+    def test_forestry_unpack_and_reclaim(self):
+        for count in (1, 2, 9):
+            recipe = {"ingredients": [{"item": "x:a"}], "result": {"id": "x:b", "count": count}}
+            self.assertEqual(account("forestry:carpenter", box=[], recipe=recipe),
+                             ({("x:a",): 1}, {"x:b": count}, False))
+
+    def test_forestry_pulp_requires_water_and_logs(self):
+        row = {"type": "forestry:carpenter", "json": {
+            "box": [], "liquid": {"id": "minecraft:water", "amount": 250},
+            "recipe": {"ingredients": [{"tag": "minecraft:logs"}],
+                       "result": {"id": "forestry:wood_pulp", "count": 4}}}}
+        tags = {"item": {"minecraft:logs": ["x:oak", "x:birch"]}}
+        self.assertEqual(balances(row, tags), ({("x:birch", "x:oak"): 1, ("fluid:minecraft:water",): 250},
+                                              {"forestry:wood_pulp": 4}, False))
+
+    def test_forestry_unpack_participates_in_cycle_scan(self):
+        unpack = {"id": "x:unpack", "type": "forestry:carpenter", "json": {"recipe": {
+            "ingredients": ["x:crate"], "result": {"id": "x:a", "count": 9}}}}
+        pack = {"id": "x:pack", "type": "minecraft:crafting_shapeless",
+                "json": {"ingredients": ["x:a"] * 8, "result": "x:crate"}}
+        alerts, stats = yield_scan([pack, unpack], {}, {})
+        self.assertEqual(stats["parsed"], 2)
+        self.assertEqual([(a["kind"], a["factor"]) for a in alerts], [("cycle", 9 / 8)])
+        pack["json"]["ingredients"].append("x:a")
+        self.assertFalse(yield_scan([pack, unpack], {}, {})[0])
+
+    def test_forestry_rejects_ambiguous_or_empty_layouts(self):
+        for fields in ({}, {"ingredients": []}, {"ingredients": "x:a"},
+                       {"ingredients": ["x:a"], "key": {"A": "x:a"}, "pattern": ["A"]},
+                       {"ingredients": ["x:a"], "item_results": ["x:c"]}):
+            with self.subTest(fields=fields), self.assertRaises(Unsupported):
+                account("forestry:carpenter", box="x:box", recipe={**fields, "result": "x:b"})
 
     def test_byproducts_and_fluids(self):
         for typ in ("immersiveengineering:fermenter", "immersiveengineering:squeezer"):
