@@ -514,16 +514,19 @@ def expand_tags(raw):
     resolved = {"item": {}, "fluid": {}, "chemical": {}}
     unresolved = []
 
-    def resolve(kind, tag, stack):
+    visiting = set()
+
+    def resolve(kind, tag, root):
         if tag in resolved[kind]:
             return resolved[kind][tag]
         table = raw.get(kind, {})
-        if tag in stack:
-            unresolved.append({"kind": kind, "from": stack[0] if stack else tag, "ref": tag, "reason": "cycle"})
+        if tag in visiting:
+            unresolved.append({"kind": kind, "from": root, "ref": tag, "reason": "cycle"})
             return []
         if tag not in table:
-            unresolved.append({"kind": kind, "from": stack[0] if stack else tag, "ref": tag, "reason": "missing"})
+            unresolved.append({"kind": kind, "from": root, "ref": tag, "reason": "missing"})
             return []
+        visiting.add(tag)
         members = {}
         for entry in table[tag]:
             if isinstance(entry, dict) and entry.get("replace"):
@@ -531,19 +534,20 @@ def expand_tags(raw):
                 continue
             remove = isinstance(entry, dict)
             e = entry["remove"] if remove else entry
-            values = resolve(kind, e[1:], stack + [tag]) if e.startswith("#") else [e]
+            values = resolve(kind, e[1:], root) if e.startswith("#") else [e]
             for value in values:
                 if remove:
                     members.pop(value, None)
                 else:
                     members[value] = None
+        visiting.remove(tag)
         out = list(members)
         resolved[kind][tag] = out
         return out
 
     for kind in TAG_KINDS:
         for tag in sorted(raw.get(kind, {})):
-            resolve(kind, tag, [])
+            resolve(kind, tag, tag)
     # 去重
     seen = set()
     uniq = []
