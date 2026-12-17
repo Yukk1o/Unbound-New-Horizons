@@ -262,6 +262,9 @@ def install_probe(base):
     template = template.replace('__WASH_MODE__', json.dumps(method))
     from pathlib import Path
     extensions = Path(__file__).parents[2] / 'extensions'
+    from recipe_graph.extensions.mekanism import factory_cases
+    factories = (extensions / 'mekanism_probe.js').read_text('utf8')
+    template = factories.replace('/*RG_FACTORIES*/[]', json.dumps(list(factory_cases()))) + '\n' + template
     template = (extensions / 'modernfoundry_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'trade_probe.js').read_text('utf8') + '\n' + template
     template = (extensions / 'ltxi_probe.js').read_text('utf8') + '\n' + template

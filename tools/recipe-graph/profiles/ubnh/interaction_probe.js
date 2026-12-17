@@ -490,7 +490,7 @@ ServerEvents.tick(function (event) {
   for (var t=0;t<conflictTargets.length;t++) {
     if (report.targets.indexOf(conflictTargets[t])<0) report.targets.push(conflictTargets[t])
   }
-  try { rgSawUpgrades(server.overworld(),report) } catch(e) {report.sawUpgradeError=String(e)}
+  try { rgFactoryUpgrades(server.overworld(),report) } catch(e) {report.factoryUpgradeError=String(e)}
   try { rgPortClicks(server.overworld(),report) } catch(e) {report.portError=String(e)}
   try { rgLoot(server,report) } catch (e) { report.errors.push('loot '+e+' '+e.stack) }
   rgSources(server,report)
@@ -567,56 +567,6 @@ function rgStructureItems(server, report) {
     } catch(e) {
       if(!scan.failed.length) scan.firstError=String(e)
       scan.failed.push(id)
-    }
-  }
-}
-
-// Run only in the disposable world. A supplied lower tier is not a first copy.
-function rgSawUpgrades(level,report) {
-  var player=Java.loadClass('net.neoforged.neoforge.common.util.FakePlayerFactory').getMinecraft(level)
-  var blocks=Java.loadClass('net.minecraft.core.registries.BuiltInRegistries').BLOCK
-  var RL=Java.loadClass('net.minecraft.resources.ResourceLocation')
-  var Hand=Java.loadClass('net.minecraft.world.InteractionHand')
-  var Face=Java.loadClass('net.minecraft.core.Direction')
-  var Hit=Java.loadClass('net.minecraft.world.phys.BlockHitResult')
-  var Box=Java.loadClass('net.minecraft.world.phys.AABB')
-  var Drop=Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
-  var pos=level.getSharedSpawnPos().above(9), box=new Box(pos)
-  if(!level.isEmptyBlock(pos)||player.isCreative()) throw Error('invalid test environment')
-  var old=level.getBlockState(pos), inv=player.getInventory(), shift=player.isShiftKeyDown()
-  var hit=new Hit(pos.getCenter(),Face.NORTH,pos,false)
-  var tiers=['basic','advanced','elite','ultimate']
-  report.sawUpgrades=[]
-  for(var i=0;i<tiers.length;i++) {
-    var row={block:i?'mekanism:'+tiers[i-1]+'_sawing_factory':'mekanism:precision_sawmill',
-      installer:'mekanism:'+tiers[i]+'_tier_installer',target:'mekanism:'+tiers[i]+'_sawing_factory',drops:[]}
-    report.sawUpgrades.push(row)
-    try {
-      if(!level.getEntitiesOfClass(Drop,box).isEmpty()) throw Error('occupied drop area')
-      inv.clearContent()
-      var state=blocks.get(RL.parse(row.block)).defaultBlockState()
-      if(state.isAir()||!level.setBlock(pos,state,3)) throw Error('cannot place machine')
-      row.before=String(blocks.getKey(level.getBlockState(pos).getBlock()))
-      player.setShiftKeyDown(true)
-      player.setItemInHand(Hand.MAIN_HAND,Item.of(row.installer))
-      if(player.getMainHandItem().isEmpty()) throw Error('missing installer')
-      row.result=String(player.gameMode.useItemOn(player,level,player.getMainHandItem(),Hand.MAIN_HAND,hit))
-      row.remaining=player.getMainHandItem().getCount()
-      row.after=String(blocks.getKey(level.getBlockState(pos).getBlock()))
-      if(row.after!==row.target) continue
-      player.setShiftKeyDown(false)
-      player.setItemInHand(Hand.MAIN_HAND,Item.of('minecraft:diamond_pickaxe'))
-      row.mined=player.gameMode.destroyBlock(pos)
-      var it=level.getEntitiesOfClass(Drop,box).iterator()
-      while(it.hasNext()) {
-        var entity=it.next(), stack=entity.getItem()
-        row.drops.push([String(stack.id),stack.getCount()])
-        entity.discard()
-      }
-    } catch(e) {row.error=String(e)} finally {
-      player.setShiftKeyDown(shift)
-      inv.clearContent()
-      level.setBlock(pos,old,3)
     }
   }
 }

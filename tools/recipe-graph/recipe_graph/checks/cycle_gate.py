@@ -296,10 +296,21 @@ def markdown(report, name, limit=None):
 def annotate(report, graph, records, aliases, data):
     # Keep diagnostics out of the identity used for exceptions and trend comparison.
     origins = {r["id"]: r.get("file") or r.get("jar") or r.get("layer") for r in records}
+    priorities = {r["id"]: r["json"]["priority"] for r in records
+                  if isinstance(r.get("json"), dict) and "priority" in r["json"]}
     changes = {r["id"]: r.get("reason", "内容差异") for r in data.get("changed", [])}
     for key, label in (("staticOnly", "仅静态"), ("runtimeOnly", "仅运行时"), ("unverified", "编码无法核对")):
         changes.update(dict.fromkeys(data.get(key, []), label))
     for row in report["active"] + report["ignored"]:
+        if row["kind"] == "dependency":
+            details = {}
+            for rid in row["recipes"]:
+                recipe = graph["recipes"].get(rid, {})
+                source = recipe.get("source", rid)
+                tools = [s["raw"] for s in recipe.get("inputs", []) if s.get("tool")]
+                if tools or source in priorities:
+                    details[rid] = {"tools": tools, "priority": priorities.get(source)}
+            row["recipeDetails"] = details
         steps = list(row.get("steps", []))
         for loop in row.get("requiredLoops", []):
             steps.extend(loop["steps"])
@@ -385,7 +396,25 @@ def dependency_changes(old, now):
                 return {(item, r["recipe"]): sorted((s["machine"], sorted(s["choices"])) for s in r["slots"])
                         for item, rows in inputs.items() for r in rows}
             a, b = by_id(before), by_id(row["inputs"])
+            # Compare only the internal proof. Matching slots do not imply equivalent recipes.
+            def candidates(keys, signatures):
+                groups = defaultdict(list)
+                for item, rid in keys:
+                    slots = tuple((machine, tuple(options)) for machine, options in signatures[item, rid])
+                    groups[item, slots].append(rid)
+                return groups
+            gone = candidates(a.keys() - b.keys(), a)
+            fresh = candidates(b.keys() - a.keys(), b)
+            replacements = []
+            for pair in sorted(gone.keys() & fresh.keys()):
+                if len(gone[pair]) != 1 or len(fresh[pair]) != 1:
+                    continue
+                left, right = gone[pair][0], fresh[pair][0]
+                replacements.append(dict(item=pair[0], previous=left, current=right,
+                                         before=old[prior].get("recipeDetails", {}).get(left),
+                                         after=row.get("recipeDetails", {}).get(right)))
             changes.append(dict(previous=prior, current=key, item=row["item"], status=status,
+                                sameSlotCandidates=replacements,
                                 added=added, removed=removed, before=len(before), after=len(members),
                                 recipesAdded=sorted(b.keys() - a.keys()), recipesRemoved=sorted(a.keys() - b.keys()),
                                 slotsChanged=sorted(k for k in a.keys() & b.keys() if a[k] != b[k])))
@@ -413,6 +442,15 @@ def trend_summary(folder, report, previous, run):
     message = ""
     if path and path.is_file():
         output.update(cycle_trend(report, json.loads(path.read_text("utf8"))))
+        graph_file = folder / "recipe_graph.json"
+        if graph_file.is_file() and any(d["removed"] for d in output["dependencyChanges"]):
+            graph = json.loads(graph_file.read_text("utf8"))
+            known = graph["producers"].keys() | graph["consumers"].keys() | graph["routes"].keys()
+            for change in output["dependencyChanges"]:
+                removed = set(change["removed"])
+                change["removedReachable"] = sorted(removed & graph["routes"].keys())
+                change["removedUnreachable"] = sorted((removed & known) - graph["routes"].keys())
+                change["removedUnknown"] = sorted(removed - known)
         output["baseline"] = run or previous.name
         message = f"### 循环变化 · {folder.name} · 对比 {output['baseline']}\n\n"
         for key, title in (("added", "新增"), ("retained", "延续"), ("removed", "移出"), ("waived", "转为豁免")):
@@ -427,6 +465,20 @@ def trend_summary(folder, report, previous, run):
             for k, label in (("added", "新增节点"), ("removed", "移出节点")):
                 if delta[k]:
                     message += f"  - {label} · " + "、".join(delta[k][:10]) + "\n"
+            if delta["removed"] and "removedReachable" in delta:
+                message += (f"  - 移出该组后可达 {len(delta['removedReachable'])}，"
+                            f"仍不可达 {len(delta['removedUnreachable'])}，当前图未收录 {len(delta['removedUnknown'])}\n")
+            for match in delta["sameSlotCandidates"][:10]:
+                message += (f"  - `{match['item']}` 组内必需槽相同，候选配方 `{match['previous']}` → "
+                            f"`{match['current']}`，需另核对完整配方\n")
+                if match["before"] or match["after"]:
+                    def detail(side):
+                        if not side:
+                            return "无记录"
+                        tools = "、".join(" 或 ".join(slot) for slot in side["tools"]) or "无"
+                        priority = side["priority"] if side["priority"] is not None else "未记录"
+                        return f"工具或催化剂 {tools}，优先级 {priority}"
+                    message += f"    - {detail(match['before'])} → {detail(match['after'])}\n"
         message += "\n按阻断 ID 比较，证据变化可能同时产生移出和新增。\n\n"
     (folder / "cycle_trend.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), "utf8")
     return message

@@ -3,20 +3,36 @@ from recipe_graph.graph.ingredients import ITEM_SETS
 from recipe_graph.graph.quantities import positive
 
 
+FACTORIES = {
+    'sawing': 'precision_sawmill', 'smelting': 'energized_smelter', 'enriching': 'enrichment_chamber',
+    'crushing': 'crusher', 'compressing': 'osmium_compressor', 'combining': 'combiner',
+    'purifying': 'purification_chamber', 'injecting': 'chemical_injection_chamber', 'infusing': 'metallurgic_infuser',
+}
+
+
+def factory_cases(families=FACTORIES):
+    for family in families:
+        block = 'mekanism:' + FACTORIES[family]
+        for tier in ('basic', 'advanced', 'elite', 'ultimate'):
+            target = f'mekanism:{tier}_{family}_factory'
+            yield dict(block=block, installer=f'mekanism:{tier}_tier_installer', target=target)
+            block = target
+
+
 def upgrade_trials(probe):
-    if 'sawUpgrades' not in probe and 'sawUpgradeError' not in probe:
+    full = 'factoryUpgrades' in probe or 'factoryUpgradeError' in probe
+    if not full and 'sawUpgrades' not in probe and 'sawUpgradeError' not in probe:
         return []
-    rows = probe.get('sawUpgrades', [])
+    prefix = 'factory' if full else 'saw'
+    rows = probe.get(prefix + 'Upgrades', [])
     if not isinstance(rows, list):
         rows = []
     trials = []
-    block = 'mekanism:precision_sawmill'
-    for tier in ('basic', 'advanced', 'elite', 'ultimate'):
-        target = f'mekanism:{tier}_sawing_factory'
-        installer = f'mekanism:{tier}_tier_installer'
+    for case in factory_cases(FACTORIES if full else ['sawing']):
+        block, installer, target = case['block'], case['installer'], case['target']
         matches = [row for row in rows if isinstance(row, dict) and row.get('target') == target]
         row = matches[0] if len(matches) == 1 else {}
-        error = probe.get('sawUpgradeError') or row.get('error')
+        error = probe.get(prefix + 'UpgradeError') or row.get('error')
         verified = (not error and not probe.get('errors') and row.get('block') == row.get('before') == block
                     and row.get('installer') == installer and row.get('result') == 'SUCCESS'
                     and type(row.get('remaining')) is int and row['remaining'] == 0 and row.get('after') == target
@@ -24,7 +40,6 @@ def upgrade_trials(probe):
                     and type(row['drops'][0][1]) is int)
         trials.append(dict(target=target, inputs=[block, installer, 'minecraft:diamond_pickaxe'],
                            verified=verified, error=error, observation=row))
-        block = target
     return trials
 
 

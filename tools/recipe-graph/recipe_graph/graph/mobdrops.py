@@ -885,12 +885,17 @@ def main():
     ignore_rules = config.get("ignoreMobDrops") or []
     explicit_sources = parse_source_specs((config.get("sources") or {}).get("items"), tags) | parse_source_specs((config.get("sources") or {}).get("tags"), tags)
 
+    from recipe_graph.graph.health import upgrade_recipes
+    enabled = extensions.load(input_path.parent, doc)
+    upgrades, upgrade_trials = upgrade_recipes(doc, enabled)
+    first_probes = _dedupe(config.get("startupProbes", []) +
+                           [x for t in upgrade_trials for x in (t["inputs"][0], t["target"])])
     # ---- 归一化 + 标签展开 ----
     if "terrain" in config:
         from recipe_graph.sources import mining as world
         terrain_data = world.load()
         terrain_data["runtime"] = doc.get("meta", {}).get("source") == "runtime"
-        terrain_data["firstProbes"] = config.get("startupProbes", [])
+        terrain_data["firstProbes"] = first_probes
         terrain_data["interactions"] = doc.get("interactions", {})
         terrain_data["worldLoot"] = doc.get("worldLoot", {})
         terrain_data["structureLoot"] = config.get("structureLoot", [])
@@ -899,7 +904,6 @@ def main():
         for name in blocks:
             if name not in tags.setdefault("block", {}):
                 tags["block"][name] = sorted(world.expand_block_tag(blocks, name))
-    enabled = extensions.load(input_path.parent, doc)
     stats = {k: v for mod in enabled.values() if hasattr(mod, "material_stats")
              for k, v in mod.material_stats(input_path.parent).items()}
     recipes, tag_stats, unresolved_tags, coverage = normalize_all(
@@ -954,8 +958,7 @@ def main():
     from recipe_graph.sources.world_sources import washing_recipes
     washing = list(washing_recipes(doc.get("washing", [])))
     graph_recipes.extend(washing)
-    from recipe_graph.graph.health import bucket_recipes, startup_report, upgrade_recipes
-    upgrades, upgrade_trials = upgrade_recipes(doc, enabled)
+    from recipe_graph.graph.health import bucket_recipes, startup_report
     graph_recipes.extend(upgrades)
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
     mining = {}
@@ -1126,7 +1129,7 @@ def main():
         },
     }
     health = startup_report(producers, consumers, routes, machines.get("possibleCycles", {}),
-                            targets, config.get("startupProbes", []))
+                            targets, first_probes)
     from recipe_graph.graph.evidence import summarize
     health["evidence"] = summarize(doc, mining, machines, producers, consumers, routes, mob_items)
     manifest = input_path.with_name("mods.json")
@@ -1147,7 +1150,7 @@ def main():
             trial = dict(target=spec["target"], candidates=spec["seeds"], skipped=str(exc))
         health["jointTrials"].append(trial)
     health["startupSearch"] = config.get("startupSearch", [])
-    health["firstProbes"] = config.get("startupProbes", [])
+    health["firstProbes"] = first_probes
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})
     health["specialSources"] = special

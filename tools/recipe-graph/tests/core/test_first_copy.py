@@ -1,6 +1,9 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from recipe_graph.checks.first_copy import collect
-from recipe_graph.checks.cycle_gate import dependency_changes
+from recipe_graph.checks.cycle_gate import dependency_changes, trend_summary
 from recipe_graph.reporting.diagnose import Report
 
 
@@ -47,6 +50,34 @@ class FirstCopyTests(unittest.TestCase):
         self.assertEqual(collect(graph, quests)['target']['upstreamProbes'], ['machine'])
         graph['routes']['b'] = {'phase': 0}
         self.assertEqual(collect(graph, quests)['target']['upstreamProbes'], [])
+
+    def test_candidate_needs_unique_matching_internal_slots(self):
+        def group(ids, choice='a', priority=0):
+            rows = [dict(recipe=rid, slots=[dict(machine=False, choices=[choice])]) for rid in ids]
+            return dict(kind='dependency', item='a', inputs={'a': rows},
+                        recipeDetails={rid: dict(priority=priority, tools=[]) for rid in ids})
+        old = {'old': group(['left'])}
+        delta, = dependency_changes(old, {'new': group(['right'], priority=-1)})
+        pair, = delta['sameSlotCandidates']
+        self.assertEqual((pair['before']['priority'], pair['after']['priority']), (0, -1))
+        self.assertEqual(delta['recipesAdded'], [('a', 'right')])
+        for other in (group(['right', 'second']), group(['right'], choice='b')):
+            self.assertFalse(dependency_changes(old, {'new': other})[0]['sameSlotCandidates'])
+
+    def test_leaving_a_group_does_not_imply_reachability(self):
+        def report(key, members):
+            return dict(active=[dict(kind='dependency', id=key, item='a',
+                                     inputs={x: [] for x in members})], ignored=[])
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / 'cycle_report.json').write_text(json.dumps(report('old', 'abcd')), 'utf8')
+            (folder / 'recipe_graph.json').write_text(json.dumps(
+                dict(producers={}, consumers={'c': []}, routes={'b': {}})), 'utf8')
+            trend_summary(folder, report('new', 'a'), folder, 'old')
+            change, = json.loads((folder / 'cycle_trend.json').read_text('utf8'))['dependencyChanges']
+            self.assertEqual(change['removedReachable'], ['b'])
+            self.assertEqual(change['removedUnreachable'], ['c'])
+            self.assertEqual(change['removedUnknown'], ['d'])
 
     def test_trials_are_evidence_not_acquisition(self):
         sample = dict(target='machine', count=1, block='assembler', materials=['a'], amounts=[1])

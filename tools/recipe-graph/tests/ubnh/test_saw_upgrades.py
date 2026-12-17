@@ -1,6 +1,6 @@
 import unittest
 
-from recipe_graph.extensions.mekanism import upgrade_trials
+from recipe_graph.extensions.mekanism import factory_cases, upgrade_trials
 from recipe_graph.extensions import module
 from recipe_graph.graph.health import upgrade_recipes
 from recipe_graph.graph.mobdrops import build_routes, index_graph
@@ -25,6 +25,17 @@ class SawUpgradeTests(unittest.TestCase):
                 self.assertFalse(upgrade_trials(dict(sawUpgrades=[dict(self.row, **change)]))[0]['verified'])
         self.assertFalse(upgrade_trials(dict(sawUpgrades=[self.row, self.row]))[0]['verified'])
         self.assertFalse(upgrade_trials(dict(sawUpgradeError='failed'))[0]['verified'])
+
+    def test_all_families_require_independent_evidence(self):
+        rows = [dict(c, before=c['block'], after=c['target'], result='SUCCESS', remaining=0,
+                     mined=True, drops=[[c['target'], 1]]) for c in factory_cases()]
+        self.assertEqual(len({r['target'] for r in rows}), 36)
+        trials = upgrade_trials(dict(factoryUpgrades=rows))
+        self.assertEqual(sum(t['verified'] for t in trials), 36)
+        rows[4]['before'] = rows[0]['block']
+        del rows[-1]
+        trials = upgrade_trials(dict(factoryUpgrades=rows, sawUpgrades=[self.row]))
+        self.assertEqual([i for i, t in enumerate(trials) if not t['verified']], [4, 35])
 
     def test_first_machine_is_not_granted(self):
         trials = upgrade_trials(dict(sawUpgrades=[self.row]))
