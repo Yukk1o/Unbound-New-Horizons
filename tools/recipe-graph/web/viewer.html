@@ -86,6 +86,7 @@ for(const [id,name] of Object.entries(data.mining.dimensions||{}))aliases['@dim/
 aliases['recipe_graph:fill']='装桶'
 aliases['recipe_graph:drain']='倒出并返还空桶'
 aliases['recipe_graph:build']='多方块建造'
+aliases['recipe_graph:upgrade']='原地升级与采回'
 for(const [key,s] of Object.entries(data.structures||{}))aliases['@built/'+key]='多方块 · '+s.name
 const locale=$('locale')
 try{const prev=localStorage.getItem(packKey+'-name-language');if(['zh_cn','en_us','id'].includes(prev))locale.value=prev}catch{}
@@ -468,8 +469,8 @@ if(data.health){
     }
     if(check.selfDrops)el('p',d,`战利品命中 ${check.loot.length} 条，其中同名方块掉落 ${check.selfDrops} 条，需先找到方块。`)
     for(const trial of check.upgradeTrials||[]){
-     el('p',d,'原地升级与采回 · '+(trial.verified?'实测成功':'待核实')+' · '+trial.inputs.map(label).join(' + '))
-     for(const x of trial.missing)jump(d,x,'升级实测缺少的前置 · '+label(x))
+     el('p',d,'原地升级与采回 · '+(trial.recipe?'已入图':trial.excluded||'仅供参考')+' · '+trial.inputs.map(label).join(' + '))
+     for(const x of trial.missing)jump(d,x,'图中尚缺 · '+label(x))
     }
     for(const trial of check.machineTrials||[]){
      const s=trial.sample, t=el('details',d)
@@ -788,7 +789,7 @@ function draw(){
    const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
    const amounts=data.inputCounts?.[selected]?.[index]
    if(amounts)s.count=amounts[a]
-   const role=(s.machine?'机器前置':s.tool?(type==='recipe_graph:water_wash'?'水环境':fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.tool&&type==='recipe_graph:water_wash'?' · 不消耗':s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):amounts?' · 用量待核实':'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
+   const role=(s.machine?'机器前置':s.tool?(type==='recipe_graph:water_wash'?'水环境':fire?'触发方式':origin?'采掘条件':type==='recipe_graph:upgrade'?'采回工具':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.tool&&type==='recipe_graph:water_wash'?' · 不消耗':s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):amounts?' · 用量待核实':'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
    inputs.push({id:a,role,alts:s.alts,machine:s.machine,blocked:!s.alts.some(has)})
    if(s.unit&&s.alts.length===1&&s.raw[0].startsWith('#fluid:'))el('p',detail,'流体标签 · #'+s.raw[0].slice(7)+' → '+label(a))
    if(s.machine&&s.raw[0]==='@port/fluid_input_hatch')btn(detail,'另需流体输入仓 × 1 · 替换机身格',()=>choose('流体输入仓',s.alts))

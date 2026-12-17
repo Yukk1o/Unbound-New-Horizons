@@ -2,6 +2,35 @@
 from collections import deque
 
 
+def upgrade_recipes(doc, enabled):
+    """Only accept observed conversions from the paired runtime export."""
+    meta = doc.get('meta', {})
+    probe = doc.get('interactions', {}).get('server', {})
+    digest = meta.get('probeSnapshot')
+    bound = meta.get('source') == 'runtime' and digest and digest == probe.get('codecSnapshot')
+    items = set(doc.get('registeredItems', []))
+    trials, recipes = [], []
+    for mod in enabled.values():
+        if not hasattr(mod, 'upgrade_trials'):
+            continue
+        for trial in mod.upgrade_trials(probe):
+            trials.append(trial)
+            if not trial['verified']:
+                trial['excluded'] = '实测未通过'
+            elif not bound:
+                trial['excluded'] = '缺少同次运行时快照校验'
+            elif not items.issuperset([trial['target'], *trial['inputs']]):
+                trial['excluded'] = '注册表未覆盖所有物品'
+            else:
+                block, installer, tool = trial['inputs']
+                trial['recipe'] = '@upgrade/' + trial['target']
+                recipes.append(dict(id=trial['recipe'], type='recipe_graph:upgrade', machineState='hand',
+                                    inputs=[dict(alts=[x], raw=[x], count=1) for x in (block, installer)] +
+                                           [dict(alts=[tool], raw=[tool], tool=True)],
+                                    outputs=[trial['target']], ok=True))
+    return recipes, trials
+
+
 def bucket_recipes(fluids):
     """Only explicitly mapped, reusable 1000 mB buckets. Never infer from arbitrary fluids."""
     def slot(x, **extra):

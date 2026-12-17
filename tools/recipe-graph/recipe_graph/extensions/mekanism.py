@@ -3,6 +3,31 @@ from recipe_graph.graph.ingredients import ITEM_SETS
 from recipe_graph.graph.quantities import positive
 
 
+def upgrade_trials(probe):
+    if 'sawUpgrades' not in probe and 'sawUpgradeError' not in probe:
+        return []
+    rows = probe.get('sawUpgrades', [])
+    if not isinstance(rows, list):
+        rows = []
+    trials = []
+    block = 'mekanism:precision_sawmill'
+    for tier in ('basic', 'advanced', 'elite', 'ultimate'):
+        target = f'mekanism:{tier}_sawing_factory'
+        installer = f'mekanism:{tier}_tier_installer'
+        matches = [row for row in rows if isinstance(row, dict) and row.get('target') == target]
+        row = matches[0] if len(matches) == 1 else {}
+        error = probe.get('sawUpgradeError') or row.get('error')
+        verified = (not error and not probe.get('errors') and row.get('block') == row.get('before') == block
+                    and row.get('installer') == installer and row.get('result') == 'SUCCESS'
+                    and type(row.get('remaining')) is int and row['remaining'] == 0 and row.get('after') == target
+                    and row.get('mined') is True and row.get('drops') == [[target, 1]]
+                    and type(row['drops'][0][1]) is int)
+        trials.append(dict(target=target, inputs=[block, installer, 'minecraft:diamond_pickaxe'],
+                           verified=verified, error=error, observation=row))
+        block = target
+    return trials
+
+
 def ore_settings(cfg):
     settings = {"ore_" + name + "_" + variant: bool(
             spec.get("shouldGenerate") and vein.get("shouldGenerate")

@@ -120,11 +120,16 @@ def compare(static, live):
             row = dict(id=key, runtimeId=right[key], fields=delta(a, b))
             (defaults if default_count_only(a, b) else edits).append(row)
     material = set(live['health'].get('specialSources', {}).get('materialVariants', []))
+    upgrades = {t['recipe'] for t in live['health'].get('upgradeTrials', []) if t.get('recipe') and t['verified']}
     server = live['health'].get('interactions', {}).get('server', {})
+    if upgrades and (server.get('codecSnapshot') != digest or diff.get('probeWarning')):
+        raise ValueError('升级实测证据与运行时快照不一致')
+    def evidence(rid):
+        return 'upgrade_probe' if rid in upgrades else 'material_probe' if rid in material else 'review'
     if material and (server.get('codecSnapshot') != digest or diff.get('probeWarning')):
         raise ValueError('材料实测证据与运行时快照不一致')
     extra = [dict(id=right[k], source=live['diagnostics']['sources'].get(right[k]),
-                  evidence='material_probe' if right[k] in material else 'review')
+                  evidence=evidence(right[k]))
              for k in sorted(right.keys() - left.keys())]
     missing = [dict(id=k, evidence=diff['reconciliation'].get(k, {}).get('status', 'review'))
                for k in sorted(left.keys() - right.keys())]
@@ -140,7 +145,7 @@ def compare(static, live):
             routes.append(dict(item=x, side='runtime' if x in b else 'static', recipe=rid,
                                source=doc['diagnostics']['sources'].get(rid, rid),
                                inputs=doc['diagnostics']['chosen'].get(x, []),
-                               evidence='material_probe' if x in b and rid in material else 'review'))
+                               evidence=evidence(rid) if x in b else 'review'))
             continue
         sa, sb = [sorted(d['diagnostics']['chosen'].get(x, [])) for d in (static, live)]
         if a[x] != aliases.get(b[x], b[x]) or sa != sb:
@@ -178,11 +183,12 @@ def markdown(result):
     r = result
     checks = r['auditCounts']
     materials = sum(v['evidence'] == 'material_probe' for v in r['runtimeOnly'])
+    upgrades = sum(v['evidence'] == 'upgrade_probe' for v in r['runtimeOnly'])
     empty = sum(v['evidence'] == 'empty_output' for v in r['staticOnly'])
     world_changes = r['worldChanges']
     lines = ['## 静态图与运行时图对账', '', f"服务端快照 `{r['exportedAt']}` · `{r['snapshotSha256']}`", '',
              f"共有图配方 {r['sharedRecipes']}，输入或产出差异 {len(r['recipeChanges'])}，仅缺省与显式 1 不同 {len(r['implicitCounts'])}，启停差异 {len(r['activityChanges'])}。",
-             f"仅静态图 {len(r['staticOnly'])}，仅运行时图 {len(r['runtimeOnly'])}。其中静态保留的实测空产出 {empty}，运行时材料实测分支 {materials}。",
+             f"仅静态图 {len(r['staticOnly'])}，仅运行时图 {len(r['runtimeOnly'])}。其中静态保留的实测空产出 {empty}，运行时材料实测分支 {materials}，升级采回实测分支 {upgrades}。",
              f"无候选槽位的证据变化 {len(r['gapEvidence'])}，其中复核优先级变化不代表槽位已满足。",
              f"可达资源 {r['reachable'][0]} / {r['reachable'][1]}，单侧可达 {len(r['routeChanges'])}，共有资源阶段差异 {len(r['phaseChanges'])}。",
              f"首选路线或选料不同 {len(r['witnesses'])}，统一排序后仍不同 {sum(not w['equalAfterOrdering'] for w in r['witnesses'])}。",

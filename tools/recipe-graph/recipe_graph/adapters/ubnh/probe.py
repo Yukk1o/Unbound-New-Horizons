@@ -80,28 +80,6 @@ def cauldron_states(probe):
     return states
 
 
-def saw_trials(probe):
-    if 'sawUpgrades' not in probe and 'sawUpgradeError' not in probe:
-        return []
-    rows = probe.get('sawUpgrades', [])
-    trials = []
-    block = 'mekanism:precision_sawmill'
-    for tier in ('basic', 'advanced', 'elite', 'ultimate'):
-        target = f'mekanism:{tier}_sawing_factory'
-        installer = f'mekanism:{tier}_tier_installer'
-        matches = [row for row in rows if row.get('target') == target]
-        row = matches[0] if len(matches) == 1 else {}
-        error = probe.get('sawUpgradeError') or row.get('error')
-        verified = (not error and row.get('block') == row.get('before') == block
-                    and row.get('installer') == installer and row.get('result') == 'SUCCESS'
-                    and row.get('remaining') == 0 and row.get('after') == target
-                    and row.get('mined') is True and row.get('drops') == [[target, 1]])
-        trials.append(dict(target=target, inputs=[block, installer, 'minecraft:diamond_pickaxe'],
-                           verified=verified, error=error, observation=row))
-        block = target
-    return trials
-
-
 def summarize(probe, tags, quests):
     if probe["errors"]:
         raise ValueError("服务端交互测试不完整")
@@ -121,7 +99,7 @@ def summarize(probe, tags, quests):
     rewards = [{"quest": key, "item": r["item"]} for key, q in quests.items()
                for r in q.get("rewards", []) if r.get("item") in targets]
     return {"cases": sum(states.values()), "states": dict(states), "tagHits": tag_hits,
-            "unknownTags": unknown, "rewards": rewards, "upgradeTrials": saw_trials(probe)}
+            "unknownTags": unknown, "rewards": rewards}
 
 
 def lines(probe):

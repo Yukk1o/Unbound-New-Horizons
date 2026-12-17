@@ -73,6 +73,7 @@ def prepare(folder, snapshot):
         if observed.get('codecSnapshot', digest) != digest:
             raise ValueError('交互实测与快照摘要不一致')
         if observed.get('codecSnapshot') == digest == diff.get('snapshotSha256') and not diff.get('probeWarning'):
+            data['meta']['probeSnapshot'] = digest
             rows = observed.get('codecEvidence', [])
             samples = {s['id']: s for s in rows if isinstance(s, dict) and isinstance(s.get('id'), str)}
             if len(samples) != len(rows):

@@ -954,7 +954,9 @@ def main():
     from recipe_graph.sources.world_sources import washing_recipes
     washing = list(washing_recipes(doc.get("washing", [])))
     graph_recipes.extend(washing)
-    from recipe_graph.graph.health import bucket_recipes, startup_report
+    from recipe_graph.graph.health import bucket_recipes, startup_report, upgrade_recipes
+    upgrades, upgrade_trials = upgrade_recipes(doc, enabled)
+    graph_recipes.extend(upgrades)
     graph_recipes.extend(bucket_recipes(config.get("bucketFluids", [])))
     mining = {}
     if "terrain" in config:
@@ -993,6 +995,8 @@ def main():
     accepted = {item for item in drops if all(find_ignore_rule(ignore_rules, m, item) for m in mob_items[item])}
     excluded = parse_source_specs(config.get("excludeSources"), tags)
     ordinary = no_recipe - drops - excluded - set(machines.get("withoutRecipe", []))
+    # A supplied test fixture (especially a removed machine) is not a natural resource.
+    ordinary.difference_update(x for r in upgrades for slot in r["inputs"] for x in slot["alts"])
     # Flowing variants and unparsed chemicals are not independent natural sources.
     unknown_fluids = {x for x in ordinary - explicit_sources if x.startswith(("fluid:", "chem:"))}
     ordinary -= unknown_fluids
@@ -1133,6 +1137,7 @@ def main():
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
+    health["upgradeTrials"] = upgrade_trials
     from recipe_graph.graph.joint import joint_trial
     health["jointTrials"] = []
     for spec in config.get("jointTrials", []):

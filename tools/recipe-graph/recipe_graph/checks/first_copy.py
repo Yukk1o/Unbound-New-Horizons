@@ -98,7 +98,7 @@ def collect(graph, quests):
             loot=hits, selfDrops=(sum(r.get('table') == f'{namespace}:blocks/{path}' for r in hits)
                                  if hits is not None else None),
             upgradeTrials=[dict(t, missing=[x for x in t['inputs'] if x not in routes])
-                           for t in result.get('upgradeTrials', []) if t['target'] == item],
+                           for t in health.get('upgradeTrials', []) if t['target'] == item],
             trades=([r for r in server['trades']['offers'] if r['result'][0] == item]
                     if server.get('trades', {}).get('complete') else None),
             placement=graph.get('mining', {}).get('placements', {}).get(item),
@@ -139,7 +139,8 @@ def describe(checks):
         for t in check.get('upgradeTrials', []):
             outcome = '成功' if t['verified'] else '待核实'
             missing = '缺少 ' + '、'.join(t['missing']) if t['missing'] else '图中前置齐备'
-            lines.append(f"  - 原地升级与采回实测 · {outcome} · {' + '.join(t['inputs'])} · {missing}")
+            state = '已入图' if t.get('recipe') else t.get('excluded', '仅供参考')
+            lines.append(f"  - 原地升级与采回实测 · {outcome} · {state} · {' + '.join(t['inputs'])} · {missing}")
         for obs in check.get('machineTrials', []):
             sample = obs['sample']
             inputs = '、'.join(f"{x} × {n}" for x, n in zip(sample['materials'], sample['amounts']))
