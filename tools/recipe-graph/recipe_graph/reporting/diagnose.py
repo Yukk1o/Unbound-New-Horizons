@@ -185,6 +185,7 @@ class Report:
                     "skippedExtensions": self.evidence.get("skipped"),
                     "evidenceCounts": self.evidence.get("counts"),
                     "removedMachines": sorted(self.machine_gaps),
+                    "firstProbes": sorted(self.quests.get("firstCopy", {})),
                     "repairRules": self.health.get("repairRules", []),
                     "targets": self.health.get("targets"), "extensions": self.health.get("extensions"),
                     "runtime": diff.get("message"), "dependencyCycles": self.page([
@@ -194,6 +195,11 @@ class Report:
                     "firstSourceRisk": self.conflict_impact.get("firstSource", {}).get("counts", {}),
                     "simulatedConflictLosses": self.page(self.conflict_impact.get("lost", [])),
                     "audit": {k: dict(Counter(r["kind"] for r in audit.get(k, []))) for k in ("active", "review", "ignored")}}
+        if action == "first":
+            check = self.quests.get("firstCopy", {}).get(key)
+            if check is None:
+                raise ValueError("该报告未预计算此首件，请使用 item 和 trace 查询，或检查 startupProbes")
+            return {**check, "item": key, "cycles": self.cycles(key)}
         if action == "trial":
             return self.health.get("cycleTrial") or None
         if action == "search":
@@ -226,7 +232,7 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"))
+    parser.add_argument("action", choices=("summary", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
     parser.add_argument("--changes", help="impact 专用的 JSON 文件，- 表示从 stdin 读取")

@@ -44,6 +44,25 @@ function rgCraft(server, level, report) {
   var Input = Java.loadClass('net.minecraft.world.item.crafting.CraftingInput')
   var Type = Java.loadClass('net.minecraft.world.item.crafting.RecipeType')
   var List = Java.loadClass('java.util.ArrayList')
+  // Supply a synthetic grid only. Matching does not grant the ingredients to the graph.
+  report.firstCrafts = []
+  var boards = ['kubejs:epoxy_resin_circuit_board', 'kubejs:integrated_circuit']
+  var chips = ['ltxi:t1_circuit', 'unbound:micro_elite_circuit']
+  for (var a=0; a<chips.length; a++) {
+    for (var missing=-1; missing<boards.length; missing++) {
+      var parts = [chips[a], 'kubejs:silver_bolt', chips[a], 'kubejs:diode', boards[0], boards[1],
+        'kubejs:capacitor', 'kubejs:silver_bolt', 'kubejs:capacitor']
+      if (missing >= 0) parts[4+missing] = 'minecraft:air'
+      var list = new List()
+      for (var k=0; k<parts.length; k++) list.add(Item.of(parts[k]))
+      var sample = Input.of(3, 3, list)
+      var found = server.getRecipeManager().getRecipeFor(Type.CRAFTING, sample, level)
+      var output = found.isPresent() ? found.get().value().assemble(sample,server.registryAccess()) : null
+      report.firstCrafts.push({target:'ltxi:t2_circuit',chip:chips[a],omit:boards[missing]||null,
+        grid:parts,recipe:found.isPresent()?String(found.get().id()):null,
+        result:output?String(output.id):null,count:output?output.getCount():0})
+    }
+  }
   var variants = ['ltxi:t2_circuit', 'unbound:elite_integrated_circuit', 'ltxi:t1_circuit', 'minecraft:air']
   for(var i=0; i<variants.length+1; i++){
     var circuit = variants[i] || variants[0]
@@ -328,7 +347,8 @@ ServerEvents.tick(function (event) {
     targets:['unbound:advanced_assembler','kubejs:advanced_sensor','kubejs:flawless_diamond',
       'new_horizoncore:basic_laser_cutter','new_horizoncore:advanced_laser_cutter',
       'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
-      'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron'],
+      'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
+      'mekanism:basic_sawing_factory','mekanism:precision_sawmill','kubejs:titanium_ball'],
     loot:{checked:0, diamondEntries:0, failed:[], hits:[], tags:[]}}
   var server = event.server
   try { if (rgWashMode === 'water') rgWaterFinish(server.overworld(),report)

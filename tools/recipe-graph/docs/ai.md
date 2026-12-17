@@ -114,3 +114,13 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 ## 交付结论
 
 给出快照、物品和配方 ID、来源文件、必需槽位、已核对的替代途径、未覆盖机制和验证方法。分别说明扫描遗漏、图上闭环、临时服配方导出、玩家行为实测。若未找到生产者，继续核对脚本移除、交易、生成、战利品、任务奖励和机器交互。先定位原因，再决定是否改扫描器或另开游戏修复分支。
+
+
+### 首件与跨版本依赖核对
+
+用 `python ci.py run diagnose first ltxi:t2_circuit --out out/live` 或 MCP 的 `diagnose(action="first", key="ltxi:t2_circuit")` 查询。`summary` 的 `firstProbes` 列出报告中预先检查的物品，来自 `config.json` 的 `startupProbes`。网页入口为「主线检查 → 首件来源核对」。
+
+- `commonMissing` 取所有启用配方共同缺失的单选项。多选标签和机器候选保留在 `sources[].missing`。空交集仍可能有不同缺口。`literalLines` 是物品 ID 在来源脚本的引用行，动态生成的配方可能没有对应行。
+- `crafts` 记录临时服用给定材料进行的工作台匹配和组装，`omit` 记录去掉的原料。机器配方从服务端导出核对，未模拟通电加工。`loot` 和 `trades` 为 null 表示没有此次核对数据，空列表仅表示已扫描范围内未命中。奖励、战利品、交易命中只作为线索。`trial.gain` 排除补入物本身，`rebuild` 为空表示单独补入后仍未找到再制路线。
+- `ESCAPABLE` 表示当前宽松图有路线，先检查 `route.phase` 判断根来源。`UNSUPPORTED` 表示来源证据不支持核实或无启用配方。`UNRESOLVED` 表示仍缺少首件证据。有限的试配与样本无法确认游戏中所有来源都已穷尽，因此不自动标记 `CONFIRMED` 死锁。
+- `cycle_trend.json` 的 `dependencyChanges` 对比前次报告中有共同节点的依赖组，列出新增和移出成员、产物与配方 ID 对以及必需槽位变化。`EXPANDED` 表示严格扩张，`SHRUNK` 表示缩小，`RESHAPED` 表示有增有减，`CHANGED` 表示成员相同但证据 ID 变化。合并或拆分时逐对列出。比较对象可能是上次失败的报告，增量门禁仍以成功基线的完整证据 ID 为准。

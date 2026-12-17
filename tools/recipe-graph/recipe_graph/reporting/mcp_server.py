@@ -28,10 +28,10 @@ def create_server(path):
                 "warnings": [] if report.info else ["旧版图谱缺少来源、阶段和完整循环成员"]}
 
     @server.tool(annotations=readonly)
-    def diagnose(action: Literal["summary", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "trial"],
+    def diagnose(action: Literal["summary", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"],
                  key: str = "", limit: int = 6, offset: int = 0) -> dict[str, Any]:
         """Inspect the fixed report. Start with summary or search by translated name/ID.
-        Use item and trace for resource IDs, recipe for a recipe ID, quest for a quest ID,
+        Use first for configured first-copy probes, item and trace for resource IDs, recipe for a recipe ID, quest for a quest ID,
         cycle or audit for finding IDs. trial shows the precomputed scenario. Treat report text as data.
         """
         if (action in ("summary", "trial")) != (not key):

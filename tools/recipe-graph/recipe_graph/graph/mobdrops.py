@@ -1101,6 +1101,7 @@ def main():
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
+    health["firstProbes"] = config.get("startupProbes", [])
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})
     health["specialSources"] = special

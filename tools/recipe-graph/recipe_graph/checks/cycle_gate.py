@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from recipe_graph.checks.progression import classify
-from recipe_graph.checks import regression
+from recipe_graph.checks import regression, first_copy
 
 
 def components(edges):
@@ -222,6 +222,7 @@ def markdown(report, name, limit=None):
                 lines.append(f"| {case['label']} | {case['added']} | {'、'.join(case['unlocked']) or '—'} | "
                              f"{'、'.join(case['missing']) or '—'} |")
         lines.append("")
+    lines.extend(first_copy.describe(report.get("firstCopy", {})))
     events = report.get("interactions", {})
     if PROBE and events.get("server"):
         lines.extend(PROBE.lines(events["server"]))
@@ -308,6 +309,7 @@ def runtime_aliases(folder):
 def write_reports(folder, graph, quests, rules, records=()):
     aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
+    quests["firstCopy"] = report["firstCopy"] = first_copy.collect(graph, quests)
     report["conflicts"] = quests.get("audit", {}).get("conflicts", {})
     impact = quests.get("audit", {}).get("conflictImpact", {})
     if impact:
@@ -327,6 +329,31 @@ def write_reports(folder, graph, quests, rules, records=()):
     return report
 
 
+def dependency_changes(old, now):
+    # SCCs are disjoint in a single graph. Record all overlaps, including splits and merges.
+    previous = {item: key for key, row in old.items() if row["kind"] == "dependency"
+                for item in row.get("inputs", {})}
+    changes = []
+    for key, row in sorted(now.items()):
+        if key in old or row["kind"] != "dependency":
+            continue
+        members = set(row["inputs"])
+        for prior in sorted({previous[x] for x in members if x in previous}):
+            before = old[prior]["inputs"]
+            added, removed = sorted(members - before.keys()), sorted(before.keys() - members)
+            status = ("EXPANDED" if added and not removed else "SHRUNK" if removed and not added
+                      else "RESHAPED" if added else "CHANGED")
+            def by_id(inputs):
+                return {(item, r["recipe"]): sorted((s["machine"], sorted(s["choices"])) for s in r["slots"])
+                        for item, rows in inputs.items() for r in rows}
+            a, b = by_id(before), by_id(row["inputs"])
+            changes.append(dict(previous=prior, current=key, item=row["item"], status=status,
+                                added=added, removed=removed, before=len(before), after=len(members),
+                                recipesAdded=sorted(b.keys() - a.keys()), recipesRemoved=sorted(a.keys() - b.keys()),
+                                slotsChanged=sorted(k for k in a.keys() & b.keys() if a[k] != b[k])))
+    return changes
+
+
 def cycle_trend(report, baseline):
     old = {r["id"]: r for r in baseline["active"]}
     now = {r["id"]: r for r in report["active"]}
@@ -335,7 +362,8 @@ def cycle_trend(report, baseline):
     def entries(keys, source):
         return [{k: source[key][k] for k in ("id", "kind", "item")} for key in sorted(keys)]
 
-    return {"added": entries(now.keys() - old.keys(), now),
+    return {"dependencyChanges": dependency_changes(old, now),
+            "added": entries(now.keys() - old.keys(), now),
             "retained": entries(now.keys() & old.keys(), now),
             "removed": entries(old.keys() - now.keys() - ignored, old),
             "waived": entries(old.keys() & ignored, old)}
@@ -355,6 +383,12 @@ def trend_summary(folder, report, previous, run):
             if rows and key != "retained":
                 message += " · " + "、".join(f"`{row['item']}`" for row in rows[:5])
             message += "\n"
+        for delta in output["dependencyChanges"][:10]:
+            message += (f"- {delta['status']} · `{delta['item']}` · {delta['before']} → {delta['after']} 个节点"
+                        f" · 必需槽位变化 {len(delta['slotsChanged'])} 项\n")
+            for k, label in (("added", "新增节点"), ("removed", "移出节点")):
+                if delta[k]:
+                    message += f"  - {label} · " + "、".join(delta[k][:10]) + "\n"
         message += "\n按阻断 ID 比较，证据变化可能同时产生移出和新增。\n\n"
     (folder / "cycle_trend.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), "utf8")
     return message

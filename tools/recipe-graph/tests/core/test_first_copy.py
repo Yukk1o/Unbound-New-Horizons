@@ -1,0 +1,44 @@
+import unittest
+from recipe_graph.checks.first_copy import collect
+from recipe_graph.checks.cycle_gate import dependency_changes
+from recipe_graph.reporting.diagnose import Report
+
+
+class FirstCopyTests(unittest.TestCase):
+    def test_common_slots_ignore_disabled_and_keep_or(self):
+        recipes = {'craft': {'type': 'craft', 'inputs': [{'alts': ['board']}, {'alts': ['a', 'b']}]},
+                   'auto': {'type': 'auto', 'inputs': [{'alts': ['board']}, {'alts': ['a'], 'machine': True}]},
+                   'disabled': {'type': 'other', 'inputs': []}}
+        graph = dict(health={'firstProbes': ['chip']}, producers={'chip': list(recipes)},
+                     routes={}, recipes=recipes, solver={'inactive': ['disabled']})
+        quests = {'book': {'quests': {'q': {'rewards': [{'item': 'chip'}]}}}}
+        check = collect(graph, quests)['chip']
+        self.assertEqual(check['commonMissing'], ['board'])
+        self.assertEqual(check['rewards'], ['q'])
+        self.assertIsNone(check['loot'])
+        self.assertTrue(check['sources'][0]['missing'][1]['machine'])
+        self.assertEqual(check['status'], 'UNRESOLVED')
+        graph['routes']['chip'] = {'phase': 0}
+        self.assertEqual(collect(graph, quests)['chip']['status'], 'ESCAPABLE')
+        self.assertEqual(collect(dict(graph, routes={}, producers={}), quests)['chip']['status'], 'UNSUPPORTED')
+
+    def test_overlap_preserves_splits_and_slots(self):
+        def group(*items):
+            return dict(kind='dependency', item=items[0], inputs={x: [dict(recipe=x, slots=[
+                dict(machine=True, choices=list(items))])] for x in items})
+        old = {'a': group('A', 'B')}
+        delta, = dependency_changes(old, {'b': group('A', 'B', 'C')})
+        self.assertEqual(delta['status'], 'EXPANDED')
+        self.assertEqual(delta['added'], ['C'])
+        self.assertEqual(delta['slotsChanged'], [('A','A'), ('B','B')])
+        self.assertEqual(delta['recipesAdded'], [('C','C')])
+        split = dependency_changes(old, {'b': group('A'), 'c': group('B')})
+        self.assertEqual([x['status'] for x in split], ['SHRUNK', 'SHRUNK'])
+        self.assertFalse(dependency_changes(old, {'d': group('D')}))
+
+    def test_first_query(self):
+        report = Report({'recipes': {}, 'views': {'graph': {}}, 'questReport': {
+            'firstCopy': {'chip': {'commonMissing': ['board']}}}})
+        self.assertEqual(report.query('first', 'chip')['commonMissing'], ['board'])
+        with self.assertRaises(ValueError):
+            report.query('first', 'other')

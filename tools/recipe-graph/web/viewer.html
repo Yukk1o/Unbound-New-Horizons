@@ -350,6 +350,23 @@ if(data.health){
     }
    }
   }
+  const first=data.questReport?.firstCopy
+  if(first){
+   const panel=section('首件来源核对 · '+Object.keys(first).length,true)
+   el('p',panel,'按全部启用配方查共同缺口。工作台实测使用提供的原料，不代表开局可得。')
+   for(const [id,check] of Object.entries(first)){
+    const d=el('details',panel)
+    el('summary',d,label(id)+' · '+({UNRESOLVED:'待核实',ESCAPABLE:'图中可达',UNSUPPORTED:'来源未覆盖'})[check.status])
+    jump(d,id,'查看全部来源')
+    for(const x of check.commonMissing)jump(d,x,'共同缺少 · '+label(x))
+    for(const r of check.sources){
+     el('p',d,(r.inactive?'未启用 · ':'')+label(r.type)+' · '+(r.missing.map(s=>(s.machine?'机器 ':'')+s.choices.map(label).join(' 或 ')).join('、')||'槽位已满足'))
+     el('code',d,r.recipe)
+     if(r.origin)el('code',d,r.origin+(r.literalLines.length?' · 引用行 '+r.literalLines.join('、'):''))
+    }
+    for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):'完整输入')+' → '+(c.result?label(c.result)+' × '+c.count:'未匹配'))
+   }
+  }
   const trials=section('单独补入一种资源 · '+h.trials.length,true)
   el('p',trials,'按新增可达节点数排序，排除补入项本身。仅模拟可用性，不计库存和消耗。')
   for(const t of h.trials){

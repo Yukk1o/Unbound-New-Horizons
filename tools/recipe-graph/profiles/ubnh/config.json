@@ -62,7 +62,7 @@
     ]
   },
   "cycleProbes": ["unbound:advanced_assembler", "kubejs:chip_die"],
-  "startupProbes": ["ltxi:t2_circuit", "mekanism:alloy_infused", "fluid:kubejs:liquid_solder", "kubejs:flawless_diamond"],
+  "startupProbes": ["ltxi:t2_circuit", "kubejs:epoxy_resin_circuit_board", "kubejs:integrated_circuit", "kubejs:titanium_ball", "mekanism:basic_sawing_factory", "mekanism:alloy_infused", "fluid:kubejs:liquid_solder", "kubejs:flawless_diamond"],
   "terrain": {
     "minecraft:overworld": ["minecraft:oak_log", "minecraft:stone", "minecraft:deepslate", "minecraft:sand", "minecraft:gravel", "minecraft:dirt", "minecraft:clay"],
     "minecraft:the_nether": ["minecraft:netherrack", "minecraft:soul_sand", "minecraft:blackstone", "minecraft:basalt"],
