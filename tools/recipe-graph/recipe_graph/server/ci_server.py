@@ -112,7 +112,11 @@ def run(base, timeout=600):
                 if doc['meta'].get('source') != 'runtime' or not doc['meta'].get('encodedCount'):
                     raise ValueError('运行时导出无有效编码记录')
                 if testing:
-                    results = json.loads(probe.read_text('utf-8-sig'))
+                    try:
+                        results = json.loads(probe.read_text('utf-8-sig'))
+                    except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+                        time.sleep(1)
+                        continue
                     PROBE.verify(results)
                 print('Runtime recipes:', len(rows))
                 break

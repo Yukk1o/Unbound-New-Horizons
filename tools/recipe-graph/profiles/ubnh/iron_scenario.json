@@ -10,7 +10,7 @@
       "item": "minecraft:iron_ingot"
     }
   ],
-  "earlySources": [],
+  "earlySources": ["fluid:minecraft:water"],
   "earlyMobs": [
     "minecraft:iron_golem",
     "minecraft:zombie",
@@ -22,6 +22,7 @@
     "minecraft:crafting_shapeless",
     "minecraft:smelting",
     "recipe_graph:surface",
+    "recipe_graph:water_wash",
     "enderio:fire_crafting",
     "recipe_graph:mine",
     "recipe_graph:salvage"

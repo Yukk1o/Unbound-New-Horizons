@@ -126,6 +126,8 @@
     })
     return out
   }
+  // JsonElement values copied from recipe.json into custom recipes serialize as native JSON.
+  JEl.prototype.toJSON = function () { return this.v }
   JEl.prototype.toString = function () { return JSON.stringify(this.v === undefined ? null : this.v) }
 
   // ---------- Item / Ingredient ----------
@@ -285,7 +287,35 @@
 
   globalThis.ItemEvents = noopEventGroup()
   globalThis.EntityEvents = noopEventGroup()
-  globalThis.LevelEvents = noopEventGroup()
+  const waterTicks = []
+  globalThis.LevelEvents = new Proxy(noopEventGroup(), {
+    get(target, key) {
+      if (key !== 'tick') return target[key]
+      return fn => {
+        if (typeof fn === 'function' && String(fn).includes('isInWater'))
+          waterTicks.push({ file: state.currentFile, fn })
+      }
+    }
+  })
+  function probeWater(fn, ids, file) {
+    const samples = ids.map(id => [true, true, false].map((wet, i) => ({
+      stack: makeStack(id, i === 0 ? 1 : 7), isInWater: () => wet,
+      getItem() { return this.stack }, setItem(s) { this.stack = s },
+      getX: () => 0, getY: () => 64, getZ: () => 0
+    })))
+    const all = samples.flat()
+    const level = { isClientSide: () => false, entities: { iterator() {
+      let i = 0
+      return { hasNext: () => i < all.length, next: () => all[i++] }
+    } } }
+    for (let i = 0; i < 20; i++) fn({ level })
+    samples.forEach(([one, many, dry], i) => {
+      const input = ids[i], output = one.stack.id
+      if (output && output !== input && output !== 'minecraft:air' && one.stack.count === 1 &&
+          many.stack.id === output && many.stack.count === 7 && dry.stack.id === input && dry.stack.count === 7)
+        washing.push({ file, input, output, method: 'water' })
+    })
+  }
   globalThis.NetworkEvents = noopEventGroup()
   globalThis.MMCREvents = noopEventGroup()
   globalThis.HtrEvents = noopEventGroup()
@@ -943,6 +973,7 @@
     noteLoaded: function (rel, kind) { state.loadedScripts.push({ file: rel, kind: kind }) },
     recordError: function (file, phase, error) { state.errors.push({ file: file, phase: phase, error: error }); flushPending() },
     probeBlocks(file, ids, columns) {
+      for (const tick of waterTicks.filter(t => t.file === file)) probeWater(tick.fn, ids, file)
       for (const click of clicks.filter(c => c.file === file)) {
         click.row.status = '水锅三档水位'
         const stopped = []

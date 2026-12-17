@@ -7,7 +7,7 @@ import unittest
 
 from recipe_graph.adapters.ubnh.probe import install_probe
 from recipe_graph.checks.cycle_gate import enforce
-from recipe_graph.adapters.ubnh.probe import classify_click, summarize
+from recipe_graph.adapters.ubnh.probe import classify_click, summarize, verified_washing, water_states, failure
 
 
 def click(item, level):
@@ -30,6 +30,24 @@ class InteractionTests(unittest.TestCase):
             self.assertIn('{"m:a": "m:b"}', (scripts / "zzzz_interaction_probe.js").read_text("utf8"))
             with self.assertRaises(FileExistsError):
                 install_probe(base)
+
+    def test_water_requires_both_sizes_and_controls(self):
+        events = [dict(method="water", input="m:a", output="m:b")]
+        rows = [dict(input=x, count=n, wet=w, alive=True, unchanged=True, inWater=w,
+                     output="m:b" if w and x == "m:a" else x, remaining=n)
+                for x in ("m:a", "minecraft:stick") for n, w in ((1, True), (7, True), (7, False))]
+        probe = dict(washing={"m:a": "m:b"}, water=rows)
+        self.assertEqual(verified_washing(events, probe), events)
+        self.assertEqual(water_states(probe), {"washed": 2})
+        with self.assertRaises(ValueError):
+            verified_washing([], probe)
+        for bad in [rows[:-1], rows + rows[:1], [*rows[:-1], dict(rows[-1], alive=False)],
+                    [dict(rows[2], output="m:b"), *rows[:2], *rows[3:]]]:
+            with self.assertRaises(ValueError):
+                water_states(dict(probe, water=bad))
+        rows[1]["remaining"] = 1
+        self.assertEqual(verified_washing(events, probe), [])
+        self.assertTrue(failure(dict(cases=2, states=water_states(probe))))
 
     def test_click_observation(self):
         row = click("m:dirty", 1)

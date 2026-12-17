@@ -81,7 +81,7 @@ $('data').remove()
 const aliases={'immersiveengineering:creosote':'杂酚油','immersiveengineering:coke_oven':'焦炉','immersiveengineering:shaped_fluid':'有序流体合成','immersiveengineering:shapeless_fluid':'无序流体合成','cyber_ware_port:engineering':'逆向拆解','immersiveengineering:ingot_steel':'IE 钢锭','modernfoundry:steel_shard':'钢碎片','modernfoundry:steel_nugget':'匠魂钢粒','modernfoundry:steel_ingot':'匠魂钢锭','modernfoundry:molten_steel':'熔融钢','modernfoundry:melting':'匠魂熔化','modernfoundry:casting_table':'浇铸台','immersiveengineering:blastbrick':'高炉砖','new_horizoncore:steel_wrench':'钢扳手','minecraft:iron_ingot':'铁锭','minecraft:raw_iron':'粗铁','minecraft:furnace':'熔炉','minecraft:blast_furnace':'高炉','minecraft:iron_golem':'铁傀儡','minecraft:iron_ore':'铁矿石','minecraft:zombie':'僵尸','minecraft:husk':'尸壳','minecraft:zombie_villager':'僵尸村民','minecraft:iron_nugget':'铁粒','minecraft:smelting':'熔炉烧炼','minecraft:blasting':'高炉烧炼','minecraft:crafting_shaped':'有序合成','minecraft:crafting_shapeless':'无序合成','mmcr:void_miner_controller':'虚空矿机控制器','kubejs:void_miner_casing':'虚空矿机机壳','unbound:lunar_rocket':'月球火箭','unbound:ship_core':'飞船核心','unbound:optical_glass':'光学玻璃','unbound:hull_plate':'船体板','ltxi:t3_circuit':'三级电路','kubejs:advanced_electric_motor':'高级电动马达'}
 const dict=data.names
 aliases['unbound:fluid_solidifying']='基础流体固化机 · 内置配方'
-Object.assign(aliases,{'recipe_graph:cauldron_wash':'炼药锅洗净','recipe_graph:mine':'自然采掘','recipe_graph:salvage':'遗迹拆取','recipe_graph:travel':'前往维度','@ability/silk_touch':'精准采集（需确认）'})
+Object.assign(aliases,{'recipe_graph:water_wash':'丢水洗净','recipe_graph:cauldron_wash':'炼药锅洗净','recipe_graph:mine':'自然采掘','recipe_graph:salvage':'遗迹拆取','recipe_graph:travel':'前往维度','@ability/silk_touch':'精准采集（需确认）'})
 for(const [id,name] of Object.entries(data.mining.dimensions||{}))aliases['@dim/'+id]=name
 aliases['recipe_graph:fill']='装桶'
 aliases['recipe_graph:drain']='倒出并返还空桶'
@@ -239,6 +239,12 @@ if(data.health){
   if(probe){
    const p=section('服务端交互实测',true)
    const result=probe.result
+   if(probe.water){
+    el('p',p,'丢水洗矿 '+result.cases+' 次 · 等量洗净 '+(result.states.washed||0)+' 次 · 对照通过 '+(probe.water.length-result.cases)+' 次')
+    const samples=el('details',p)
+    el('summary',samples,'物品实体 · 单件、整组和对照')
+    for(const r of probe.water)el('p',samples,(r.wet?'水中':'干地')+' · '+label(r.input)+' × '+r.count+' → '+label(r.output)+' × '+r.remaining,r.state&&r.state!=='washed'?'bad':'')
+   }else{
    el('p',p,'水锅右键 '+result.cases+' 次 · 洗净 '+(result.states.washed||0)+' 次 · 取消且无变化 '+(result.states.interrupted||0)+' 次')
    const trials=el('details',p)
    el('summary',trials,'模拟玩家 · 水位与背包')
@@ -246,6 +252,7 @@ if(data.health){
     const inv=r.inventory.map(x=>label(x.item)+' × '+x.count).join('、')
     el('p',trials,label(r.input)+' × 2 · 水位 '+r.level+' · '+(r.canceled?'已取消':'未取消')+' → '+inv)
     el('code',trials,r.after)
+   }
    }
    const crafts=el('details',p)
    el('summary',crafts,'高级装配机 · 工作台试配')
@@ -579,7 +586,7 @@ function draw(){
   if(type==='recipe_graph:condenser')el('p',detail,'物质聚合器选择奇点模式，安装足够容量的存储组件。圆石为示例投入，未模拟批量供应。')
   if(data.health?.specialSources?.crafts?.includes(selected))el('p',detail,'仅展示服务端试配通过的材料组合。')
   if(data.health?.washing?.[selected]){
-   el('p',detail,'主手持污浊粉右键装水的炼药锅。每次消耗 1 份粉和 1 格水，水桶用于补水。')
+   el('p',detail,type==='recipe_graph:water_wash'?'将污浊粉丢入水中，整组等量洗净，水不消耗。':'主手持污浊粉右键装水的炼药锅。每次消耗 1 份粉和 1 格水，水桶用于补水。')
    el('code',detail,data.health.washing[selected])
   }
   const bee=data.bees?.[selected]
@@ -637,7 +644,7 @@ function draw(){
    const a=s.alts.includes(focusId)&&tab===1?focusId:s.alts.find(has)||s.alts[0]||s.raw[0]||'空槽'
    const amounts=data.inputCounts?.[selected]?.[index]
    if(amounts)s.count=amounts[a]
-   const role=(s.machine?'机器前置':s.tool?(fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):amounts?' · 用量待核实':'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
+   const role=(s.machine?'机器前置':s.tool?(type==='recipe_graph:water_wash'?'水环境':fire?'触发方式':origin?'采掘条件':'成型工具'):a.startsWith('@surface/')?'世界条件':a.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料')+(s.tool&&type==='recipe_graph:water_wash'?' · 不消耗':s.count?(s.unit?' · '+s.count+' '+s.unit:' × '+s.count):amounts?' · 用量待核实':'')+(s.alts.length>1?' · '+s.alts.length+' 选一':'')
    inputs.push({id:a,role,alts:s.alts,machine:s.machine,blocked:!s.alts.some(has)})
    if(s.unit&&s.alts.length===1&&s.raw[0].startsWith('#fluid:'))el('p',detail,'流体标签 · #'+s.raw[0].slice(7)+' → '+label(a))
    if(s.machine&&s.raw[0]==='@port/fluid_input_hatch')btn(detail,'另需流体输入仓 × 1 · 替换机身格',()=>choose('流体输入仓',s.alts))

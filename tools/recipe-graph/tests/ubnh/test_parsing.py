@@ -76,6 +76,10 @@ class TemplateTests(unittest.TestCase):
                 ServerEvents.recipes(e => {
                     e.remove({output: /^mekanism:dust_osmium$/})
                     e.remove({id: 'x:delete'})
+                    e.forEachRecipe({id: 'x:other'}, r => {
+                        const res=r.json.get('result')
+                        e.custom({type:'x:test', cast:res, fluid:{tag:res.get('tag')}}).id('x:copy')
+                    })
                     e.replaceInput({input: 'x:chip'}, 'x:chip', '#c:lv')
                     e.shaped('2x ae2:formation_core', ['a'], {a: 'x:chip'}).id('x:two')
                     e.shapeless('4x x:part', ['x:chip']).id('x:four')
@@ -89,6 +93,8 @@ class TemplateTests(unittest.TestCase):
             self.assertIn("x:keep", result)
             self.assertNotIn("x:tagged", result)
             self.assertIn("x:other", result)
+            self.assertEqual(result["x:copy"]["json"], {
+                "type": "x:test", "cast": {"tag": "c:other"}, "fluid": {"tag": "c:other"}})
             self.assertNotIn("x:delete", result)
             self.assertEqual(result["x:two"]["json"]["result"], {"id": "ae2:formation_core", "count": 2})
             self.assertEqual(result["x:four"]["json"]["result"], {"id": "x:part", "count": 4})

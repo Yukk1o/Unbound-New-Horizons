@@ -3,12 +3,13 @@ from recipe_graph.extensions import inspect_jar_digest as inspect_jar
 
 JAR = "unbound-neoforge-1.21.1-0.17.0.jar"
 SHA = "3df4ec4bc275221c76bbb581c1eae5fdb623590937329816ad39f020b8bb42d0"
+SHA_023 = "ac7d2343cb23104efaea84bf59b042ff421eb7bc6fa7e17c338304faca97a0eb"
 SATURN = "unbound:saturn"
 
 
 def world_data(l0, kubejs, config):
     mod = l0["mods"]["unbound"]
-    return {"supported": mod.get("jar") == JAR and mod.get("sha256", SHA) == SHA,
+    return {"supported": mod.get("jar") == JAR and mod.get("sha256", SHA) in (SHA, SHA_023),
             "hashed": "sha256" in mod}
 
 

@@ -54,7 +54,9 @@ def prepare(folder, snapshot):
     probe = snapshot.with_name('interaction_probe.json')
     from recipe_graph.adapters import PROBE
     if PROBE and probe.is_file():
-        data.setdefault('interactions', {})['server'] = read(probe)
+        observed = read(probe)
+        data.setdefault('interactions', {})['server'] = observed
+        data['washing'] = PROBE.verified_washing(data['washing'], observed)
     live = folder / 'live'
     live.mkdir(exist_ok=True)
     diff = read(folder / 'runtime_diff.json')

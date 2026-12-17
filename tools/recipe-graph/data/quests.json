@@ -1260,7 +1260,8 @@
    "x": -5.0,
    "y": 12.0,
    "parents": [
-    "563ED879CFD93BB3"
+    "563ED879CFD93BB3",
+    "6E0E8379380D956A"
    ],
    "tasks": [
     {
@@ -2136,6 +2137,38 @@
      "type": "item",
      "count": 1,
      "item": "minecraft:flint_and_steel"
+    }
+   ],
+   "rewards": []
+  },
+  "6E0E8379380D956A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "我如何给灌装机抽水？",
+   "x": -3.5,
+   "y": 13.5,
+   "parents": [],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "immersiveengineering:fluid_pump"
+    }
+   ],
+   "rewards": []
+  },
+  "3E1BCC595265B64A": {
+   "chapter": "1F33811A93826EC9",
+   "title": "？！清洗干净？！",
+   "x": 6.0,
+   "y": -1.5,
+   "parents": [
+    "40DB98B87296E887"
+   ],
+   "tasks": [
+    {
+     "type": "item",
+     "count": 1,
+     "item": "mekanism:dust_iron"
     }
    ],
    "rewards": []

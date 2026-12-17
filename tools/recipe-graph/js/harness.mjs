@@ -104,7 +104,7 @@ for (const f of serverFiles) {
     vm.runInContext('(function () {\n' + code + '\n})()', ctx, { filename: rel, timeout: SCRIPT_LOAD_TIMEOUT })
     vm.runInContext(`__harness.noteLoaded(${ctxJson(rel)}, 'server')`, ctx)
     serverLoaded++
-    if (code.includes('BlockEvents.')) {
+    if (code.includes('BlockEvents.') || code.includes('LevelEvents.tick')) {
       const ids = [...new Set(code.match(/[a-z0-9_.-]+:[a-z0-9_./-]+/g) || [])]
       vm.runInContext(`__harness.probeBlocks(${ctxJson(rel)}, ${ctxJson(ids)}, ${ctxJson(columns)})`, ctx, { timeout: HANDLER_TIMEOUT })
     }

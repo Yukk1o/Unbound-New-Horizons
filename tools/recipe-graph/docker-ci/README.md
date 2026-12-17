@@ -34,7 +34,7 @@ scp -r host:/data/ubnh-recipe-ci/last-good/. out/docker
 
 1. 运行 `git init --bare repo.git` 和 `docker pull node:22-bookworm-slim`。
 2. 准备与 Debian 12 容器兼容的 `runtime/java/bin/java`、`javac`（JDK 21）、`runtime/bin/python`（3.11+）及 `runtime/lib` 中的标准库和动态依赖。
-3. 按 [GitHub 工作流](../../../.github/workflows/recipe-graph.yml) 下载 TEST-0.2.2 发布包到 `cache/release.zip`，在 `cache/base` 安装 NeoForge 21.1.267 并用 `python tools/recipe-graph/ci.py run installer_check cache/base` 检查日志。保留 `cache/base/libraries`。每轮重新校验发布包 SHA-256，从包中提取模组并应用仓库内的魔改覆盖。升级整合包时同步更新缓存及版本配置。
+3. 按 [GitHub 工作流](../../../.github/workflows/recipe-graph.yml) 下载 TEST-0.2.3 发布包到 `cache/release.zip`，在 `cache/base` 安装 NeoForge 21.1.267 并用 `python tools/recipe-graph/ci.py run installer_check cache/base` 检查日志。保留 `cache/base/libraries`。每轮重新校验发布包 SHA-256，从包中提取模组并应用仓库内的魔改覆盖。升级整合包时同步更新缓存及版本配置。
 4. 仅在已阅读并接受 [Minecraft EULA](https://aka.ms/MinecraftEULA) 且有授权的部署目录执行 `touch eula.accepted`。删除此文件可阻止后续启动。
 5. 运行 `python3 watch.py --force` 验证。通过后用 `crontab -e` 添加下面一行，按实际部署目录调整。
 

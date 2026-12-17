@@ -71,6 +71,12 @@ def washing_recipes(events):
         return {"raw": [name], "alts": [name], "count": 1, **extra}
 
     for event in events:
+        if event.get("method") == "water":
+            yield {"id": "@wash/" + event["input"], "type": "recipe_graph:water_wash",
+                   "inputs": [slot(event["input"]), slot("fluid:minecraft:water", tool=True)],
+                   "machineState": "hand", "outputs": [event["output"]], "outputCount": 1,
+                   "ok": True, "eventFile": event["file"]}
+            continue
         yield {"id": "@wash/" + event["input"], "type": "recipe_graph:cauldron_wash",
                "inputs": [slot(event["input"]), slot("minecraft:water_bucket", tool=True),
                           slot("minecraft:cauldron", machine=True)],

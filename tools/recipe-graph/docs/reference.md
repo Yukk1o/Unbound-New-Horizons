@@ -13,7 +13,7 @@
 
 GitHub Actions 和 Docker 共用 `ci.py collect --server <实例目录>` 和 `ci.py render --out <数据目录>`。服务端已导出时可给 collect 加 `--compare`。并行启动的 Docker 先采集，再等服务端导出后对账。用 `runtime_graph.py` 准备运行时数据后再 render。单独执行 render 只生成报告及检查掉落物依赖，最后需执行 `cycle_gate.py` 检查循环。
 
-`ci_profile.json` 统一指定发布包 URL、哈希、Minecraft 和 NeoForge 版本、客户端模组排除表、服务端配置文件、交互探针和规则文件。可用环境变量 `RECIPE_CI_PROFILE` 指向另一份配置，规则路径相对配置文件解析。scenario 为 null 时不生成模拟场景，interactionProbe 为 null 时不安装 UBNH 实测脚本。当前仅验证 UBNH TEST-0.2.2 的底表、脚本、安装兼容处理及导出器。升级版本仍需更新对应底表和 Docker 缓存。
+`ci_profile.json` 统一指定发布包 URL、哈希、Minecraft 和 NeoForge 版本、客户端模组排除表、服务端配置文件、交互探针和规则文件。可用环境变量 `RECIPE_CI_PROFILE` 指向另一份配置，规则路径相对配置文件解析。scenario 为 null 时不生成模拟场景，interactionProbe 为 null 时不安装 UBNH 实测脚本。当前仅验证 UBNH TEST-0.2.3 的底表、脚本、安装兼容处理及导出器。升级版本仍需更新对应底表和 Docker 缓存。
 
 ## 特殊获取途径
 
@@ -162,7 +162,7 @@ node tools/recipe-graph/legacy/analyze.mjs --input tools/recipe-graph/out/ubnh_r
 
 ## FTB Quests 与工艺旁路
 
-先运行 collect.py 和 mobdrops.py。有 config/ftbquests/quests/chapters 时直接读取仓库任务，否则使用 data/quests.json（TEST-0.2.2 快照）。以下命令检查任务并导出带任务的页面。已有掉落模拟结果时，可以在第二行追加 --simulation tools/recipe-graph/out/simulation.json。
+先运行 collect.py 和 mobdrops.py。有 config/ftbquests/quests/chapters 时直接读取仓库任务，否则使用 data/quests.json（TEST-0.2.3 快照）。以下命令检查任务并导出带任务的页面。已有掉落模拟结果时，可以在第二行追加 --simulation tools/recipe-graph/out/simulation.json。
 
     python tools/recipe-graph/ci.py run quest_check
     python tools/recipe-graph/ci.py run visualize --quests tools/recipe-graph/out/quest_report.json
@@ -454,7 +454,7 @@ python ci.py run forestry /path/to/forestry-1.21.1-3.0.0-alpha9.jar
 
 本地对比可运行 `python ci.py run runtime_trend out/runtime_diff.json --previous 上次的runtime_diff.json --summary out/trend.md`。静态采集根据已安装的模组 ID 估计 `neoforge:item_exists` 的物品命名空间是否可用。跨命名空间注册和具体版本约束仍需核对服务端快照。条件排除记录见 `inactive_recipes.json`。
 
-GitHub Actions 的 collect 任务使用离线数据快照。runtime 任务仅在仓库管理者已接受 Minecraft EULA 并设置 Actions 变量 `MINECRAFT_EULA=true` 后，才在默认分支或 codex/recipe-graph 分支执行，PR 不启动服务端。它从上游 TEST-0.2.2 Release 下载整合包并验证 SHA-256，过滤客户端模组，用当前仓库 kubejs 和 patched-mods 覆盖，在回环地址启动一次 NeoForge 21.1.267。收到完整快照后发送 stop，用同一批服务端 JAR 做静态采集与对账。下载 recipe-graph-runtime 产物查看结果。升级版本时同步调整工作流中的发布地址、ci_server.py 中的校验值及加载器版本。coremod 默认使用发布包内版本，未自动编译本地 Java 源码。
+GitHub Actions 的 collect 任务使用离线数据快照。runtime 任务仅在仓库管理者已接受 Minecraft EULA 并设置 Actions 变量 `MINECRAFT_EULA=true` 后，才在默认分支或 codex/recipe-graph 分支执行，PR 不启动服务端。它从上游 TEST-0.2.3 Release 下载整合包并验证 SHA-256，过滤客户端模组，用当前仓库 kubejs 和 patched-mods 覆盖，在回环地址启动一次 NeoForge 21.1.267。收到完整快照后发送 stop，用同一批服务端 JAR 做静态采集与对账。下载 recipe-graph-runtime 产物查看结果。升级版本时同步调整项目配置中的发布地址、校验值及加载器版本。coremod 默认使用发布包内版本，未自动编译本地 Java 源码。
 
 ### 服务端图与日志
 
@@ -464,7 +464,7 @@ runtime 任务把独立的服务端图写入 out/live。runtime_graph.py 按服�
 
 server_errors.json 按资源 ID 聚合服务端错误并保留原始消息和出现次数。任务通过只表示服务端完成导出和分析，不表示日志没有错误。
 
-### TEST-0.2.2 服务端兼容处理
+### TEST-0.2.3 服务端兼容处理
 
 `server_compat.py` 在 CI 临时服务端安装 NeoForge 后、首次启动前运行。它仅处理哈希与指定发布包一致的 JAR 副本，保留原压缩包及自定义替换版本。LTXI 的渲染混入与 LDLib 的渲染器脚本绑定限制在客户端。未安装联动模组时跳过对应接口的掉落表和蜜蜂配方。移除未注册的 grinding 占位记录及已有新版切片配方的旧记录。改动清单在 `compat.json`。本地直接使用原始发布包不会自动执行这些处理。
 
@@ -508,7 +508,9 @@ python ci.py run cycle_gate out/live --mode strict
 
 - 采集阶段按 NeoForge 全局掉落修改器列表及 KubeJS 数据覆盖解析 IE 的附加掉落。内置快照从 IE 12.4.2-194 读取，文件为 `data/ie_loot.json`。矮草和高草根据群系里的随机植被生成特征定位。未支持的掉落条件不放行。
 - AE2 19.2.20 的陨石由 Java 放置。检查结构集、群系、维度、`worldGen.spawnPressesInMeteorites`、挖掘工具和方块战利品表。默认值取自这个版本的配置定义。模板由最终的 `ae2:inscriber_presses` 标签展开。配置关闭后仍有陨石石材。
-- 沙盒对含水锅判断的右键回调用脚本中出现的物品 ID 试算。KubeJS 2101.7.2-build.381 的 KubeEvent.cancel 抛出 EventExit。只有三个水位都在回调退出前消耗一件、下降一格并发放相同产物，且事件已取消，才生成洗粉边。要求炼药锅和可补水的水桶。未模拟雨水或自动补水。
+- TEST-0.2.3 的沙盒执行丢水洗矿的 `LevelEvents.tick` 回调。只有单件和 7 件都等量转换、干地对照不变，才添加需要水环境的洗净边。水不消耗。
+- 铁傀儡掉落模拟也将水设为开局环境，并允许开局丢水洗矿。
+- 对旧版含水锅判断的右键回调用脚本中出现的物品 ID 试算。KubeJS 2101.7.2-build.381 的 KubeEvent.cancel 抛出 EventExit。只有三个水位都在回调退出前消耗一件、下降一格并发放相同产物，且事件已取消，才生成洗粉边。要求炼药锅和可补水的水桶。未模拟雨水或自动补水。
 - 服务端图使用实际导出的配方和标签。世界生成与事件依据数据文件、对应版本代码和沙盒推导，未在世界里实际采集或操作。合成之外的来源不写入 RecipeManager 对账。
 
 ### 首件依赖核对和交互覆盖
@@ -525,7 +527,9 @@ python ci.py run cycle_gate out/live --mode strict
 
 ### 服务端交互验证
 
-`python ci.py run ci_server --prepare` 只在临时实例安装 `profiles/ubnh/interaction_probe.js`，从该实例的矿链脚本读取水锅映射。测试使用 NeoForge 模拟玩家，在服务端触发主手右键方块事件。装入两份输入，在一至三格水位分别记录事件取消状态、方块状态和背包。每档另测木棍作为对照。合格的洗净结果应消耗一份输入和一格水，并新增一份指定产物。若未全部满足，服务端检查退出码为 5，即使没有循环也会失败。
+`python ci.py run ci_server --prepare` 只在临时实例安装 `profiles/ubnh/interaction_probe.js`，从临时实例读取洗矿表。在隔离格中投放真实物品实体，逐项验证水中单件、7 件和干地 7 件，并以木棍作负对照。实测失败的洗净边从运行时图移除，检查返回 5。样本缺失、对照失效或静态映射不一致会中止核验。
+
+旧版水锅测试使用 NeoForge 模拟玩家，在服务端触发主手右键方块事件。装入两份输入，在一至三格水位分别记录事件取消状态、方块状态和背包。每档另测木棍作为对照。合格的洗净结果应消耗一份输入和一格水，并新增一份指定产物。若未全部满足，服务端检查退出码为 5，即使没有循环也会失败。
 
 高级装配机使用已知的九宫格样本，调用当前配方管理器匹配并组装结果。两种中压电路、低压电路、空电路槽和空传感器槽分别记录。该测试不模拟设备运行、供电或物料生产。服务端也在已加载战利品表中查找目标物品和物品标签，使用钻石条目作正对照，并核对任务直接物品奖励。交易取样范围见首件风险检查。未覆盖自定义战利品修改器、命令奖励和其他事件来源。
 

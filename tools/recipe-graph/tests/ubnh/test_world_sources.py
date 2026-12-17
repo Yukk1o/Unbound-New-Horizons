@@ -106,6 +106,15 @@ class WorldTests(unittest.TestCase):
                 (root / (k + ".json")).write_text(json.dumps(value))
             (root / "server_scripts").mkdir()
             (root / "server_scripts/test.js").write_text("""
+            LevelEvents.tick(e => {
+              const it=e.level.entities.iterator()
+              while(it.hasNext()){
+                const ent=it.next(), stack=ent.getItem()
+                if(ent.isInWater() && stack.id==='x:ore')ent.setItem(Item.of('x:dust',stack.getCount()))
+                if(ent.isInWater() && stack.id==='x:loss')ent.setItem(Item.of('x:dust',1))
+                if(stack.id==='x:dry')ent.setItem(Item.of('x:dust',stack.getCount()))
+              }
+            })
             BlockEvents.rightClicked(e => {
               if(e.block.id !== 'minecraft:water_cauldron')return
               if(e.item.id === 'x:interrupted')e.cancel()
@@ -125,7 +134,10 @@ class WorldTests(unittest.TestCase):
             self.assertEqual(result["interactions"]["exits"][0]["inputs"], ["x:interrupted"])
             self.assertEqual(result["interactions"]["tools"]["x:cable"], ["x:cutter"])
             events = result["washing"]
-            row, = washing_recipes(events)
+            row, water = sorted(washing_recipes(events), key=lambda r: r["type"])
+            self.assertEqual(water["outputs"], ["x:dust"])
+            self.assertEqual([s["alts"][0] for s in water["inputs"]], ["x:ore", "fluid:minecraft:water"])
+            self.assertTrue(water["inputs"][1]["tool"])
             self.assertEqual(row["outputs"], ["x:clean"])
             self.assertEqual([s["alts"][0] for s in row["inputs"]],
                              ["x:dirty", "minecraft:water_bucket", "minecraft:cauldron"])
