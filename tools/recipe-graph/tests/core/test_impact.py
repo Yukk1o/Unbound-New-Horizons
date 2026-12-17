@@ -39,6 +39,30 @@ class ImpactTests(unittest.TestCase):
         edits[0]["op"] = "alternative"
         self.assertEqual(impact(self.report, edits[:1])["lost"]["total"], 0)
 
+    def test_cycle_changes_and_retained_machine_slot(self):
+        disabled = self.report.recipes.pop('d')
+        self.data['health']['cycleProbes'] = ['goal']
+        change = {'op': 'replace', 'recipe': 'b', 'from': 'tool', 'to': 'goal'}
+        result = impact(self.report, [change])
+        self.assertEqual(result['dependencyCycles']['created'], 1)
+        self.assertEqual(result['dependencyCycles']['entered']['rows'], ['goal'])
+        self.assertEqual(result['applied'][0]['missingSlots'], [dict(slot=2, raw=['goal'], count=1, unit=None, machine=True)])
+        self.assertEqual(result['targets']['goal']['producers']['rows'][0]['missingSlots'], result['applied'][0]['missingSlots'])
+        self.assertTrue(result['dependencyCycles']['probes']['rows'][0]['after'])
+        self.report.recipes['d'] = disabled
+        self.data['health']['blockedRecipes'] = {'d': 'unknown recipe'}
+        self.assertEqual(impact(self.report, [change])['dependencyCycles']['created'], 0)
+
+    def test_removing_a_loop_does_not_supply_a_missing_input(self):
+        del self.data['recipes']['d']
+        self.data['recipes']['b'][1][1][0:2] = [['goal'], ['goal']]
+        self.data['recipes']['c'][1].append([['missing'], ['missing'], 20, 'mB', False, False])
+        del self.report.routes['goal']
+        result = impact(Report(self.data), [{'op': 'replace', 'recipe': 'b', 'from': 'goal', 'to': 'missing'}])
+        self.assertEqual(result['dependencyCycles']['cleared'], 1)
+        self.assertFalse(result['targets']['goal']['after'])
+        self.assertEqual(result['gained']['total'], 0)
+
     def test_fail_closed(self):
         for changes in [[], [{"op": "disable", "recipe": "d"}],
                         [{"op": "disable", "type": "craft", "output": "part"}],

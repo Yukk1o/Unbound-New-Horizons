@@ -2,22 +2,61 @@
 from recipe_graph.graph.mobdrops import build_routes, index_graph
 
 
-def impact(report, changes, *, focus=None):
+def dependency_impact(report, original, edited, before, after, excluded):
+    """Compare mandatory groups before whitelisting. A changed proof need not mean a broken loop."""
+    from recipe_graph.checks.cycle_gate import dependencies, required_loop
+
+    def groups(active, routes):
+        rows = {**excluded, **active}
+        producers = {}
+        for rid, row in rows.items():
+            for item in row['outputs']:
+                producers.setdefault(item, []).append(rid)
+        graph = dict(recipes=rows, producers=producers, routes=routes, mobSources=report.data.get('drops', {}))
+        return {r['item']: r for r in dependencies(graph)}
+
+    old, new = groups(original, before), groups(edited, after)
+    prior = {x for r in old.values() for x in r['inputs']}
+    current = {x for r in new.values() for x in r['inputs']}
+    changes = []
+    for key in sorted(old.keys() | new.keys()):
+        a, b = old.get(key, {}).get('inputs', {}), new.get(key, {}).get('inputs', {})
+        if a != b:
+            changes.append(dict(anchor=key, before=len(a), after=len(b),
+                                changedItems=report.page(sorted(x for x in a.keys() | b.keys() if a.get(x) != b.get(x))),
+                                path=new.get(key, {}).get('path', [])))
+    def closed(groups, item):
+        return any(required_loop(r['inputs'], item, ()) for r in groups.values() if item in r['inputs'])
+
+    probes = [dict(item=item, before=closed(old, item), after=closed(new, item), reachable=item in after)
+              for item in report.health.get('cycleProbes', [])]
+    return dict(before=len(old), after=len(new), beforeMembers=len(prior), afterMembers=len(current),
+                cleared=sum(current.isdisjoint(r['inputs']) for r in old.values()),
+                created=sum(prior.isdisjoint(r['inputs']) for r in new.values()),
+                released=report.page(sorted(prior - current)), entered=report.page(sorted(current - prior)),
+                changes=report.page(changes), probes=report.page(probes))
+
+
+def impact(report, changes, *, focus=None, compare_cycles=True):
     solver = report.info.get("solver")
     if not solver:
         raise ValueError("报告缺少求解快照，请用新版 ci.py 重新生成")
     if not isinstance(changes, list) or not 1 <= len(changes) <= 32:
         raise ValueError("需要 1 到 32 个变更组成的数组")
     inactive = set(solver["inactive"])
-    recipes, tags = {}, {}
+    recipes, tags, excluded = {}, {}, {}
     for rid, (kind, inputs, outputs, *_) in report.recipes.items():
         slots = []
-        for alts, raw, *_ in inputs:
+        for alts, raw, count, unit, machine, tool in inputs:
             if len(raw) == 1 and raw[0].startswith("#") and alts:
                 tags.setdefault(raw[0], set()).add(tuple(sorted(alts)))
-            slots.append({"alts": alts, "raw": raw})
-        if rid not in inactive:
-            recipes[rid] = {"id": rid, "type": kind, "inputs": slots, "outputs": outputs}
+            slots.append(dict(alts=alts, raw=raw, count=count, unit=unit, machine=machine, tool=tool))
+        row = dict(id=rid, type=kind, inputs=slots, outputs=outputs)
+        if rid in inactive:
+            excluded[rid] = dict(row, blockedReason=report.health.get('blockedRecipes', {}).get(rid))
+        else:
+            recipes[rid] = row
+    original = recipes.copy()
 
     def solve():
         rows = list(recipes.values())
@@ -82,7 +121,7 @@ def impact(report, changes, *, focus=None):
         matches = [j for j, s in enumerate(slots) if s["raw"] == [change["from"]]]
         if len(matches) != 1:
             raise ValueError(f"{rid} 匹配到 {len(matches)} 个输入槽，无法唯一替换")
-        slots[matches[0]] = slot(change["to"])
+        slots[matches[0]] = {**slots[matches[0]], **slot(change["to"])}
         key = rid if op == "replace" else new_id
         recipes[key] = dict(row, id=key, inputs=slots)
         applied.append(dict(change, recipe=rid, effectiveId=key))
@@ -105,8 +144,26 @@ def impact(report, changes, *, focus=None):
         targets[focus] = {"before": focus in before, "after": focus in after,
                           "phase": after[focus][0] if focus in after else None,
                           "via": after[focus][1] if focus in after else None}
-    return {"simulation": True, "applied": applied, "targets": targets,
+    def missing(row):
+        return [dict(slot=i, raw=s['raw'], count=s.get('count'), unit=s.get('unit'), machine=bool(s.get('machine')))
+                for i, s in enumerate(row['inputs'], 1) if after.keys().isdisjoint(s['alts'])]
+
+    for change in applied:
+        row = recipes.get(change['effectiveId'])
+        if row:
+            change['missingSlots'] = missing(row)
+            change['outputs'] = row['outputs']
+    if compare_cycles:
+        blockers = {item: [] for item in targets if item not in after}
+        for rid, row in recipes.items():
+            for item in row['outputs']:
+                if item in blockers:
+                    blockers[item].append(dict(recipe=rid, missingSlots=missing(row)))
+        for item, rows in blockers.items():
+            targets[item]['producers'] = report.page(rows)
+    cycles = dependency_impact(report, original, recipes, before, after, excluded) if compare_cycles else None
+    return {"simulation": True, "applied": applied, "targets": targets, "dependencyCycles": cycles,
             "before": len(before), "after": len(after), "gained": report.page(sorted(gained)),
             "lost": report.page(sorted(lost)), "questItemChanges": report.page(quests),
             "phaseChanges": report.page([{"id": x, "before": before[x][0], "after": after[x][0]} for x in changed]),
-            "scope": "仅计算资源可达性和任务物品条件，未验证机器兼容性、数量、供电或任务完成状态。"}
+            "scope": "计算可达性、任务物品条件及白名单前的必需依赖组，未验证机器兼容性、数量、供电或任务完成状态。"}

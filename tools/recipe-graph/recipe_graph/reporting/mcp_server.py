@@ -62,7 +62,7 @@ def create_server(path):
 
     @server.tool(annotations=readonly)
     def simulate_impact(changes: list[dict], limit: int = 6, offset: int = 0) -> dict[str, Any]:
-        """Recompute resource and quest item changes in memory. Each call starts from the original report.
+        """Recompute reachability, missing slots, quest items and mandatory cycles before exemptions in memory. Each call starts from the original report.
         Pass 1-32 changes. Use {"op":"disable","recipe":"id"} to remove a recipe.
         Use {"op":"replace","recipe":"id","from":"raw slot ID","to":"resource ID"} to swap one slot,
         or op alternative to keep the original too. A unique type and output may substitute for recipe.

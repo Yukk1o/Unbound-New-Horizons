@@ -86,6 +86,10 @@ python ci.py run diagnose suggest ltxi:t3_circuit --out out/live --max-changes 5
 
 ## 自定义影响试算
 
+只模拟替换基础激光切割机的生产设备时，运行 `python ci.py run diagnose impact --out out/live --changes profiles/ubnh/impact-laser.json`。`replace` 移除原设备要求，`alternative` 保留原配方并增加一条路线。`applied[].missingSlots` 列出调整后仍缺的原料或设备，`targets[物品].producers` 分页列出未解锁目标的有效来源与缺口。数量沿用报告记录，求解不扣库存。
+
+`dependencyCycles` 按 CI 同一算法复算白名单前的必需依赖组。`cleared` 仅统计所有成员均已退出循环的旧组，`created` 仅统计与旧组没有共同成员的新组。`changes` 按组内排序首项比较，组拆分或首项变化时结合 `released`、`entered` 判断。`probes` 对配置的首件重验全部生产路线，原回路证明不再成立时，仍需看 `reachable` 判断首件能否取得。不会更新基线或断言新机器能运行这条配方。
+
 新版 HTML 保存求解时的四组来源、掉落维度门槛和停用配方。旧版报告可继续查询，缺少求解快照时请重新运行 `python ci.py static`。先通过 `item` 和 `recipe` 核对 ID、槽位的 `raw` 和设备条件。用以下命令重放[主线四项假设](../profiles/ubnh/impact-example.json)。
 
 ```sh

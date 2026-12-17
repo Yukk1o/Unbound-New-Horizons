@@ -138,7 +138,7 @@ def suggest(report, target, rules=None, max_changes=4):
             search["truncated"] = True
         for selected in wins[:REPLAY_LIMIT]:
             changes = [candidates[k] for k in selected]
-            checked = impact(report, changes, focus=target)
+            checked = impact(report, changes, focus=target, compare_cycles=False)
             search["replayed"] += 1
             if not checked["targets"][target]["after"] or checked["lost"]["total"]:
                 raise ValueError("候选与完整图谱复算不一致，停止推荐")

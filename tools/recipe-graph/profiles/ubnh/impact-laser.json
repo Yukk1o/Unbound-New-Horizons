@@ -1,0 +1,9 @@
+[
+  {
+    "op": "replace",
+    "output": "new_horizoncore:basic_laser_cutter",
+    "type": "unbound:advanced_assembling",
+    "from": "unbound:advanced_assembler",
+    "to": "unbound:basic_assembler"
+  }
+]
