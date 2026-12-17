@@ -17,6 +17,15 @@ def click(item, level):
 
 
 class InteractionTests(unittest.TestCase):
+    def test_pack_probe_inputs_and_washing_text(self):
+        from recipe_graph.adapters.project.probe import first_crafts
+        from recipe_graph.reporting.display import build
+        row, = first_crafts(dict(crafts=[dict(target="machine", circuit="chip", sensor="minecraft:air")]))
+        self.assertEqual("kubejs:advanced_sensor", row["omit"])
+        labels = build({})
+        self.assertIn("污浊粉", labels["zh_cn"]["processes"]["recipe_graph:water_wash"]["note"])
+        self.assertIn("water", labels["en_us"]["processes"]["recipe_graph:water_wash"]["note"])
+
     def test_install_copies_literal_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

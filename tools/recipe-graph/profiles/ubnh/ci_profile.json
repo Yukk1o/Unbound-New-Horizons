@@ -5,6 +5,7 @@
   "projectRoot": "../../../..",
   "snapshots": "data",
   "aliases": "aliases.json",
+  "display": "display.json",
   "exportFile": "ubnh_recipes.json",
   "machines": "machines.json",
   "serverFolders": ["config", "defaultconfigs"],

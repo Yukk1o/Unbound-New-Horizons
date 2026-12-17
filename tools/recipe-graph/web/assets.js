@@ -40,7 +40,7 @@ function activateAssets(extra,initial=false){
    names:Object.fromEntries(['zh_cn','en_us'].map(lang=>[lang,{...embeddedAssets.names[lang],...extra.names[lang]}])),
    stats:{...extra.stats,clients:extra.stats.clients+embeddedAssets.stats.clients,archives:extra.stats.archives+embeddedAssets.stats.archives}}
  }else activeAssets=extra||embeddedAssets
- dict=Object.fromEntries(['zh_cn','en_us'].map(lang=>[lang,{...data.names[lang],...activeAssets.names?.[lang]}]))
+ names.setAssets(activeAssets.names)
  indexTerms();assetsSummary()
  if(initial)return
  const pos=branchState()

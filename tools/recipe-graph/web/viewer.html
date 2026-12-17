@@ -120,48 +120,25 @@ const R=data.recipes, cfg=data.config
 for(const tag of document.querySelectorAll('.packLabel'))tag.textContent=tag.title=data.pack
 document.title+=' · '+data.pack
 const packKey=data.pack.toLowerCase()
-const aliases=Object.assign(Object.create(null),data.aliases||{})
-let dict=data.names
-Object.assign(aliases,{'recipe_graph:water_wash':'丢水洗净','recipe_graph:cauldron_wash':'炼药锅洗净','recipe_graph:mine':'自然采掘','recipe_graph:salvage':'遗迹拆取','recipe_graph:travel':'前往维度','@ability/silk_touch':'精准采集（需确认）'})
-for(const [id,name] of Object.entries(data.mining.dimensions||{}))aliases['@dim/'+id]=name
-aliases['recipe_graph:fill']='装桶'
-aliases['recipe_graph:drain']='倒出并返还空桶'
-aliases['recipe_graph:build']='多方块建造'
-aliases['recipe_graph:upgrade']='原地升级与采回'
-for(const [key,s] of Object.entries(data.structures||{}))aliases['@built/'+key]='多方块 · '+s.name
+__NAMES_JS__
+const names=resourceNames(data,reportData.display||{})
 const locale=$('locale')
 try{const prev=localStorage.getItem(packKey+'-name-language');if(['zh_cn','en_us','id'].includes(prev))locale.value=prev}catch{}
-const pretty=x=>x.split(':').pop().replaceAll('_',' ')
-function label(x){
- if(locale.value==='id')return x
- if(x==='recipe_graph:material_cast')return '材料浇铸 · 实测'
- if(x.startsWith('@material/')){
-  const [,part,material]=x.split('/')
-  return label(material)+' · '+label(part)
- }
- if(x.startsWith('@bee/'))return '蜂种 · '+x.slice(5)
- if(x==='recipe_graph:hive')return '采集野生蜂巢'
- if(x==='recipe_graph:bee_mutation')return '蜜蜂杂交'
- if(x==='recipe_graph:apiary')return '蜂箱养殖'
- if(x.startsWith('@blueprint/'))return label(x.slice(11))+'蓝图'
- if(x==='recipe_graph:cyber_wither')return '召唤并击败改造凋灵'
- if(x==='recipe_graph:cyber_scan')return '义体扫描'
- if(x==='recipe_graph:condenser')return '物质聚合 · 奇点模式'
- if(x.startsWith('@surface/')){
-  const [,dim,...parts]=x.split('/')
-  return label(parts.join('/'))+'表面 · '+label('@dim/'+dim)
- }
- if(x==='recipe_graph:surface')return '寻找地表方块'
- if(x==='enderio:fire_crafting')return '世界交互 · 火焰合成'
- if(x.startsWith('@ability/mine/'))return '采掘等级未确认 · '+label(x.slice(14))
- if(x.startsWith('@dim/')&&!aliases[x])return '入口未配置 · '+x.slice(5)
- if(locale.value==='zh_cn')return dict.zh_cn[x]||aliases[x]||dict.en_us[x]||pretty(x)
- return dict.en_us[x]||pretty(x)
-}
-const processName=x=>locale.value==='zh_cn'&&aliases[x]?aliases[x]:label(x)
-const mobLabel=x=>locale.value==='id'?x:dict[locale.value]['@'+x]||label(x)
+const language=()=>locale.value==='id'?'zh_cn':locale.value
+const display=()=>reportData.display?.[language()]||{}
+const label=x=>names.resolve(x,locale.value)
+const processName=label
+const mobLabel=x=>names.entity(x,locale.value)
 const named=x=>label(x)===x?x:label(x)+' · '+x
-const terms=x=>[x,dict.zh_cn[x],dict.en_us[x],aliases[x],pretty(x)].filter(Boolean).map(v=>v.toLowerCase())
+const terms=names.terms
+function displayRows(parent,rows){
+ for(const row of rows||[]){
+  const text=names.parts(row.text,locale.value)
+  if(row.item)resourceRow(parent,row.item,{title:text})
+  else el('p',parent,text,row.warning?'bad':'')
+  if(row.code)el('code',parent,row.code)
+ }
+}
 locale.onchange=()=>{
  try{localStorage.setItem(packKey+'-name-language',locale.value)}catch{}
  clearSearch();invalidateReport();refreshQuestLabels();render(branchState())
@@ -434,23 +411,11 @@ function draw(state){
  }else{
   const [type,,outs]=R[selected]
   mid.push({id:type,role:reason(selected),process:true,sub:selected})
-  if(type==='recipe_graph:cyber_wither')el('p',detail,'非和平难度下，用 4 个召唤基座方块和 3 个改造凋灵骷髅头召唤。仅表示实测可能掉落，未评估战斗能力。')
-  if(type==='recipe_graph:cyber_scan')el('p',detail,'扫描仪需要对应义体和纸，默认有 50% 概率生成对应蓝图。')
-  if(type==='ae2:transform'&&R[selected][1].some(s=>s[0].includes('fluid:minecraft:water')))el('p',detail,'将材料投入水中转化。')
+  const note=display().processes?.[type]?.note
+  if(note)el('p',detail,note)
+  displayRows(detail,display().details?.[selected])
   for(const tag of data.health?.specialSources?.emptyTags?.[selected]||[])el('p',detail,'缺少可用原料标签 #'+tag,'bad')
-  if(type==='cyber_ware_port:engineering')el('p',detail,'在义体工作台拆解，按配方概率获得对应义体的蓝图。')
-  if(type==='cyber_ware_port:assembly')el('p',detail,'装配需要与目标义体匹配的蓝图。')
-  if(type==='recipe_graph:condenser')el('p',detail,'物质聚合器选择奇点模式，安装足够容量的存储组件。圆石为示例投入，未模拟批量供应。')
-  if(data.health?.specialSources?.crafts?.includes(selected))el('p',detail,'仅展示服务端试配通过的材料组合。')
-  if(data.health?.washing?.[selected]){
-   el('p',detail,type==='recipe_graph:water_wash'?'将污浊粉丢入水中，整组等量洗净，水不消耗。':'主手持污浊粉右键装水的炼药锅。每次消耗 1 份粉和 1 格水，水桶用于补水。')
-   el('code',detail,data.health.washing[selected])
-  }
-  const bee=data.bees?.[selected]
-  if(bee){
-   el('p',detail,'需要合适温湿度、花源与可繁殖蜂种。基础概率 '+(bee.chance*100).toFixed(1)+'%，未模拟基因遗传和生产速度。')
-   el('code',detail,bee.recipe||bee.species)
-  }
+  if(data.health?.washing?.[selected])el('code',detail,data.health.washing[selected])
   const origin=data.mining.sources?.[selected]
   if(origin){
    const salvage=type==='recipe_graph:salvage'
@@ -469,14 +434,6 @@ function draw(state){
   }
   else if(type==='recipe_graph:build')showStructure(detail,selected.slice(7))
   else {el('p',detail,selected);el('p',detail,type)}
-  const fire=data.health?.fireCrafting?.[selected]
-  if(fire){
-   el('p',detail,'在对应方块上方点火，等待火焰满足燃烧时间条件并熄灭，或放置火水等待随机刻。无需采集底块。')
-   if(fire.after)el('p',detail,'燃烧后底块变成 '+label(fire.after))
-   for(const [item,v] of Object.entries(fire.results)){
-    el('p',detail,label(item)+' × '+v.min+(v.min===v.max?'':'–'+v.max)+' · '+Number((v.chance*100).toFixed(2))+'%')
-   }
-  }
   for(const [index,gap] of Object.entries(data.health?.inputGaps?.[selected]||{})){
    el('p',detail,'输入槽 '+index+' · '+[gap.triageLabel,gap.label].filter(Boolean).join(' · '),'bad')
    if(gap.explanation)el('p',detail,gap.explanation)
@@ -488,7 +445,6 @@ function draw(state){
    for(const name of gap.absentMods)el('p',detail,'模组清单未列出 '+name+'，请核对兼容条件。')
   }
   const sourceId=data.diagnostics?.sources?.[selected]||selected
-  if(selected.startsWith('@material/'))el('p',detail,'实测材料分支 · '+sourceId)
   const evidence=data.runtime?.reconciliation?.[sourceId]
   if(evidence)el('p',detail,'运行时核对 · '+evidence.note)
   const blockedReason=data.health?.blockedRecipes?.[selected]

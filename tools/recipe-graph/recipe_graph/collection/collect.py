@@ -613,26 +613,15 @@ def build_mob_drops(l0_loot, l1_loot, *, counts=None, client=None):
 # ------------------------------------------------------------------
 
 def load_l0_snapshot(path):
+    from recipe_graph.adapters import ACTIVE
     with gzip.open(path, "rt", encoding="utf-8") as f:
         snap = json.load(f)
     tags_layer = snap.get("tags") or {}
     l0 = {"recipes": snap["recipes"], "tags": merge_tag_layers([tags_layer]), "mods": snap["mods"],
-          "loot_tables": snap.get("loot_tables", {})}
-    if Path(path).resolve() == DEFAULT_L0.resolve() and snap.get("format", 0) <= 3:
-        # This bundled snapshot included one tag solely from the obsolete tags/items path.
-        l0["tags"]["item"].pop("amendments:sets_on_fire", None)
-        # The original bundled snapshot flattened away NeoForge remove operations.
-        legacy = json.loads((DATA_DIR / "l0_tag_removals.json").read_text("utf8"))
-        for kind, tags in legacy.items():
-            for key, removals in tags.items():
-                apply_tag_spec(l0["tags"][kind], key, {"remove": removals})
-    from recipe_graph.sources import world_sources
-    l0["worldLoot"] = snap.get("worldLoot", {})
-    if "worldLoot" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
-        l0["worldLoot"] = world_sources.bundled(l0["mods"])
-    l0["toolParts"] = snap.get("toolParts", {})
-    if "modernfoundry" in l0["mods"] and "toolParts" not in snap and Path(path).resolve() == DEFAULT_L0.resolve():
-        l0["toolParts"] = json.loads((DATA_DIR / "tool_parts.json").read_text("utf8"))
+          "loot_tables": snap.get("loot_tables", {}), "worldLoot": snap.get("worldLoot", {}),
+          "toolParts": snap.get("toolParts", {})}
+    if ACTIVE.restore_snapshot and Path(path).resolve() == DEFAULT_L0.resolve():
+        ACTIVE.restore_snapshot(snap, l0, DATA_DIR, apply_tag_spec)
     return l0, snap.get("source", str(path)), snap.get("stats", {})
 
 
@@ -1028,12 +1017,9 @@ def main():
             eff_doc["stats"]["effectiveCount"] = len(eff_recipes)
             (out_dir / "effective_recipes.json").write_text(
                 json.dumps(eff_doc, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
-        tool_parts = dict(l0.get("toolParts", {})) if "modernfoundry" in l0["mods"] else {}
-        definitions = (kubejs_dir / "data").glob("*/tinkering/tool_definitions/**/*.json")
-        for p in definitions if "modernfoundry" in l0["mods"] else ():
-            name = p.relative_to(kubejs_dir / "data")
-            key = name.parts[0] + ":" + "/".join(name.parts[3:])[:-5]
-            tool_parts[key] = module("modernfoundry").part_ids(load_json_text(p.read_text("utf8")))
+        tool_parts = {}
+        for collect_parts in hooks(l0["mods"], "tool_parts"):
+            tool_parts.update(collect_parts(l0, kubejs_dir / "data", load_json_text))
         from recipe_graph.sources import world_sources
         config = kubejs_dir.parent / "config"
         if args.mods and (Path(args.mods).parent / "config").is_dir():

@@ -11,6 +11,33 @@ from recipe_graph.paths import DATA_DIR
 from recipe_graph.sources.spawns import biome_index
 
 CACHE = DATA_DIR / "forestry.json"
+
+
+def describe(out):
+    out.name("recipe_graph:hive", "采集野生蜂巢", "Harvest a wild hive")
+    out.name("recipe_graph:bee_mutation", "蜜蜂杂交", "Bee breeding")
+    out.name("recipe_graph:apiary", "蜂箱养殖", "Apiary production")
+    for key, species in out.matching("@bee/"):
+        out.name(key, ["蜂种 · ", out.ref(species)], ["Bee species · ", out.ref(species)])
+    for kind in ("recipe_graph:bee_mutation", "recipe_graph:apiary"):
+        out.process(kind, note=(
+            "需要合适温湿度、花源与可繁殖蜂种。未模拟基因遗传和生产速度。",
+            "Requires a suitable climate, flowers and fertile bees. Genetics and production speed were not simulated."))
+    for rid, bee in out.data.get("bees", {}).items():
+        chance = f"{bee['chance']:.1%}"
+        out.detail(rid, "基础概率 " + chance, "Base chance " + chance,
+                   code=bee.get("recipe") or bee.get("species"))
+    state = out.mining.get("extensions", {}).get("forestry", {})
+    if "stock" in state:
+        stock = len(state["stock"])
+        breeding = state["counts"].get("recipe_graph:bee_mutation", 0)
+        apiary = state["counts"].get("recipe_graph:apiary", 0)
+        skipped = state["skipped"].get("conditionalOrUnsupported", 0)
+        missing = state["missingParents"]
+        out.fact(f"林业 · 蜂种 {stock} · 杂交路线 {breeding} · 养殖路线 {apiary} · 条件未解析 {skipped} · 缺少亲本 {missing}",
+                 f"Forestry · Species {stock} · Breeding routes {breeding} · Apiary routes {apiary} · Unresolved conditions {skipped} · Missing parents {missing}")
+
+
 JAR = "forestry-1.21.1-3.0.0-alpha9.jar"
 SHA = "ca8ff93615afc4b2c087c72f07e4996ac7fc59768c6a44f80a366f79dba0d11f"
 # ApicultureForestryPlugin.addDrop, HiveDefinition and BlockBeeHive.getDrops.

@@ -1,3 +1,16 @@
+def describe(out):
+    out.name("recipe_graph:condenser", "物质聚合 · 奇点模式", "Matter condenser · Singularity mode")
+    out.process("recipe_graph:condenser", note=(
+        "物质聚合器选择奇点模式，安装足够容量的存储组件。圆石为示例投入，未模拟批量供应。",
+        "Use singularity mode with a large enough storage component. Cobblestone is an example input. Bulk supply was not simulated."))
+    for rid in out.by_type.get("ae2:transform", []):
+        if any("fluid:minecraft:water" in slot[0] for slot in out.rows[rid][1]):
+            out.detail(rid, "将材料投入水中转化。", "Drop the ingredients into water to transform them.")
+    if cost := out.special.get("singularity"):
+        out.fact(f"奇点 · 聚合阈值 {cost}", f"Singularity · Condensation threshold {cost}",
+                 section="special", item="ae2:singularity")
+
+
 def condenser(cost, products):
     # CondenserBlockEntity.getStorage() = component bytes * 8.
     # CondenseItemHandler.addPower(stack.getCount()). Cobblestone is one witness.

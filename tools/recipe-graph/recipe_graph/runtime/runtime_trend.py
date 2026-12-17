@@ -96,7 +96,7 @@ def main():
         if empty:
             lines.append(f'- 其中 {empty} 条运行时仅编码为空对象，不能据此推断原料或产物已被删除。')
     if current.get('renumbered'):
-        lines.append(f"- 压板机镜像有 {len(current['renumbered'])} 条仅编号互换，逐条对应见 `runtime_diff.json` 的 `renumbered`。")
+        lines.append(f"- 镜像配方有 {len(current['renumbered'])} 条仅编号互换，逐条对应见 `runtime_diff.json` 的 `renumbered`。")
     lines.append('完整增减清单见 `runtime_trend.json`。')
     args.current.with_name('runtime_trend.json').write_text(json.dumps(output, ensure_ascii=False, indent=2), 'utf8')
     with args.summary.open('a', encoding='utf8') as f:

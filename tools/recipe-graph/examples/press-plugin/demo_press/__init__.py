@@ -3,6 +3,11 @@ PLUGIN_API = 1
 MOD_ID = "demo_press"
 
 
+def describe(out):
+    out.name("demo_press:press", "示例压板", "Demo pressing")
+    out.process("demo_press:press", input=("坯料", "Blank"))
+
+
 def valid(kind, raw):
     return (kind == "demo_press:press" and set(raw) <= {"type", "feed", "product"}
             and all(isinstance(raw.get(k), str) and ":" in raw[k] and not raw[k].startswith("#")

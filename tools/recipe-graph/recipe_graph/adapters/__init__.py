@@ -24,6 +24,8 @@ class Adapter:
     creatures: str | None = None
     probes: dict[str, ModuleType] = field(default_factory=dict)
     compat: Callable | None = None
+    describe: Callable | None = None
+    restore_snapshot: Callable | None = None
     solidifier: Callable | None = None
     extensions: dict[str, str] = field(default_factory=dict)
     resources: dict[str, re.Pattern] = field(default_factory=dict)

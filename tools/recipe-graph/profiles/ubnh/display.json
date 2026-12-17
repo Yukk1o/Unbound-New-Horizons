@@ -1,0 +1,10 @@
+{
+  "zh_cn": {
+    "recipe_graph:water_wash": { "note": "将污浊粉丢入水中，整组等量洗净，水不消耗。" },
+    "recipe_graph:cauldron_wash": { "note": "主手持污浊粉右键装水的炼药锅。每次消耗 1 份粉和 1 格水，水桶用于补水。" }
+  },
+  "en_us": {
+    "recipe_graph:water_wash": { "note": "Drop dirty dust into water. The whole stack is washed without consuming water." },
+    "recipe_graph:cauldron_wash": { "note": "Use dirty dust on a water cauldron with your main hand. Each use costs one dust and one level of water. Refill with a water bucket." }
+  }
+}

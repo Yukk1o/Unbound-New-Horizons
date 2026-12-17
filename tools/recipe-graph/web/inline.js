@@ -10,19 +10,13 @@ function slotItem(slot,rid,index,view,preferred,usage=false){
  return [usage&&preferred,recorded].find(x=>x&&slot.alts.includes(x))||
   slot.alts.find(x=>availableIn(view,x))||slot.alts[0]||slot.raw?.[0]||'空槽'
 }
-function toolRole(type,rid){
- if(type==='recipe_graph:water_wash')return '水环境'
- if(type==='recipe_graph:upgrade')return '采回工具'
- if(data.health?.fireCrafting?.[rid])return '触发方式'
- if(data.mining.sources?.[rid])return '采掘条件'
- return type==='recipe_graph:build'?'成型工具':'工具或催化剂'
-}
 function slotRole(slot,rid,index,id){
  const type=R[rid][0], amounts=data.inputCounts?.[rid]?.[index]
+ const text=display(),process=text.processes?.[type]||{}
  const count=amounts?amounts[id]:slot.count
- const role=slot.machine?'机器前置':slot.tool?toolRole(type,rid):
-  id.startsWith('@surface/')?'世界条件':id.startsWith('@dim/')?'所在维度':type==='recipe_graph:build'?'建造材料':'原料'
- const qty=slot.tool&&type==='recipe_graph:water_wash'?' · 不消耗':count?
+ const role=slot.machine?'机器前置':slot.tool?process.tool||'工具或催化剂':
+  text.roles?.[id]||process.input||'原料'
+ const qty=slot.tool&&process.toolAmount?' · '+process.toolAmount:count?
   (slot.unit?' · '+count+' '+slot.unit:' × '+count):amounts?' · 用量待核实':''
  return role+qty+(slot.alts.length>1?' · '+slot.alts.length+' 选一':'')
 }

@@ -99,7 +99,7 @@ class FirstCopyTests(unittest.TestCase):
                                      [completed, idle, dict(completed, status='WORKING'), dict(completed, outputs=[])]],
                       structureScan=dict(targets=['machine'], checked=4, failed=['broken'],
                                          hits=[dict(item='machine', template='ruin', kind='inventory')]),
-                      crafts=[dict(target='machine', sensor='minecraft:air', circuit='chip', result=None)])
+                      firstCrafts=[dict(target='machine', omit='test:part', chip='chip', result=None)])
         graph = dict(health=dict(firstProbes=['machine','other'], interactions=dict(server=server)), routes={}, producers={})
         checks = collect(graph, {'book': {'quests': {}}})
         check = checks['machine']
@@ -109,7 +109,7 @@ class FirstCopyTests(unittest.TestCase):
         self.assertEqual(check['structureScan']['failed'], 1)
         self.assertEqual(check['structureScan']['hits'][0]['template'], 'ruin')
         self.assertIsNone(checks['other']['structureScan'])
-        self.assertEqual(check['crafts'][0]['omit'], '传感器')
+        self.assertEqual(check['crafts'][0]['omit'], 'test:part')
 
     def test_first_query(self):
         report = Report({'recipes': {}, 'views': {'graph': {}}, 'questReport': {

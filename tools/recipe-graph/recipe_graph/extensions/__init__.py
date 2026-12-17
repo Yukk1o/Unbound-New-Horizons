@@ -171,3 +171,15 @@ def hooks(mods, name):
         callback = getattr(module(key), name, None)
         if callback:
             yield callback
+
+
+def display_hooks(health):
+    """A legacy report can select built-ins, never activate an unrelated entry point."""
+    mods = dict.fromkeys(health.get("extensions", []))
+    expected = trusted().manifest(mods, SETTINGS.get("adapter"))
+    for key in select(mods):
+        name = "extensions/" + key
+        if name in expected and health.get("plugins", {}).get(name) != expected[name]:
+            continue
+        if callback := getattr(module(key), "describe", None):
+            yield callback

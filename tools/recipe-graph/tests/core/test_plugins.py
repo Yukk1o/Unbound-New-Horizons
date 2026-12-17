@@ -59,6 +59,8 @@ class PluginTests(unittest.TestCase):
         self.call("-c", """from recipe_graph.extensions import activate, for_type, infer_codecs, select
 activate(select({'other':{}}))
 assert for_type('demo_press:press') is None
+from recipe_graph.reporting.display import build
+assert 'demo_press:press' not in build({'health':{'extensions':['demo_press']}})['zh_cn']['labels']
 assert not infer_codecs([{'type':'demo_press:press'}])""")
         self.write("profile.json", '{"adapter":"sample"}')
         self.call("-c", "from recipe_graph.adapters import ACTIVE; assert 'sample:energy' in ACTIVE.energy_pools")
@@ -72,6 +74,9 @@ rec={'id':'test:recipe','type':'demo_press:press','json':{'feed':'test:iron','pr
 r=normalize_all([rec],{},enabled=enabled)[0][0]
 assert r['inputs'][0]['alts']==['test:iron'] and r['outputs']==['test:plate'], r
 assert balances(rec, {}, enabled=enabled)[1]['test:plate']==1
+from recipe_graph.reporting.display import build
+view=build({'health':{'extensions':list(enabled),'plugins':activate(enabled)}})
+assert view['en_us']['labels']['demo_press:press']=='Demo pressing'
 assert set(activate(enabled))=={'adapters/sample','extensions/demo_press'}""")
         self.assertTrue((self.root / "marker").exists())
         self.assertIn("插件与当前锁文件不一致",

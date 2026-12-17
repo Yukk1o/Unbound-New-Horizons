@@ -13,57 +13,34 @@ function evidenceSections(box,kind){
   if(probe?.result){
    const p=section('服务端交互实测',true)
    const result=probe.result
-   if(probe.water){
-    el('p',p,'丢水洗矿 '+result.cases+' 次 · 等量洗净 '+(result.states.washed||0)+' 次 · 对照通过 '+(probe.water.length-result.cases)+' 次')
+   for(const group of display().probes||[]){
     const samples=el('details',p)
-    el('summary',samples,'物品实体 · 单件、整组和对照')
-    for(const r of probe.water)el('p',samples,(r.wet?'水中':'干地')+' · '+label(r.input)+' × '+r.count+' → '+label(r.output)+' × '+r.remaining,r.state&&r.state!=='washed'?'bad':'')
-   }else{
-   el('p',p,'水锅右键 '+result.cases+' 次 · 洗净 '+(result.states.washed||0)+' 次 · 取消且无变化 '+(result.states.interrupted||0)+' 次')
-   const trials=el('details',p)
-   el('summary',trials,'模拟玩家 · 水位与背包')
-   for(const r of probe.clicks){
-    const inv=r.inventory.map(x=>label(x.item)+' × '+x.count).join('、')
-    el('p',trials,label(r.input)+' × 2 · 水位 '+r.level+' · '+(r.canceled?'已取消':'未取消')+' → '+inv)
-    el('code',trials,r.after)
+    el('summary',samples,group.title)
+    displayRows(samples,group.rows)
    }
-   }
-   const crafts=el('details',p)
-   el('summary',crafts,'高级装配机 · 工作台试配')
-   for(const r of probe.crafts){
-    const name=x=>x==='minecraft:air'?'空槽':label(x)
-    el('p',crafts,name(r.circuit)+' + '+name(r.sensor)+' → '+(r.result?label(r.result):'未匹配'))
-   }
-   el('p',p,'核对 '+probe.targets.length+' 种物品 · 战利品表 '+probe.loot.checked+' 张 · 直接及标签命中 '+(probe.loot.hits.length+result.tagHits.length)+' · 任务奖励命中 '+result.rewards.length)
+   if(probe.loot&&probe.targets)el('p',p,'核对 '+probe.targets.length+' 种物品 · 战利品表 '+probe.loot.checked+' 张 · 直接及标签命中 '+(probe.loot.hits.length+(result.tagHits?.length||0))+' · 任务奖励命中 '+(result.rewards?.length||0))
   }
   if(h.extensions?.length){
    const mods=section('已加载模组扩展 · '+h.extensions.length)
    el('p',mods,h.extensions.join(' · '))
-   const ltx=data.mining.extensions?.ltxi
-   if(ltx?.skip)el('p',mods,ltx.skip,'bad')
+   displayRows(mods,display().summary)
    for(const [item,observations] of Object.entries(h.evidence?.observations||{})){
     for(const e of observations)jump(mods,item,label(item)+' · '+label(e.machine||'@dim/'+e.dimension)+' · '+e.reason)
    }
    for(const [machine,gap] of Object.entries(h.evidence?.removedMachines||{})){
     jump(mods,machine,label(machine)+' · 合成移除 · 仅此设备加工的未解锁产物 '+Object.keys(gap.dependentOutputs).length)
    }
-   const bees=data.mining.extensions?.forestry
-   if(bees?.skip)el('p',mods,bees.skip,'bad')
-   if(bees?.stock)el('p',mods,'林业 · 蜂种 '+bees.stock.length+' · 杂交路线 '+(bees.counts['recipe_graph:bee_mutation']||0)+' · 养殖路线 '+(bees.counts['recipe_graph:apiary']||0)+' · 条件未解析 '+(bees.skipped.conditionalOrUnsupported||0)+' · 缺少亲本 '+bees.missingParents)
   }
   const src=h.specialSources
   if(src?.origin){
    const panel=section('特殊来源 · '+src.origin)
    if(src.unavailable)el('p',panel,'缺少有效实测记录','bad')
    for(const [mob,n] of Object.entries(src.drops))el('p',panel,label(mob)+' · 事件采样发现 '+n+' 种掉落 · 继承 '+label(src.parents[mob])+' 的生成维度')
-   if(src.bossDrops?.length)el('p',panel,'改造凋灵 · 召唤后可能掉落 '+src.bossDrops.length+' 种物品')
    for(const [id,tags] of Object.entries(src.emptyTags||{})){
     const item=R[id]?.[2]?.[0]
     if(item)jump(panel,item,label(item)+' · 空标签 '+tags.map(t=>'#'+t).join('、'))
    }
-   if(src.singularity)jump(panel,'ae2:singularity','奇点 · 聚合阈值 '+src.singularity)
-   el('p',panel,'匠魂试配成功 '+src.crafts.length+' 组，未匹配 '+src.unmatched.length+' 组')
-   for(const id of src.crafts)jump(panel,R[id][2][0],label(R[id][2][0]))
+   displayRows(panel,display().special)
   }
   const events=h.interactions
   if(events?.registrations?.length){
@@ -164,7 +141,7 @@ function evidenceSections(box,kind){
     }
    }
   }
-  if(h.solidifier)el('p',box,'基础固化机 · '+h.solidifier)
+  displayRows(box,display().coverage)
  }
 }
 function firstEvidence(d,check){
@@ -202,5 +179,5 @@ function firstEvidence(d,check){
   else if(trial.withoutChemical&&trial.status==='PRODUCED')el('p',t,`加工 ${trial.execution.ticks} 刻，化学品耗尽，空罐对照未启动。`)
   el('code',t,trial.error||trial.executionError||(trial.status==='NO_START'?'样本配方 · '+s.template:trial.execution?.id||s.template))
  }
- for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):c.chip==='minecraft:air'?'电路槽为空':'完整输入')+' → '+(c.result?label(c.result)+(c.count?' × '+c.count:''):'未匹配'))
+ for(const c of check.crafts)el('p',d,label(c.chip)+' · '+(c.omit?'去掉 '+label(c.omit):c.chip==='minecraft:air'?'输入槽为空':'完整输入')+' → '+(c.result?label(c.result)+(c.count?' × '+c.count:''):'未匹配'))
 }

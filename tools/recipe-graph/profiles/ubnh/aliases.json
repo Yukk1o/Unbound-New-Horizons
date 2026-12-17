@@ -1,4 +1,8 @@
 {
+  "unboundmm:assembly_foundry": { "zh_cn": "巨构装配厂", "en_us": "Assembly Foundry" },
+  "unboundmm:thermal_generator": { "zh_cn": "流体反应发电机", "en_us": "Thermal Generator" },
+  "unboundmm:vacuum_freezer": { "zh_cn": "真空冷冻机", "en_us": "Vacuum Freezer" },
+  "unboundmm:void_miner": { "zh_cn": "虚空矿机", "en_us": "Void Miner" },
   "immersiveengineering:creosote": "杂酚油",
   "immersiveengineering:coke_oven": "焦炉",
   "immersiveengineering:shaped_fluid": "有序流体合成",

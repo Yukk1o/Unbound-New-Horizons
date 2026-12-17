@@ -9,6 +9,28 @@ from recipe_graph.graph.quantities import positive
 MATERIAL_CRAFT = {"modernfoundry:crafting_shaped_materials", "modernfoundry:crafting_shapeless_materials"}
 
 
+def describe(out):
+    out.name("recipe_graph:material_cast", "材料浇铸 · 实测", "Material casting · Tested")
+    for key, body in out.matching("@material/"):
+        part, sep, material = body.partition("/")
+        if part and sep and material:
+            label = [out.ref(material), " · ", out.ref(part)]
+            out.name(key, label, label)
+    for rid, source in out.data.get("diagnostics", {}).get("sources", {}).items():
+        if rid.startswith("@material/"):
+            out.detail(rid, "实测材料分支 · " + source, "Tested material variant · " + source)
+    if out.special.get("origin"):
+        crafts = out.special.get("crafts", [])
+        unmatched = len(out.special.get("unmatched", []))
+        out.fact(f"匠魂试配成功 {len(crafts)} 组，未匹配 {unmatched} 组",
+                 f"ModernFoundry crafting trials · {len(crafts)} matched · {unmatched} unmatched", section="special")
+        for rid in crafts:
+            out.detail(rid, "仅展示服务端试配通过的材料组合。", "Only material combinations verified on the server are shown.")
+            if rid in out.rows and out.rows[rid][2]:
+                item = out.rows[rid][2][0]
+                out.fact([out.ref(item)], [out.ref(item)], item=item, section="special")
+
+
 def input_item_names(kind, tag):
     # Conventional registry paths are search hints only, never tag members.
     if kind != "modernfoundry:ore_melting":
@@ -188,6 +210,15 @@ def part_ids(data):
     return []
 
 
+def tool_parts(l0, data, decode):
+    parts = dict(l0.get("toolParts", {}))
+    for path in sorted(data.glob("*/tinkering/tool_definitions/**/*.json")):
+        name = path.relative_to(data)
+        key = name.parts[0] + ":" + "/".join(name.parts[3:])[:-5]
+        parts[key] = part_ids(decode(path.read_text("utf8")))
+    return parts
+
+
 def tool_slots(row, raw, definitions, parse_slot):
     parts = raw.get("parts_override", definitions.get(raw.get("result")))
     extras = raw.get("extra_requirements", [])
@@ -221,9 +252,10 @@ def material_stats(folder):
     if not mods.exists():
         return {}
     jar = json.loads(mods.read_text("utf8")).get("modernfoundry", {}).get("jar")
-    if not jar:
+    path = DATA_DIR / "material_stats.json"
+    if not jar or not path.is_file():
         return {}
-    snapshot = json.loads(DATA_DIR.joinpath("material_stats.json").read_text("utf8"))
+    snapshot = json.loads(path.read_text("utf8"))
     return snapshot["materials"] if jar == snapshot["jar"] else {}
 
 

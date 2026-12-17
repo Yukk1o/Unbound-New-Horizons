@@ -86,7 +86,10 @@ def validate(doc):
             for name, value in table.items():
                 require(resource(name), f"无效的资源 ID {name}")
                 if key == "aliases":
-                    require(text(value, 96) and not any(c in value for c in "<>"), f"无效的别名 {name}")
+                    labels = value if isinstance(value, dict) else {"zh_cn": value}
+                    require(labels and labels.keys() <= {"zh_cn", "en_us"}
+                            and all(text(v, 96) and not any(c in v for c in "<>") for v in labels.values()),
+                            f"无效的别名 {name}")
                 else:
                     names(value, resource, f"machinesByType.{name}")
     else:

@@ -76,11 +76,6 @@ def main():
 
 
 
-NAMES = dict(zip(
-    "alloy_smelter arcfurnace assembler auto_workbench blast_furnace bottling_machine bucket_wheel chunk_loader coke_oven crusher diesel_generator excavator excavator_full fermenter improved_blast_furnace lightning_rod metal_press mixer radio_tower refinery sawmill sheetmetal_tank shelf silo squeezer assembly_foundry thermal_generator vacuum_freezer void_miner".split(),
-    "合金窑 电弧炉 装配机 自动工作台 高炉 灌装机 斗轮 区块加载器 焦炉 粉碎机 柴油发电机 采掘机 完整采掘机 发酵机 改良高炉 避雷针 金属冲压机 混合机 无线电塔 精炼厂 锯木机 储罐 置物架 筒仓 榨油机 巨构装配厂 流体反应发电机 真空冷冻机 虚空矿机".split(), strict=True))
-
-
 def catalog(enabled=None):
     result = {}
     if enabled is None:
@@ -90,7 +85,7 @@ def catalog(enabled=None):
             provider.structures(result, CACHE, KUBE, template)
     for key, info in result.items():
         layers = info["layers"]
-        info["name"] = NAMES.get(key.split(":")[1], key)
+        info.setdefault("name", key)
         info["size"] = [len(layers[0][0]), len(layers), len(layers[0])]
         info["parts"] = dict(Counter(x for layer in layers for row in layer for x in row if x))
         info["disabled"] = "minecraft:bedrock" in info["parts"]

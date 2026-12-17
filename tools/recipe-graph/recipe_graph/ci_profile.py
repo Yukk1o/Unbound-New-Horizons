@@ -49,8 +49,8 @@ def load(path=None):
     for name in cfg["serverConfigs"]:
         if not re.fullmatch(r"config/[\w./-]+", name) or ".." in Path(name).parts:
             raise ValueError("服务端配置必须位于 config 目录内")
-    for key in ("graph", "scenario", "questRules", "audit", "whitelist", "aliases"):
-        if key in ("scenario", "aliases") and cfg.get(key) is None:
+    for key in ("graph", "scenario", "questRules", "audit", "whitelist", "aliases", "display"):
+        if key in ("scenario", "aliases", "display") and cfg.get(key) is None:
             cfg[key] = None
             continue
         cfg[key] = (path.parent / cfg[key]).resolve(strict=True)

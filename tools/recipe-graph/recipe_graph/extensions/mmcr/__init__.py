@@ -49,7 +49,7 @@ def mmcr(text):
         yield key, layers, ports
 
 
-def void_miner(raw):
+def energy_only(raw):
     if raw.get("recipe_pool") not in ACTIVE.energy_pools:
         return False
     reqs = raw.get("requirements")
@@ -71,9 +71,9 @@ BLOCKED = {"mmcr:machine_recipe": "原料或生产条件未解析"}
 
 
 def zero_input(kind, row, raw):
-    if kind == "mmcr:machine_recipe" and void_miner(raw) and row.get("structure") == raw["recipe_pool"] and any(
+    if kind == "mmcr:machine_recipe" and energy_only(raw) and row.get("structure") == raw["recipe_pool"] and any(
             s.get("machine") and s["alts"] == ["@built/" + raw["recipe_pool"]] for s in row["inputs"]):
-        return "structure", "虚空采矿需完整多方块及供电，未模拟供电能力"
+        return "structure", "该加工需完整多方块及供电，未模拟供电能力"
 
 
 def conflict_process(kind, raw, tags):

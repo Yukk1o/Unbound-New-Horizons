@@ -1,3 +1,24 @@
+def describe(out):
+    out.name("recipe_graph:cyber_wither", "召唤并击败改造凋灵", "Summon and defeat the Cyber Wither")
+    out.name("recipe_graph:cyber_scan", "义体扫描", "Cyberware scan")
+    out.process("recipe_graph:cyber_wither", note=(
+        "非和平难度下，按配方所示数量放置基座和骷髅头。实测可能掉落，未评估战斗能力。",
+        "On a non-Peaceful difficulty, place the base blocks and skulls shown. Drops are possible. Combat readiness was not assessed."))
+    out.process("recipe_graph:cyber_scan", note=(
+        "扫描仪需要对应义体和纸，生成蓝图的概率见产出。",
+        "Scan the matching implant with paper. The output shows the blueprint chance."))
+    out.process("cyber_ware_port:engineering", note=(
+        "在义体工作台拆解，按配方概率获得对应义体的蓝图。",
+        "Disassemble at the Cyberware Workbench for a chance to receive the corresponding blueprint."))
+    out.process("cyber_ware_port:assembly", note=(
+        "装配需要与目标义体匹配的蓝图。", "Assembly requires a blueprint for the target implant."))
+    for key, item in out.matching("@blueprint/"):
+        out.name(key, [out.ref(item), "蓝图"], [out.ref(item), " blueprint"])
+    if drops := out.special.get("bossDrops"):
+        out.fact(f"改造凋灵 · 召唤后可能掉落 {len(drops)} 种物品",
+                 f"Cyber Wither · {len(drops)} possible drops after summoning", section="special")
+
+
 def cyber_sources(recipes, items, tags):
     """A summoned boss is never a free mob source. Each row is one possible drop."""
     skull = "cyber_ware_port:cyber_wither_skeleton_skull"

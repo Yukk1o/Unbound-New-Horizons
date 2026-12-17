@@ -163,8 +163,12 @@ def review_step(graph, step, inactive):
 
 
 def collect(graph, quests):
+    from recipe_graph.adapters import PROBE
     health = graph.get('health', {})
     server = health.get('interactions', {}).get('server', {})
+    crafts = list(server.get('firstCrafts', ()))
+    if hasattr(PROBE, 'first_crafts'):
+        crafts.extend(PROBE.first_crafts(server))
     loot, result = server.get('loot', {}), server.get('result', {})
     trials = {r['item']: r for r in health.get('trials', [])}
     inactive = set(graph.get('solver', {}).get('inactive', []))
@@ -237,9 +241,7 @@ def collect(graph, quests):
             placement=graph.get('mining', {}).get('placements', {}).get(item),
             structureScan=structure_scan(server, item),
             machineTrials=[machine_trial(r) for r in server.get('firstMachines', []) if r['sample']['target'] == item],
-            crafts=[r for r in server.get('firstCrafts', []) if r['target'] == item] +
-                   [dict(r, chip=r['circuit'], omit='传感器' if r['sensor'] == 'minecraft:air' else None)
-                    for r in server.get('crafts', []) if r.get('target') == item])
+            crafts=[r for r in crafts if r['target'] == item])
         checks[item]["sourceScan"] = source_scan(item, checks[item], server)
     return checks
 
@@ -298,7 +300,7 @@ def describe(checks):
             elif obs.get('withoutChemical') and obs['status'] == 'PRODUCED':
                 lines.append(f"    - 加工 {obs['execution']['ticks']} 刻，化学品耗尽，空罐对照未启动")
         for r in check['crafts']:
-            case = '去掉 ' + r['omit'] if r['omit'] else '电路槽为空' if r['chip'] == 'minecraft:air' else '完整输入'
+            case = '去掉 ' + r['omit'] if r['omit'] else '输入槽为空' if r['chip'] == 'minecraft:air' else '完整输入'
             quantity = f" × {r['count']}" if r.get('count') else ''
             lines.append(f"  - 工作台实测 `{r['chip']}` · {case} → {r['result'] or '未匹配'}{quantity}")
         lines.append('  - ' + ' · '.join(title + ('未核对' if check[k] is None else str(len(check[k])))

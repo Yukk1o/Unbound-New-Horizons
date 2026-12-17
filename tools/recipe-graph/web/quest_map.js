@@ -33,7 +33,7 @@ function downloadRules(){
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 // Visit dependencies before consumers, including shared branches only once.
-const dimensionName=dim=>qr?.dimensions?.[dim]?.name||dim
+const dimensionName=dim=>label('@dim/'+dim)
 const requirementName=x=>x.startsWith('@dim/')?dimensionName(x.slice(5)):label(x)
 function routeSteps(path,target){
  const seen=new Set(),steps=[]

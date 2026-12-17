@@ -6,7 +6,7 @@ function buildingList(){
  $('heading').textContent='多方块结构 · '+Object.keys(buildings).length
  for(const [key,s] of Object.entries(buildings)){
   const id='@built/'+key
-  const b=resourceRow(panel,id,{title:s.name+' · '+s.size.join(' × '),rid:'@build/'+key})
+  const b=resourceRow(panel,id,{title:label(id)+' · '+s.size.join(' × '),rid:'@build/'+key})
   el('small',b,s.disabled?'含基岩':Object.hasOwn(data.views.graph,id)?'可达':'缺前置',!s.disabled&&Object.hasOwn(data.views.graph,id)?'ok':'bad')
   el('code',b,key)
  }
@@ -18,7 +18,7 @@ function showStructure(panel,key,view=mode,path=[]){
  const info=buildings[key],parts=Object.keys(info.parts)
  const slots=R['@build/'+key][1]
  const box=el('div',panel,null,'plan')
- el('h2',box,info.name+' · '+info.size.join(' × '))
+ el('h2',box,label('@built/'+key)+' · '+info.size.join(' × '))
  el('p',box,'宽 × 高 × 深 · '+Object.values(info.parts).reduce((a,b)=>a+b,0)+' 格 · '+info.source)
  if(info.disabled)el('p',box,'结构覆盖含基岩，按生存模式禁用。','bad')
  if(info.ports)el('p',box,'按最低接口数示例摆放，接口替换机身格。')

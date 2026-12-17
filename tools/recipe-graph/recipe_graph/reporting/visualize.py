@@ -7,7 +7,7 @@ from pathlib import Path
 from recipe_graph.graph.simulate import simulate
 from recipe_graph.collection.resource_names import catalog, lookup
 from recipe_graph.artifacts import offline
-from recipe_graph.reporting import game_resources
+from recipe_graph.reporting import display, game_resources
 
 
 
@@ -85,10 +85,7 @@ def html_page(data, reports=None, assets=None):
     from recipe_graph.packages.active import active as packages
     aliases = rule_path("aliases")
     if aliases is not None and "aliases" not in data:
-        names = json.loads(aliases.read_text("utf-8-sig"))
-        if not isinstance(names, dict) or any(not isinstance(value, str) for value in names.values()):
-            raise ValueError("aliases 必须是资源 ID 到显示名的映射")
-        data = {**data, "aliases": names}
+        data = {**data, "aliases": display.read_aliases(aliases)}
     if packages().aliases:
         data = {**data, "aliases": {**packages().aliases, **data.get("aliases", {})}}
     template = (WEB_DIR / "viewer.html").read_text(encoding="utf8")
@@ -97,10 +94,12 @@ def html_page(data, reports=None, assets=None):
         template = template.replace(f"__QUEST_{ext.upper()}__", (WEB_DIR / f"quest_map.{ext}").read_text(encoding="utf8"))
     for name in ("report.html", "report.css", "report.js", "findings.js", "evidence.js",
                  "inline.js", "branches.js", "branches.css", "assets.js", "assets.html", "assets.css",
-                 "asset_index.js"):
+                 "asset_index.js", "names.js"):
         template = template.replace('__' + name.upper().replace('.', '_') + '__',
                                     (WEB_DIR / name).read_text('utf8'))
     extra = dict(reports or {}, snapshotSha256=(data.get("runtime") or {}).get("snapshotSha256"))
+    if "display" not in extra:
+        extra["display"] = display.build(data)
     extra.setdefault("minecraft", SETTINGS.get("minecraft"))
     extra.setdefault("assetIndex", SETTINGS.get("assetIndex"))
     # Only interpolate trusted template code before inserting untrusted JSON.

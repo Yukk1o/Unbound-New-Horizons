@@ -9,6 +9,11 @@ def ore_settings(cfg):
             for name, spec in cfg.items() if isinstance(spec, dict)}
 
 
+STRUCTURE_NAMES = dict(zip(
+    "alloy_smelter arcfurnace assembler auto_workbench blast_furnace bottling_machine bucket_wheel chunk_loader coke_oven crusher diesel_generator excavator excavator_full fermenter improved_blast_furnace lightning_rod metal_press mixer radio_tower refinery sawmill sheetmetal_tank shelf silo squeezer".split(),
+    "合金窑 电弧炉 装配机 自动工作台 高炉 灌装机 斗轮 区块加载器 焦炉 粉碎机 柴油发电机 采掘机 完整采掘机 发酵机 改良高炉 避雷针 金属冲压机 混合机 无线电塔 精炼厂 锯木机 储罐 置物架 筒仓 榨油机".split(), strict=True))
+
+
 def structures(result, CACHE, KUBE, template):
     import json
     templates = json.loads(CACHE.read_text("utf8"))
@@ -18,6 +23,7 @@ def structures(result, CACHE, KUBE, template):
         if file.exists():
             layers = template(file.read_bytes())
         result["immersiveengineering:" + name] = {
+            "name": STRUCTURE_NAMES.get(name, name),
             "layers": layers, "source": "KubeJS NBT" if file.exists() else "IE NBT",
             "tools": ["immersiveengineering:hammer"]}
 

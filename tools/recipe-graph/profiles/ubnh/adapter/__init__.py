@@ -1,4 +1,5 @@
 """Pack-specific recipe, world and server conventions."""
+import json
 import re
 
 from recipe_graph.adapters import Adapter
@@ -32,7 +33,24 @@ def supplement(folder):
     return load(folder)
 
 
+def restore_snapshot(snap, l0, data, apply_tag_spec):
+    """Only the original pack snapshots need these corrections."""
+    from recipe_graph.sources import world_sources
+    if snap.get("format", 0) <= 3:
+        l0["tags"]["item"].pop("amendments:sets_on_fire", None)
+        legacy = json.loads((data / "l0_tag_removals.json").read_text("utf8"))
+        for kind, tags in legacy.items():
+            for key, removals in tags.items():
+                apply_tag_spec(l0["tags"][kind], key, {"remove": removals})
+    if "worldLoot" not in snap:
+        l0["worldLoot"] = world_sources.bundled(l0["mods"])
+    if "toolParts" not in snap and "modernfoundry" in l0["mods"]:
+        l0["toolParts"] = json.loads((data / "tool_parts.json").read_text("utf8"))
+
+
 RULES = Adapter(
+    restore_snapshot=restore_snapshot,
+    describe=probe.describe,
     normalize=normalize,
     legacy_recipes=frozenset({"endersdelight:chorus_pie_slice", "spaceploitation:grinding"}),
     defaults={

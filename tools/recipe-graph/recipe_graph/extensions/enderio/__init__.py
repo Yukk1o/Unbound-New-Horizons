@@ -1,6 +1,30 @@
 """Ender IO 8.2.14 world fire recipes. A surface is a location, not an inventory stack."""
 
 
+def describe(out):
+    out.name("recipe_graph:surface", "寻找地表方块", "Find an exposed block")
+    out.name("enderio:fire_crafting", "世界交互 · 火焰合成", "World interaction · Fire crafting")
+    for key, site in out.matching("@surface/"):
+        dim, separator, block = site.partition("/")
+        if separator and dim and block:
+            where = out.ref("@dim/" + dim)
+            out.name(key, [out.ref(block), "表面 · ", where], [out.ref(block), " surface · ", where])
+            out.role(key, "世界条件", "World condition")
+    fires = out.health.get("fireCrafting") or {}
+    if fires:
+        out.process("enderio:fire_crafting", tool=("触发方式", "Trigger"), note=(
+            "在对应方块上方点火，等待满足燃烧时间条件并熄灭，或放置火水等待随机刻。无需采集底块。",
+            "Ignite the surface and let the fire burn long enough to go out, or use Fire Water and wait for a random tick. The base stays in the world."))
+    for rid, fire in fires.items():
+        if after := fire.get("after"):
+            out.detail(rid, ["燃烧后底块变成 ", out.ref(after)], ["Block after burning · ", out.ref(after)])
+        for item, values in fire["results"].items():
+            lo, hi = values["min"], values["max"]
+            count = str(lo) if lo == hi else f"{lo}–{hi}"
+            text = [out.ref(item), f" × {count} · {values['chance']:.2%}"]
+            out.detail(rid, text, text)
+
+
 def attach_fire(rows, records, surfaces):
     sources = {}
     raw = {r["id"]: r["json"] for r in records if r.get("type") == "enderio:fire_crafting"}

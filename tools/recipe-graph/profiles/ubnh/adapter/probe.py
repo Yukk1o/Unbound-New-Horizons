@@ -101,6 +101,52 @@ def summarize(probe, tags, quests):
             "unknownTags": unknown, "rewards": rewards}
 
 
+def first_crafts(server):
+    for row in server.get("crafts", []):
+        if row.get("target"):
+            yield dict(row, chip=row["circuit"], omit="kubejs:advanced_sensor" if row["sensor"] == "minecraft:air" else None)
+
+
+def describe(out):
+    if source := out.health.get("solidifier"):
+        out.fact(f"基础固化机 · {source}", f"Basic solidifier · {source}", section="coverage")
+    probe = out.data.get("questReport", {}).get("serverProbe", {})
+    result = probe.get("result")
+    if not result:
+        return
+    for lang, text in out.text.items():
+        zh = lang == "zh_cn"
+        cases, washed = result["cases"], result["states"].get("washed", 0)
+        rows = []
+        if "water" in probe:
+            controls = len(probe["water"]) - cases
+            title = (f"丢水洗矿 {cases} 次 · 等量洗净 {washed} 次 · 对照通过 {controls} 次" if zh else
+                     f"Water washing · {cases} trials · {washed} same-count washes · {controls} controls passed")
+            for r in probe["water"]:
+                state = ("水中" if zh else "Wet") if r["wet"] else ("干地" if zh else "Dry")
+                rows.append(dict(text=[state + " · ", out.ref(r["input"]), f" × {r['count']} → ",
+                                       out.ref(r["output"]), f" × {r['remaining']}"],
+                                 warning=r.get("state", "washed") != "washed"))
+        else:
+            canceled = result["states"].get("interrupted", 0)
+            title = (f"水锅右键 {cases} 次 · 洗净 {washed} 次 · 取消且无变化 {canceled} 次" if zh else
+                     f"Cauldron · {cases} uses · {washed} washes · {canceled} canceled without change")
+            for r in probe["clicks"]:
+                state = ("已取消" if zh else "Canceled") if r["canceled"] else ("未取消" if zh else "Not canceled")
+                parts = [out.ref(r["input"]), " × 2 · ", "水位 " if zh else "Water level ", str(r["level"]), " · ", state, " → "]
+                for i, entry in enumerate(r["inventory"]):
+                    parts.extend([", " if i else "", out.ref(entry["item"]), f" × {entry['count']}"])
+                rows.append(dict(text=parts, code=r["after"]))
+        text["probes"].append(dict(title=title, rows=rows))
+        rows = []
+        for r in probe["crafts"]:
+            inputs = [out.ref(x) if x != "minecraft:air" else ("空槽" if zh else "Empty slot")
+                      for x in (r["circuit"], r["sensor"])]
+            output = out.ref(r["result"]) if r["result"] else ("未匹配" if zh else "No match")
+            rows.append(dict(text=[inputs[0], " + ", inputs[1], " → ", output]))
+        text["probes"].append(dict(title="高级装配机 · 工作台试配" if zh else "Advanced assembler · Crafting trials", rows=rows))
+
+
 def lines(probe):
     result = probe["result"]
     states, loot = result["states"], probe["loot"]
