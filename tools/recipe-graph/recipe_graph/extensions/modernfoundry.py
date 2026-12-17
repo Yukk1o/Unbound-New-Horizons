@@ -8,6 +8,17 @@ from recipe_graph.graph.quantities import positive
 MATERIAL_CRAFT = {"modernfoundry:crafting_shaped_materials", "modernfoundry:crafting_shapeless_materials"}
 
 
+def input_item_names(kind, tag):
+    # Conventional registry paths are search hints only, never tag members.
+    if kind != "modernfoundry:ore_melting":
+        return ()
+    family, _, metal = tag.partition("/")
+    if not metal:
+        return ()
+    return {"c:raw_materials": ("raw_" + metal,), "c:storage_blocks": (metal + "_block",),
+            "c:ores": (metal + "_ore", "deepslate_" + metal + "_ore")}.get(family, ())
+
+
 def material_requirements(raw):
     """Keep material predicates distinct from ordinary item/tag alternatives."""
     slots = []

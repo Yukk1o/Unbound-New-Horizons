@@ -22,6 +22,7 @@
 from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR, rule_path
 import argparse
+from recipe_graph.graph import input_gaps
 from recipe_graph.graph.quantities import effective
 from recipe_graph.graph.ingredients import EmptyPredicate, ITEM_SETS, item_choices
 from recipe_graph.extensions.kubejs import crafting_type, dynamic
@@ -486,6 +487,7 @@ def resolve_tags(recipes, tags):
                 except (KeyError, TypeError, ValueError) as exc:
                     alts = []
                     slot["unresolved"] = True
+                    slot["predicate"] = predicate
                     slot["reason"] = ("missing_tag" if isinstance(exc, KeyError) else
                                       "empty_predicate" if isinstance(exc, EmptyPredicate) else "unsupported_predicate")
             slot["alts"] = _dedupe(alts)
@@ -554,7 +556,8 @@ def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enable
         "unresolvedTags": dict(unresolved.most_common()),
         "unresolvedInputs": [
             {"id": r["id"], "type": r["type"], "slot": i, "alternatives": slot["raw"],
-             "reason": slot.get("reason", "empty_or_missing_tag")}
+             "reason": slot.get("reason", "empty_or_missing_tag"),
+             **({"predicate": slot["predicate"]} if "predicate" in slot else {})}
             for r in variants for i, slot in enumerate(r["inputs"], 1) if slot.get("unresolved")
         ],
         "zeroInput": [r["id"] for r in recipes if not r["inputs"] and "entity" not in r],
@@ -1120,6 +1123,10 @@ def main():
                             targets, config.get("startupProbes", []))
     from recipe_graph.graph.evidence import summarize
     health["evidence"] = summarize(doc, mining, machines, producers, consumers, routes, mob_items)
+    manifest = input_path.with_name("mods.json")
+    mods = json.loads(manifest.read_text("utf8")) if manifest.is_file() else None
+    health["inputGaps"] = input_gaps.explain_inputs(coverage, doc, tags, enabled, mods, routes)
+    health["inputGapCounts"] = coverage["inputGapCounts"]
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
@@ -1327,11 +1334,12 @@ def main():
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:
         L.extend(["", f"### 标签或原料条件未解析的输入槽（{len(missing_inputs)} 处）", "",
-                  "下列输入槽没有可用候选，求解时不会被当作免费原料。", "",
+                  input_gaps.summary(coverage["inputGapCounts"]), "",
+                  "同名物品、近似标签和模组清单仅供排查，不替代配方条件。运行时标签与静态配方模板可能同时使用。", "",
                   "| 配方 ID | 槽位 | 原始候选 | 原因 |", "| --- | ---: | --- | --- |"])
         for row in missing_inputs:
             labels = "、".join(f"`{v}`" for v in row["alternatives"])
-            L.append(f"| `{row['id']}` | {row['slot']} | {labels} | `{row['reason']}` |")
+            L.append(f"| `{row['id']}` | {row['slot']} | {labels} | {input_gaps.describe(row)} |")
     L.append("")
     L.append("> 每个可达目标展示一条可行路线，优先使用显式来源、普通外部来源、全部已忽略的掉落物，最后才使用待确认掉落物。不可达目标仅展示候选路径的阻塞原因。")
     L.append("> 忽略规则写在 `config.json` 的 `ignoreMobDrops`：`{\"mob\": \"minecraft:zombie\", \"item\": \"minecraft:rotten_flesh\", \"reason\": \"...\"}`，支持 `*` 与 `ns:*` 通配；`--strict` 下只要还有未忽略项就退出码 2。")
@@ -1358,6 +1366,7 @@ def main():
             lines.append(f"- …其余 {len(pending_targets) - 12} 个目标见 `mob_drops_report.md`")
         lines.append(f"- 标签：item {len(tags.get('item') or {})} / fluid {len(tags.get('fluid') or {})}，输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处、未解析 {tag_stats.get('input_slots_unresolved_tag', 0)} 处")
         if missing_inputs:
+            lines.append("- 无候选输入槽 · " + input_gaps.summary(coverage["inputGapCounts"]))
             groups = Counter(row["id"].partition(":")[0] for row in missing_inputs)
             lines.append("- 标签或原料条件未解析的输入槽按配方命名空间统计 " +
                          "、".join(f"`{k}` × {n}" for k, n in groups.most_common()) +

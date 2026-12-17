@@ -82,7 +82,8 @@ class Report:
             amounts = self.data.get("inputCounts", {}).get(rid, {}).get(str(i))
             if amounts is not None:
                 count = amounts.get(chosen[i]) if chosen and i < len(chosen) else None
-            slots.append({"slot": i + 1, "role": "machine" if machine else "tool" if tool else "input",
+            gap = self.health.get("inputGaps", {}).get(rid, {}).get(str(i + 1))
+            slots.append({**({"inputGap": gap} if gap else {}), "slot": i + 1, "role": "machine" if machine else "tool" if tool else "input",
                           "raw": raw[:self.limit], "count": count, "unit": unit,
                           **({"countByInput": self.page(sorted(amounts.items()))} if amounts is not None else {}),
                           "choices": len(alts), "examples": alts[:self.limit],
@@ -166,7 +167,7 @@ class Report:
                     missing = [s for s in rec["inputs"] if not s["reachableChoices"]]
                     gaps.append({"recipe": key, "blocked": rec["blockedReason"],
                                  "missing": [{"role": s["role"], "slot": s["slot"], "choices": s["choices"],
-                                              "examples": s["examples"]} for s in missing]})
+                                              "examples": s["examples"], **({"inputGap": s["inputGap"]} if "inputGap" in s else {})} for s in missing]})
                 gaps.sort(key=lambda g: (bool(g["blocked"]), len(g["missing"])))
                 node.update(producerCount=len(gaps), candidates=gaps[:self.limit])
                 inputs = [i for g in node["candidates"] if not g["blocked"]
@@ -184,6 +185,10 @@ class Report:
             diff = self.data.get("runtime") or {}
             return {"recipes": len(self.recipes), "reachable": len(self.routes),
                     "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
+                    "inputGapCounts": self.health.get("inputGapCounts", {}),
+                    "inputGaps": self.page([{"recipe": rid, "slot": int(i), **gap}
+                                            for rid, gaps in self.health.get("inputGaps", {}).items()
+                                            for i, gap in gaps.items()]),
                     "yieldCoverage": {"parsed": self.yields.get("parsed"), "total": self.yields.get("total"),
                                       "skipReasons": self.yields.get("skipReasons", {}),
                                       "classifiedSkips": self.page([{"recipe": rid, "reason": reason} for rid, reason in

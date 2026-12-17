@@ -194,6 +194,26 @@ if(data.health){
    el('summary',d,title)
    return d
   }
+  if(h.inputGaps&&Object.keys(h.inputGaps).length){
+   const groups=new Map()
+   for(const [id,slots] of Object.entries(h.inputGaps))for(const [index,gap] of Object.entries(slots)){
+    if(!groups.has(gap.label))groups.set(gap.label,[])
+    groups.get(gap.label).push({id,index,gap})
+   }
+   const panel=section('无候选输入槽 · '+Array.from(groups.values()).reduce((n,list)=>n+list.length,0))
+   el('p',panel,'近似标签和同名物品仅供排查。点击条目查看原配方。')
+   for(const [title,rows] of [...groups].sort((a,b)=>a[1].length-b[1].length)){
+    const group=el('details',panel)
+    el('summary',group,title+' · '+rows.length)
+    for(const {id,index,gap} of rows){
+     const output=R[id]?.[2]?.[0]
+     const text=(output?label(output):id)+' · 槽 '+index
+     const card=output?btn(group,text,()=>{dialog.close();$('view').value='graph';go(output,id)},'entry'):el('p',group,text)
+     el('code',card,id)
+     el('small',card,gap.tags.map(t=>t.tag).join('、'))
+    }
+   }
+  }
   if(data.runtime){
    const diff=data.runtime
    const sectionDiff=section('运行时对账',true)
@@ -693,6 +713,13 @@ function draw(){
    for(const [item,v] of Object.entries(fire.results)){
     el('p',detail,label(item)+' × '+v.min+(v.min===v.max?'':'–'+v.max)+' · '+Number((v.chance*100).toFixed(2))+'%')
    }
+  }
+  for(const [index,gap] of Object.entries(data.health?.inputGaps?.[selected]||{})){
+   el('p',detail,'输入槽 '+index+' · '+gap.label,'bad')
+   for(const t of gap.tags)el('p',detail,(t.source==='runtime'?'运行时':'静态')+' · '+t.tag+' · '+(t.count===null?'未收录':t.count+' 项'))
+   for(const name of gap.similarTags)el('p',detail,'近似标签 '+name+'（未代入）')
+   for(const hint of gap.itemHints)btn(detail,'查看同名注册物品 '+hint.item+'（未代入）',()=>go(hint.item),'entry')
+   for(const name of gap.absentMods)el('p',detail,'模组清单未列出 '+name+'，请核对兼容条件。')
   }
   const blockedReason=data.health?.blockedRecipes?.[selected]
   if(blockedReason)el('p',detail,blockedReason+'。仅供查看，不参与可达性推导。','bad')

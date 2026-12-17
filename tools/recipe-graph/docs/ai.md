@@ -6,6 +6,10 @@
 
 遇到 `kubejs.dynamic_crafting` 时，检查脚本中的 `craftActions` 对应调用。工具暂不采信这条可达路径，也不将其纳入倍率或冲突判断。核对 `normalization_coverage.json` 中的 `unresolvedInputs` 时，`empty_predicate` 表示集合运算后没有候选，`missing_tag` 表示复合条件引用的标签未收录，`unsupported_predicate` 表示解析器不支持该条件，`empty_or_missing_tag` 表示普通标签为空或缺失。缺少证据时应先核对快照和脚本。
 
+网页的「主线检查 → 无候选输入槽」和 `diagnose summary` 提供分类统计。`recipe` 和 `trace` 返回的 `inputGap` 列出每个标签的来源和成员数，`null` 表示快照没有该标签，`0` 表示有标签但无成员。服务端未导出某个注册表而回退到静态标签时，来源标为 `static`。`normalization_coverage.json` 还保留了失败的复合原料条件，包含差集的排除项。
+
+`similarTags` 仅比较标签末尾的单复数拼写。`itemHints` 来自运行时物品注册表，按模组扩展提供的常见物品路径匹配。`phase` 和 `via` 说明同名物品自身的取得路线。`absentMods` 表示清单里没有与标签命名空间同名的模组，其他模组仍可提供这个标签。以上线索均不参与可达性或 CI 豁免判断。判断产物是否可达还需检查其他配方。
+
 ## 选择证据
 
 ```sh
