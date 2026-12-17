@@ -4,9 +4,11 @@ import tempfile
 import unittest
 
 from recipe_graph.graph.health import bucket_recipes, startup_report
-from recipe_graph.graph.mobdrops import index_graph, build_routes, normalize_all, parse_source_specs
+from recipe_graph.graph.routes import build_routes, index_graph
+from recipe_graph.graph.recipes import normalize_all
+from recipe_graph.graph.mobdrops import parse_source_specs
 from recipe_graph.checks.progression import scan_progression
-from recipe_graph.adapters.ubnh.solidifier import supplement, SNAPSHOT
+from recipe_graph.adapters.project.solidifier import supplement, SNAPSHOT
 
 
 class HealthTests(unittest.TestCase):

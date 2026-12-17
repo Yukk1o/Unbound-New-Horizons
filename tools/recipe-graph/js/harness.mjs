@@ -25,7 +25,7 @@ function arg(name, def) {
 }
 
 const outDir = path.resolve(arg('out', path.join(__dirname, '..', 'out')))
-const kubejsDir = path.resolve(arg('kubejs', path.join(__dirname, '..', '..', '..', 'kubejs')))
+const kubejsDir = path.resolve(arg('kubejs', path.join(process.cwd(), 'kubejs')))
 const SCRIPT_LOAD_TIMEOUT = Number(arg('load-timeout', '15000'))
 const HANDLER_TIMEOUT = Number(arg('handler-timeout', '20000'))
 

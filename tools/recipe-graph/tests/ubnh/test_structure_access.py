@@ -4,8 +4,9 @@ import unittest
 
 from recipe_graph.checks.first_copy import access_path
 from recipe_graph.collection.collect import DEFAULT_L0
-from recipe_graph.extensions import abyssia, supplementaries, unbound
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.extensions import abyssia, supplementaries
+from recipe_graph.adapters.project.extensions import unbound
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.sources import containers, mining, world_sources
 from recipe_graph.sources.spawns import biome_index
 

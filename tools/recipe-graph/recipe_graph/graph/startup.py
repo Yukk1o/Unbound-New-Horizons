@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 from itertools import combinations, islice
 from math import comb
 
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 
 
 def _rules(rows, roots, known, members):

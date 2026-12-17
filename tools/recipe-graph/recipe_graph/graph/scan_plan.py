@@ -14,7 +14,7 @@ def build(graph, watched=()):
     producers retain *every* branch, so a shared input is not mistaken for a
     necessary one. Neither this walk nor the server scan grants any resource.
     """
-    from recipe_graph.checks.cycle_gate import dependencies
+    from recipe_graph.graph.cycles import dependencies
 
     watched = set(watched)
     groups = list(dependencies(graph))

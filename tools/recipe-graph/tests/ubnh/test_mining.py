@@ -3,7 +3,7 @@ import json
 import unittest
 
 from recipe_graph.sources.mining import build, load, vegetation_states
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.checks.progression import scan_progression
 
 

@@ -6,7 +6,7 @@ import subprocess
 import sys
 import runpy
 
-from recipe_graph.paths import OUT_DIR, TOOL_DIR
+TOOL_DIR = Path(__file__).resolve().parent
 
 COMMANDS = {
     "ci_profile": "recipe_graph.ci_profile",
@@ -17,7 +17,7 @@ COMMANDS = {
     "cycle_gate": "recipe_graph.checks.cycle_gate",
     "installer_check": "recipe_graph.server.installer_check",
     "mining": "recipe_graph.sources.mining",
-    "mobdrops": "recipe_graph.graph.mobdrops",
+    "mobdrops": "recipe_graph.analysis",
     "quest_check": "recipe_graph.checks.quest_check",
     "quests": "recipe_graph.collection.quests",
     "resource_names": "recipe_graph.collection.resource_names",
@@ -29,7 +29,6 @@ COMMANDS = {
     "server_compat": "recipe_graph.server.server_compat",
     "server_log": "recipe_graph.server.server_log",
     "simulate": "recipe_graph.graph.simulate",
-    "solidifier": "recipe_graph.adapters.ubnh.solidifier",
     "spawns": "recipe_graph.sources.spawns",
     "structure_loot": "recipe_graph.sources.structure_loot",
     "forestry": "recipe_graph.extensions.forestry",
@@ -47,6 +46,12 @@ def step(script, *args, allowed=()):
 
 
 def collect(cfg, out, server, summary, compare):
+    if cfg["input"] == "datapacks":
+        if server or compare:
+            raise ValueError("datapacks 模式只支持静态分析")
+        from recipe_graph.collection.datapacks import collect as collect_data
+        collect_data(cfg, out)
+        return
     from recipe_graph.ci_profile import library
     args = ["--strict", "--out", out]
     if server:
@@ -61,14 +66,18 @@ def collect(cfg, out, server, summary, compare):
     step("collect", *args)
 
 
-def render(cfg, out, summary=None, *, resources=None):
+def render(cfg, out, summary=None, *, resources=None, strict_drops=True):
     graph = out / "recipe_graph.json"
-    args = ["--input", out / cfg["exportFile"], "--config", cfg["graph"], "--audit-config", cfg["audit"], "--out", out, "--strict"]
+    args = ["--input", out / cfg["exportFile"], "--config", cfg["graph"], "--audit-config", cfg["audit"], "--out", out]
+    if strict_drops:
+        args.append("--strict")
     if summary:
         args.extend(["--github-summary", summary])
     # A drop dependency is a gate failure. Still produce diagnostics before exiting.
-    status = step("mobdrops", *args, allowed=(2,))
-    view = ["--graph", graph, "--quests", out / "quest_report.json", "--out", out / "index.html", "--strict-drops"]
+    status = step("mobdrops", *args, allowed=(2,) if strict_drops else ())
+    view = ["--graph", graph, "--quests", out / "quest_report.json", "--out", out / "index.html"]
+    if strict_drops:
+        view.append("--strict-drops")
     view.extend(resources or [])
     if cfg["scenario"]:
         step("simulate", "--graph", graph, "--scenario", cfg["scenario"], "--out", out)
@@ -80,15 +89,35 @@ def render(cfg, out, summary=None, *, resources=None):
 
 
 def main():
+    if sys.argv[1:2] == ["plugins"]:
+        from recipe_graph.plugins import main as plugins
+        return plugins(sys.argv[2:])
+    if sys.argv[1:2] == ["packs"]:
+        from recipe_graph.packages.cli import main as packs
+        return packs(sys.argv[2:])
+    if sys.argv[1:2] != ["run"]:
+        # Settings must exist before the first import of a profile-aware module.
+        options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+        options.add_argument("--profile", type=Path)
+        selected, _ = options.parse_known_args()
+        if selected.profile:
+            os.environ["RECIPE_CI_PROFILE"] = str(selected.profile.resolve(strict=True))
+    from recipe_graph.paths import OUT_DIR
     if sys.argv[1:2] == ["run"]:
+        from recipe_graph.adapters import ACTIVE
+        if conflict := COMMANDS.keys() & ACTIVE.commands.keys():
+            raise ValueError(f"整合包命令与内置命令重名 {sorted(conflict)}")
+        commands = {**COMMANDS, **ACTIVE.commands}
         parser = argparse.ArgumentParser(prog=f"{sys.argv[0]} run", description="单独运行检查步骤")
-        parser.add_argument("command", choices=COMMANDS)
+        parser.add_argument("command", choices=commands)
         name = parser.parse_args(sys.argv[2:3]).command
         sys.argv = [f"{sys.argv[0]} run {name}", *sys.argv[3:]]
-        runpy.run_module(COMMANDS[name], run_name="__main__")
+        runpy.run_module(commands[name], run_name="__main__")
         return
-    p = argparse.ArgumentParser(description=__doc__, epilog="使用 ci.py run --help 查看单步命令")
-    p.add_argument("stage", choices=("static", "collect", "render"))
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, parents=[options],
+                                epilog="其他命令可用 ci.py <命令> --help 查看。"
+                                "packs 管理规则包，plugins 管理代码插件，run 单独执行步骤。")
+    p.add_argument("stage", choices=("analyze", "static", "collect", "render"))
     p.add_argument("--server", type=Path)
     p.add_argument("--compare", action="store_true")
     p.add_argument("--out", type=Path, default=OUT_DIR)
@@ -110,10 +139,11 @@ def main():
     resources = game_resources.forward(args)
     if args.stage == "collect" and resources:
         p.error("游戏资源选项仅用于 static 或 render 导出")
-    if args.stage in ("static", "collect"):
+    if args.stage in ("analyze", "static", "collect"):
+        (args.out / "gate.json").unlink(missing_ok=True)
         collect(cfg, args.out, args.server, args.summary, args.compare)
     if args.stage != "collect":
-        status = render(cfg, args.out, args.summary, resources=resources)
+        status = render(cfg, args.out, args.summary, resources=resources, strict_drops=args.stage != "analyze")
         if args.stage == "static":
             from recipe_graph.checks.cycle_gate import enforce
             status = enforce([args.out], args.summary, args.previous, args.run, mode=args.mode, reference=args.baseline,

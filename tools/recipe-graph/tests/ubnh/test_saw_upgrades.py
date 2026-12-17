@@ -3,7 +3,7 @@ import unittest
 from recipe_graph.extensions.mekanism import factory_cases, upgrade_trials
 from recipe_graph.extensions import module
 from recipe_graph.graph.health import upgrade_recipes
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.checks.first_copy import collect, describe
 
 

@@ -8,7 +8,8 @@ from copy import deepcopy
 from recipe_graph.checks.conflicts import scan
 from recipe_graph.checks.yield_check import Unsupported, balances, yield_scan
 from recipe_graph.graph.machines import attach_machines
-from recipe_graph.graph.mobdrops import build_routes, index_graph, normalize_all
+from recipe_graph.graph.routes import build_routes, index_graph
+from recipe_graph.graph.recipes import normalize_all
 from recipe_graph.paths import TOOL_DIR
 from recipe_graph.runtime.runtime_graph import live_document
 

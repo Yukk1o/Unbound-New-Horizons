@@ -1,7 +1,7 @@
 import unittest
 
 from recipe_graph.extensions import ltxi
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.sources import mining
 
 
@@ -43,7 +43,7 @@ class LtxiTests(unittest.TestCase):
         self.assertFalse(self.scan()[0])
 
     def test_patched_server_requires_audited_content(self):
-        mod = {"jar": ltxi.JAR, "sha256": "repacked", "contentSha256": ltxi.SERVER_CONTENT}
+        mod = {"jar": ltxi.JAR, "sha256": "repacked", "contentSha256": ltxi.ACTIVE.server_digests["ltxi"]}
         self.assertTrue(ltxi.world_data({"mods": {"ltxi": mod}}, None, None)["supported"])
         mod["contentSha256"] = "unknown"
         self.assertFalse(ltxi.world_data({"mods": {"ltxi": mod}}, None, None)["supported"])

@@ -1,9 +1,11 @@
 import copy
+import gzip
 import unittest
+from unittest.mock import patch
 
 from recipe_graph.checks.first_copy import access_path
 from recipe_graph.checks.progression import world_rules, world_edges
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.sources import containers, mining
 from recipe_graph.sources.spawns import biome_index, ingest, merge_world_tag
 from recipe_graph.sources.structure_loot import drops
@@ -38,6 +40,8 @@ def world():
 
 class ContainerTests(unittest.TestCase):
     def setUp(self):
+        vanilla = self.enterContext(patch.object(containers, "CACHE"))
+        vanilla.read_bytes.return_value = gzip.compress(b'{"tables": {}}')
         self.dims = {"p:moon": dict(requires=["@dim/p:space"]), "p:space": dict(
             requires=["@dim/p:home"], requiresAny=[["p:ship_a", "p:ship_b"]]), "p:home": dict(start=True)}
         self.bindings = {("p:moon", "p:tower"): ({"p:hut"}, set())}

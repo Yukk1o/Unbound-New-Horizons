@@ -1,7 +1,7 @@
 import unittest
 
 from recipe_graph.graph.evidence import summarize
-from recipe_graph.graph.mobdrops import index_graph
+from recipe_graph.graph.routes import index_graph
 
 
 class EvidenceTests(unittest.TestCase):

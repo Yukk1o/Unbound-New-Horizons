@@ -4,7 +4,8 @@ import hashlib
 import json
 
 from recipe_graph.checks.inventory import simulate_inventory
-from recipe_graph.graph.mobdrops import index_graph, pat_match
+from recipe_graph.graph.routes import index_graph
+from recipe_graph.graph.mobdrops import pat_match
 from recipe_graph.graph.simulate import prepare, trace
 from recipe_graph.graph.machines import needs_table
 from recipe_graph.checks.trade_access import by_output, check_offer, purchase_stock, purchase_proofs, trial_summary

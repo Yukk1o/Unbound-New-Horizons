@@ -117,7 +117,7 @@ function reportPage(key,search=''){
 function initReport(){
  const snapshot=data.diagnostics?.snapshot
  $('reportPack').textContent=data.pack
- $('reportSource').textContent=snapshot?.source==='runtime'?'运行时图':snapshot?.source?.startsWith('static')?'静态图':'配方图'
+ $('reportSource').textContent=snapshot?.input==='datapacks'?'数据包局部分析':snapshot?.source==='runtime'?'运行时图':snapshot?.source?.startsWith('static')?'静态图':'配方图'
  const time=snapshot?.exportedAt||diff?.exportedAt||snapshot?.generatedAt
  if(time){
   const zone=/Z$|[+-]\d\d:\d\d$/.test(time)&&Number.isFinite(Date.parse(time))?' UTC':''
@@ -240,6 +240,7 @@ function reportOverview(box){
  el('strong',verdictHead,'本图门禁'+(gate||dropBlock?' · '+reportStatus:'尚未执行'))
  if(gate)statusPill(verdictHead,gate.mode==='incremental'?'增量检查':'严格检查')
  if(gate?.trend?.baseline)el('span',verdictHead,'基线 '+gate.trend.baseline)
+ if(data.diagnostics?.snapshot?.input==='datapacks')el('p',verdict,'只检查了配置指定的数据包。未扫描模组 JAR、KubeJS 脚本、世界来源、实体掉落或真实服务端。')
  if(!gate)el('p',verdict,'当前导出包含分析结果。运行循环门禁后，此处会显示阻断原因和基线变化。')
  if(gate&&!reportBlocked)el('p',verdict,'本图没有触发当前门禁。待核对项和其他 CI 阶段请分别查看。')
  const entries=[...cycles,...(gate?.questCycles||[]),...(audit?.active||[])]

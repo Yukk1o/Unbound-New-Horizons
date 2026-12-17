@@ -2,7 +2,7 @@ import unittest
 
 from recipe_graph.graph.structures import attach, catalog
 from recipe_graph.checks.progression import reachable
-from recipe_graph.graph.mobdrops import index_graph
+from recipe_graph.graph.routes import index_graph
 
 
 class StructureTests(unittest.TestCase):

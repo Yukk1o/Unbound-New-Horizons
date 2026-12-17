@@ -9,12 +9,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 import zlib
 
 from recipe_graph.paths import SETTINGS, TOOL_DIR
-from recipe_graph.reporting import game_resources, offline
-from recipe_graph.reporting.diagnose import read_report
+from recipe_graph.artifacts import offline
+from recipe_graph.reporting import game_resources
+from recipe_graph.artifacts.offline import read_report
 from recipe_graph.reporting.visualize import html_page
 
 
@@ -93,6 +95,7 @@ class ResourceTests(unittest.TestCase):
         self.assertNotIn("test:loop", result["icons"])
         self.assertNotIn(str(self.root), json.dumps(result))
 
+    @patch.dict(SETTINGS, minecraft="1.21.1", assetIndex="17")
     def test_version_match_language_index_and_pack_override(self):
         self.write("versions/a/a.jar", archive({"version.json": {"id": "wrong"},
                                                 "assets/test/textures/item/first.png": self.a}))

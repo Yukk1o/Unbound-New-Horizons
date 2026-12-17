@@ -5,7 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from recipe_graph.graph.mobdrops import build_routes, drop_gates, index_graph, pat_match
+from recipe_graph.graph.routes import build_routes, drop_gates, index_graph
+from recipe_graph.graph.mobdrops import pat_match
 
 
 

@@ -1,147 +1,14 @@
 """Report closed recipe dependencies, quest loops and net-gain conversions."""
 import argparse
 from recipe_graph.adapters import PROBE
-from collections import defaultdict, deque
+from collections import defaultdict
 import json
 from pathlib import Path
 
 from recipe_graph.checks.progression import classify
 from recipe_graph.checks import coverage_trend, regression, first_copy
 from recipe_graph.graph import assumptions, scan_plan
-
-
-def components(edges):
-    """Iterative Kosaraju. Only return components containing a cycle."""
-    back = defaultdict(set)
-    for x, targets in edges.items():
-        for y in targets:
-            back[y].add(x)
-    done, order = set(), []
-    for start in sorted(edges):
-        stack = [(start, False)]
-        while stack:
-            x, leaving = stack.pop()
-            if leaving:
-                order.append(x)
-            elif x not in done:
-                done.add(x)
-                stack.append((x, True))
-                stack.extend((y, False) for y in edges[x])
-    while order:
-        start = order.pop()
-        if start not in done:
-            continue
-        group, todo = set(), [start]
-        while todo:
-            x = todo.pop()
-            if x in done:
-                done.remove(x)
-                group.add(x)
-                todo.extend(back[x])
-        if len(group) > 1 or start in edges[start]:
-            yield group
-
-
-def witness(edges, start):
-    queue, prev = deque([start]), {start: None}
-    while queue:
-        x = queue.popleft()
-        for y in sorted(edges[x]):
-            if y == start:
-                path = [start]
-                while x is not None:
-                    path.append(x)
-                    x = prev[x]
-                return path[::-1]
-            if y not in prev:
-                prev[y] = x
-                queue.append(y)
-    raise ValueError("缺少闭环证据")
-
-
-def dependencies(graph):
-    recipes, producers = graph["recipes"], graph["producers"]
-    # Unknown producers cannot establish a mandatory dependency.
-    possible = {x for x, ids in producers.items() if x not in graph["routes"] and ids
-                and not graph.get("mobSources", {}).get(x)
-                and all(not recipes[r].get("blockedReason") for r in ids)}
-    todo = [possible]
-    while todo:
-        group = todo.pop()
-        evidence = {}
-        # Each producer needs at least one mandatory slot entirely inside the
-        # group. Remove outside alternatives, then split and recheck each SCC.
-        while group:
-            evidence = {}
-            for x in sorted(group):
-                proof = []
-                for rid in sorted(producers[x]):
-                    slots = [{"slot": i, "machine": bool(slot.get("machine")), "choices": sorted(slot["alts"])}
-                             for i, slot in enumerate(recipes[rid]["inputs"], 1)
-                             if slot["alts"] and group.issuperset(slot["alts"])]
-                    if not slots:
-                        break
-                    proof.append({"recipe": rid, "slots": slots})
-                else:
-                    evidence[x] = proof
-            if len(evidence) == len(group):
-                break
-            group = set(evidence)
-        if not group:
-            continue
-        edges = {x: {v for row in rows for slot in row["slots"] for v in slot["choices"]}
-                 for x, rows in evidence.items()}
-        for part in components(edges):
-            if part != group:
-                todo.append(part)
-                continue
-            start = min(group)
-            path = witness(edges, start)
-            steps = []
-            for x, y in zip(path, path[1:]):
-                steps.append(next({"output": x, "recipe": row["recipe"], "input": y, **slot}
-                                  for row in evidence[x] for slot in row["slots"] if y in slot["choices"]))
-            yield dict(kind="dependency", item=start, inputs=evidence, path=path, steps=steps,
-                       recipes=sorted({r["recipe"] for rows in evidence.values() for r in rows}))
-
-
-def required_loop(evidence, anchor, targets):
-    """Propagate the absence of a first copy, not the presence of a free seed."""
-    if anchor not in evidence:
-        return
-    depth, proof = {anchor: 0}, {}
-    while True:
-        added = {}
-        for item, rows in evidence.items():
-            if item in proof:
-                continue
-            checks = []
-            for row in rows:
-                choices = [s for s in row["slots"] if all(x in depth for x in s["choices"])]
-                if not choices:
-                    break
-                slot = min(choices, key=lambda s: (max(depth[x] for x in s["choices"]),
-                                                    len(s["choices"]), s["choices"]))
-                checks.append({"output": item, "recipe": row["recipe"], **slot})
-            else:
-                proof[item] = checks
-                if item != anchor:
-                    added[item] = 1 + max(depth[x] for s in checks for x in s["choices"])
-        if not added:
-            break
-        depth.update(added)
-    if anchor not in proof:
-        return
-    # Keep the mandatory slots for every producer, including every tag choice.
-    todo, seen, steps = deque([anchor]), set(), []
-    while todo:
-        item = todo.popleft()
-        if item not in seen:
-            seen.add(item)
-            steps.extend(proof[item])
-            for s in proof[item]:
-                todo.extend(s["choices"])
-    return {"anchor": anchor, "steps": steps, "targets": sorted(set(targets) & depth.keys())}
+from recipe_graph.graph.cycles import components, dependencies, required_loop, witness
 
 
 def dependency_key(identity, aliases):
@@ -383,6 +250,8 @@ def upgrade_control(graph):
 
 
 def write_reports(folder, graph, quests, rules, records=()):
+    # Rendering a new graph must not retain a decision from an earlier run.
+    (folder / "gate.json").unlink(missing_ok=True)
     aliases, data = runtime_aliases(folder)
     report = inspect(graph, quests, rules, aliases)
     quests["assumptions"] = report["assumptions"] = assumptions.quest_impact(
@@ -545,9 +414,10 @@ def trend_summary(folder, report, previous, run):
 
 
 def enforce(folders, summary, previous=None, run=None, *, mode="strict", reference=None, reference_run=None):
-    from recipe_graph.reporting import offline
+    from recipe_graph.artifacts import offline
     failed = False
     for folder in folders:
+        (folder / "gate.json").unlink(missing_ok=True)
         report = json.loads((folder / "cycle_report.json").read_text("utf8"))
         baseline = previous
         if previous and len(folders) > 1:
@@ -585,15 +455,20 @@ def enforce(folders, summary, previous=None, run=None, *, mode="strict", referen
             blocked = True
         blocked |= mode == "strict" and bool(report["active"])
         failed |= blocked
+        verdict = dict(schema=1, mode=mode, source=(trend or {}).get("source", "live" if folder.name == "live" else "static"),
+                       blocked=bool(blocked), exitCode=5 if blocked else 0, baseline=(trend or {}).get("baseline"),
+                       blocking=(trend or {}).get("blocking", {}), probeFailure=reason,
+                       conflictBlocks=(conflicts or {}).get("blocking", []),
+                       strictBlocks=[r["id"] for r in report["active"]] if mode == "strict" else [],
+                       gateDigest=offline.gate_digest(folder))
         if (folder / "index.html").is_file():
             # Keep independent sources of failure separate, including stricter conflict policies.
-            gate = dict(mode=mode, blocked=blocked, trend=trend, labels=regression.LABELS, probeFailure=reason,
+            gate = dict(verdict, trend=trend, labels=regression.LABELS,
                         identities=offline.trend_names(folder, ref, trend),
-                        conflictBlocks=(conflicts or {}).get("blocking", []),
-                        strictBlocks=[r["id"] for r in report["active"]] if mode == "strict" else [],
                         questCycles=[r for r in report["active"] if r["kind"] == "quest_cycle"],
                         cycles=json.loads((folder / "cycle_trend.json").read_text("utf8")))
-            offline.attach(folder, "gate", gate, key="gateDigest", expected=offline.gate_digest(folder))
+            offline.attach(folder, "gate", gate, key="gateDigest", expected=verdict["gateDigest"])
+        (folder / "gate.json").write_text(json.dumps(verdict, ensure_ascii=False, indent=2) + "\n", "utf8")
     return 5 if failed else 0
 
 

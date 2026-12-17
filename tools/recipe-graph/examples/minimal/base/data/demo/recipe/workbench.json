@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["##", "##"],
+  "key": {"#": {"item": "demo:plank"}},
+  "result": {"id": "demo:workbench"}
+}

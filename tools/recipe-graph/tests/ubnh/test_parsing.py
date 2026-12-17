@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from fractions import Fraction
 
-from recipe_graph.graph.mobdrops import normalize_recipe, normalize_all
+from recipe_graph.graph.recipes import normalize_all, normalize_recipe
 from recipe_graph.sources.spawns import ingest, resolve, loot_hints
 from recipe_graph.checks.yield_check import balances, Unsupported
 

@@ -5,7 +5,7 @@ from fractions import Fraction
 from recipe_graph.checks.inventory import batch_lookup, simulate_inventory
 from recipe_graph.checks.yield_check import balances, Unsupported, yield_scan
 from recipe_graph.extensions.mbd2 import SERIALIZER, conflict_process
-from recipe_graph.graph.mobdrops import normalize_all
+from recipe_graph.graph.recipes import normalize_all
 from recipe_graph.reporting.diagnose import Report
 
 

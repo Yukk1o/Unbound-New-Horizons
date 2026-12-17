@@ -61,7 +61,7 @@ def template(raw):
 
 
 def main():
-    from recipe_graph.collection.collect import mod_archives
+    from recipe_graph.artifacts.archives import mod_archives
     parser = argparse.ArgumentParser()
     parser.add_argument("--mods", required=True)
     args = parser.parse_args()

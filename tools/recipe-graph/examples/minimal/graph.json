@@ -1,0 +1,5 @@
+{
+  "targets": ["demo:workbench"],
+  "sources": {"items": ["demo:log"]},
+  "checkMachines": true
+}

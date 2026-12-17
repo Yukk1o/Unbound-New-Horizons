@@ -1,12 +1,11 @@
 """Compare the static collector output with an optional live RecipeManager snapshot."""
-from recipe_graph.extensions import for_type
+from recipe_graph.extensions import activate, for_type
 from recipe_graph.extensions.kubejs import crafting_type
 from collections import Counter, defaultdict, deque
 import hashlib
 from datetime import datetime
 import json
 from recipe_graph.adapters import ACTIVE
-import struct
 from pathlib import Path
 
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR, REPO_ROOT
@@ -26,106 +25,9 @@ def index(doc):
     return result
 
 
-def ie_stack(value):
-    if isinstance(value, list):
-        return [ie_stack(v) for v in value]
-    if not isinstance(value, dict):
-        return value
-    if set(value) == {'basePredicate', 'count'} and value['count'] == 1:
-        return ie_stack(value['basePredicate'])
-    if set(value) in ({'item', 'count'}, {'id', 'count'}) and value['count'] == 1:
-        return {k: v for k, v in value.items() if k != 'count'}
-    return value
-
-
-def ie_secondary(value):
-    if not isinstance(value, dict) or 'output' not in value:
-        return value
-    entry = dict(value, output=ie_stack(value['output']))
-    if entry.get('conditions') == []:
-        del entry['conditions']
-    if set(entry) <= {'output', 'chance'} and entry.get('chance', 1) == 1:
-        return entry['output']
-    return entry
-
-
-# Defaults omitted by the respective MapCodecs when encoding.
-DEFAULTS = {
-    **ACTIVE.defaults,
-    'supplementaries:weathered_map': {'set_antique': False},
-    'supplementaries:add_charges': {'charges_per_item': 1},
-    'supplementaries:soap_clearing': {'dyed_items_amount': 1},
-    'supplementaries:confetti_dye': {'max_colors': 4},
-}
-
-
-def block_state(block):
-    if not isinstance(block, dict) or set(block) != {'Name'}:
-        return block
-    name = block['Name']
-    if name in ('minecraft:lava', 'minecraft:water'):
-        return dict(block, Properties={'level': '0'})
-    if name in {f'minecraft:{tree}_leaves' for tree in
-                ('oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry')}:
-        return dict(block, Properties={'waterlogged': 'false', 'persistent': 'false', 'distance': '7'})
-    return block
-
-
-def f32(value):
-    return struct.unpack('f', struct.pack('f', value))[0]
-
-
-def mineral_pool(entries, tags=None):
-    """Static IE weights are floats summed as doubles. Runtime already contains probabilities."""
-    pool = []
-    for entry in entries:
-        if not isinstance(entry, dict):
-            return entries
-        if 'output' not in entry:
-            entry = {'output': entry, 'chance': 1}
-        weight = entry.get('chance', 1)
-        if type(weight) not in (float, int) or not 0 < weight <= 1:
-            return entries
-        if tags is not None and entry.get('conditions'):
-            conditions = entry['conditions']
-            if not isinstance(conditions, list) or len(conditions) != 1 or not isinstance(conditions[0], dict):
-                return entries
-            value = conditions[0].get('value')
-            tag = value.get('tag') if isinstance(value, dict) else None
-            if not isinstance(tag, str) or conditions[0] != {
-                    'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': tag}}:
-                return entries
-            if not tags.get(tag):
-                continue
-        pool.append(dict(entry, chance=f32(weight)))
-    if tags is not None and pool:
-        total = sum(v['chance'] for v in pool)
-        if not total:
-            return entries
-        for v in pool:
-            v['chance'] = f32(v['chance'] / total)
-    return pool
-
-
 def codec_defaults(kind, body):
-    for field, value in DEFAULTS.get(kind, {}).items():
+    for field, value in ACTIVE.defaults.get(kind, {}).items():
         body.setdefault(field, value)
-    if kind == 'supplementaries:confetti_dye' and body.get('max_dyes') == body['max_colors'] == 4:
-        del body['max_dyes']
-    if kind == 'forestry:bee_mutation' and isinstance(body.get('conditions'), list):
-        body['conditions'] = [
-            dict(c, blocks=[block_state(b) for b in c['blocks']])
-            if isinstance(c, dict) and c.get('type') == 'forestry:requires_resource'
-            and isinstance(c.get('blocks'), list) else c for c in body['conditions']]
-    if kind == 'cyber_ware_port:assembly' and isinstance(body.get('inputs'), list):
-        body['inputs'] = [{'count': 1, **v} if isinstance(v, dict) and 'ingredient' in v else v
-                          for v in body['inputs']]
-    if kind == 'immersiveengineering:cloche' and 'results' in body:
-        body['results'] = ie_stack(body['results'])
-    if kind == 'spaceploitation:planet_power' and 'inputs' in body:
-        body['inputs'] = ie_stack(body['inputs'])
-    if kind == 'spaceploitation:compressing' and 'ingredient' in body:
-        body['ingredient'] = ie_stack(body['ingredient'])
     provider = for_type(kind)
     if hasattr(provider, "codec"):
         provider.codec(kind, body)
@@ -133,20 +35,6 @@ def codec_defaults(kind, body):
         # Redundant legacy count only. Surface conflicts with the actual result stack.
         if body.get('count') == body['result'].get('count', 1):
             body.pop('count', None)
-    if kind == 'farmersdelight:cooking':
-        body.setdefault('cookingtime', 200)
-    if kind == 'farmersdelight:cutting':
-        tool = body.get('tool')
-        if (isinstance(tool, dict) and tool.get('type') == 'neoforge:compound'
-                and set(tool) <= {'type', 'ingredients', 'fabric:type'} and isinstance(tool.get('ingredients'), list)):
-            body['tool'] = [{k: v for k, v in x.items() if k != 'fabric:type'} if isinstance(x, dict) else x
-                            for x in tool['ingredients']]
-    if kind in ('mekanism:enriching', 'mekanism:nucleosynthesizing', 'mekanism:metallurgic_infusing',
-                'farmersdelight:cooking'):
-        field = 'container' if kind == 'farmersdelight:cooking' else 'output'
-        stack = body.get(field)
-        if isinstance(stack, dict) and 'id' in stack and 'amount' not in stack:
-            body[field] = {'count': 1, **stack}
 
 
 def payload(row):
@@ -168,33 +56,7 @@ def payload(row):
     result = body.get('result')
     if isinstance(result, dict) and 'id' in result and 'amount' not in result and 'count' not in result:
         body['result'] = dict(result, count=1)
-    if kind in ('immersiveengineering:crusher', 'immersiveengineering:metal_press',
-                'immersiveengineering:bottling_machine', 'immersiveengineering:blueprint'):
-        for field in ('input', 'inputs', 'result', 'results'):
-            if field in body:
-                body[field] = ie_stack(body[field])
-        if isinstance(body.get('secondaries'), list):
-            body['secondaries'] = [ie_secondary(v) for v in body['secondaries']]
-    craft_times = {'ltxi:material_fusing': 200, 'ltxi:assembling': 400,
-                   'ltxi:garden_simulating': 600, 'ltxi:electro_centrifuging': 200}
-    if kind in craft_times:
-        body.setdefault('craft_time', craft_times[kind])
-    if kind == 'enderio:sag_milling' and isinstance(body.get('outputs'), list):
-        body['outputs'] = [{k: v for k, v in out.items() if k != 'chance' or v != 1}
-                           if isinstance(out, dict) else out for out in body['outputs']]
     ACTIVE.normalize(kind, body)
-    if kind == 'mmcr:machine_recipe':
-        if isinstance(body.get('tick_time'), float) and body['tick_time'] > 0:
-            body['tick_time'] = int(body['tick_time'])
-        if isinstance(body.get('requirements'), list):
-            body['requirements'] = [{'io': 'input', **r} if isinstance(r, dict) else r for r in body['requirements']]
-            for req in body['requirements']:
-                if isinstance(req, dict) and req.get('type') == 'minecraft:item' and isinstance(req.get('stack'), dict):
-                    req['stack'] = {'count': 1, **req['stack']}
-                if isinstance(req, dict) and req.get('type') == 'minecraft:fluid':
-                    fluid = req.get('fluid')
-                    if isinstance(fluid, dict) and fluid.get('type') == 'neoforge:single' and 'fluid' in fluid:
-                        req['fluid'] = {k: v for k, v in fluid.items() if k != 'type'}
     if kind in ('minecraft:smelting', 'minecraft:blasting', 'minecraft:smoking', 'minecraft:campfire_cooking'):
         if 'cookingTime' in body and 'cookingtime' not in body:
             body['cookingtime'] = body.pop('cookingTime')
@@ -277,6 +139,7 @@ def difference_reason(row, verified):
 
 
 def compare(static, runtime):
+    activate(static.get("extensions", ()), static.get("plugins"))
     meta = runtime.get('meta', {})
     if meta.get('source') == 'static-collect' or not meta.get('exportedAt'):
         raise ValueError('需要服务器导出的快照')
@@ -294,12 +157,10 @@ def compare(static, runtime):
             field = 'registryConflicts' if item in items else 'missingOutputs'
             result[field][key] = item
         a, b = payload(left[key]), payload(right[key])
-        if a and b and a[0] == b[0] == 'immersiveengineering:mineral_mix':
-            tags = static.get('tags', {}).get('item')
-            for field in ('ores', 'spoils'):
-                if tags and isinstance(a[1].get(field), list) and isinstance(b[1].get(field), list):
-                    a[1][field] = mineral_pool(a[1][field], tags)
-                    b[1][field] = mineral_pool(b[1][field])
+        if a and b and a[0] == b[0]:
+            paired = getattr(for_type(a[0]), "compare_payloads", None)
+            if paired:
+                paired(a[0], a[1], b[1], static.get('tags', {}).get('item'))
         if a is None or b is None or meta.get('format', 1) < 2:
             result['unverified'].append(key)
         elif a == b:

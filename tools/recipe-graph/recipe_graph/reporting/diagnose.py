@@ -7,19 +7,11 @@ import sys
 
 from recipe_graph.paths import OUT_DIR
 from recipe_graph.graph.input_gaps import TRIAGE
-from recipe_graph.reporting import offline
+from recipe_graph.artifacts import offline
+from recipe_graph.artifacts.offline import read_report
 
 SCHEMA = "recipe-graph.diagnose/v1"
 PHASES = ("strict", "exploration_or_assumed", "accepted_drop", "pending_drop")
-
-
-def read_report(path):
-    data = offline.read_block(path, offline.GRAPH)
-    if data is None:
-        raise ValueError("缺少配方图谱数据")
-    if not isinstance(data, dict) or not isinstance(data.get("recipes"), dict) or "graph" not in data.get("views", {}):
-        raise ValueError("图谱格式不兼容")
-    return data
 
 
 class Report:
@@ -352,6 +344,8 @@ def main():
         report = Report(data, args.limit, args.offset, reports=reports)
         result.update(pack=data.get("pack"), snapshot=report.info.get("snapshot"),
                       warnings=[] if report.info else ["旧报告缺少来源、可达阶段和完整循环成员，空结果不能排除遗漏"])
+        if missing := (result["snapshot"] or {}).get("notScanned"):
+            result["warnings"].append("本次未扫描 " + "、".join(missing))
         if not report.quests:
             result["warnings"].append("缺少任务与循环报告")
         if args.action != "suggest" and (args.rules is not None or args.max_changes is not None):

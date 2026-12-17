@@ -7,7 +7,7 @@ from unittest.mock import patch
 import ci
 from recipe_graph.ci_profile import load, DEFAULT, library
 from recipe_graph.sources.mining import build, load as terrain, block_drops
-from recipe_graph.extensions.cyberware import blueprints
+from recipe_graph.extensions.cyber_ware_port import blueprints
 from recipe_graph.extensions.ae2 import condenser
 from recipe_graph.sources.special_sources import inherit_dimensions, attach, DATA
 
@@ -52,8 +52,8 @@ class SpecialTests(unittest.TestCase):
         self.assertFalse(rows[1]["inputs"])
 
     def test_boss_and_scanner_are_gated(self):
-        from recipe_graph.extensions.cyberware import cyber_sources
-        from recipe_graph.graph.mobdrops import index_graph, build_routes
+        from recipe_graph.extensions.cyber_ware_port import cyber_sources
+        from recipe_graph.graph.routes import build_routes, index_graph
         target = "cyber_ware_port:heart_upgrades_medkit"
         tags = {"block": {"minecraft:wither_summon_base_blocks": ["minecraft:soul_sand"]},
                 "item": {"cyber_ware_port:cyberware": [target]}}

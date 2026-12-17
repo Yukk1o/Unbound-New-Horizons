@@ -200,7 +200,7 @@ class QuestTests(unittest.TestCase):
         self.assertEqual(missing_mods({"neoforge:conditions": conditions}, {"tools", "woods"}), [])
 
     def test_drop_requires_reachable_world(self):
-        from recipe_graph.graph.mobdrops import build_routes, drop_gates, index_graph
+        from recipe_graph.graph.routes import build_routes, drop_gates, index_graph
         from recipe_graph.sources.spawns import load_spawns
         self.assertIn("unbound:mercury", load_spawns()["evidence"]["unbound:mirror_beetle"])
         dims = {"beetle": ["mercury"], "other": ["earth"]}

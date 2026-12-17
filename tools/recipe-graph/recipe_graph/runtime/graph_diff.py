@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 from recipe_graph.graph.machines import check_access
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.graph import scan_plan
-from recipe_graph.reporting.diagnose import read_report
+from recipe_graph.artifacts.offline import read_report
 
 
 def delta(left, right):
@@ -289,7 +289,7 @@ if __name__ == '__main__':
     text = markdown(result)
     (folder / 'graph_diff.json').write_text(json.dumps(result, ensure_ascii=False, indent=1), 'utf8')
     (folder / 'graph_diff.md').write_text(text, 'utf8')
-    from recipe_graph.reporting.offline import attach
+    from recipe_graph.artifacts.offline import attach
     for directory in (static, folder / 'live'):
         attach(directory, 'paired', result, key='snapshotSha256', expected=result['snapshotSha256'])
     print(text)

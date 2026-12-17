@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from recipe_graph.checks.cycle_gate import dependencies, enforce, inspect, write_reports
+from recipe_graph.checks.cycle_gate import enforce, inspect, write_reports
+from recipe_graph.graph.cycles import dependencies
 
 
 def graph(*rows):
@@ -100,9 +101,16 @@ class CycleTests(unittest.TestCase):
             folder = Path(d)
             r = write_reports(folder, g, q, [])["active"][0]
             self.assertEqual(enforce([folder], folder / "summary.md"), 5)
+            verdict = json.loads((folder / "gate.json").read_text("utf8"))
+            self.assertEqual(verdict["exitCode"], 5)
+            self.assertEqual(verdict["strictBlocks"], [r["id"]])
+            self.assertEqual(verdict["blocking"]["dependency"], [r["id"]])
+            self.assertTrue(verdict["blocked"])
             self.assertIn(r["id"], (folder / "cycle_report.md").read_text("utf8"))
             rule = {"id": r["id"], "kind": "dependency", "reason": "verified"}
             write_reports(folder, g, q, [rule])
+            self.assertFalse((folder / "gate.json").exists())
             self.assertEqual(enforce([folder], None), 0)
+            self.assertFalse(json.loads((folder / "gate.json").read_text("utf8"))["blocked"])
             g["recipes"]["a"]["inputs"][0]["machine"] = True
             self.assertTrue(inspect(g, q, [rule])["active"])

@@ -50,7 +50,7 @@ class ConflictProbeTests(unittest.TestCase):
             self.assertEqual(replay.call_args.args[2], set())
 
     def test_machine_output_access_requires_all_six_sides(self):
-        row = dict(self.row, process={"results": [[["dust", 1]], [["part", 2]]]})
+        row = dict(self.row, domain="mbd2:press", process={"results": [[["dust", 1]], [["part", 2]]]})
         run = dict(id="a", ticks=5, duration=5, status="IDLE", outputs=[["dust", 1]])
         access = {"item": "part", "guiInput": False, "insert": [False] * 6}
         case = dict(method="mbd2.lookup", execution=run, matches=["a", "b"], outputAccess=[access],

@@ -2,7 +2,7 @@ import unittest
 from itertools import combinations
 from random import Random
 
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.graph.startup import search, _batch, _rules
 
 

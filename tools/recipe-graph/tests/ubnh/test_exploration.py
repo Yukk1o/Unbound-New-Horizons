@@ -2,7 +2,7 @@ import json
 import unittest
 
 from recipe_graph.extensions import forestry
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 from recipe_graph.paths import PROFILE_DIR
 from recipe_graph.sources import mining
 

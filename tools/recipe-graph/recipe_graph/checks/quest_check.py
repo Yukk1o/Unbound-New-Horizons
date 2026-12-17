@@ -1,10 +1,11 @@
 """Cross-check FTB Quests against constrained recipe reachability."""
-from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, rule_path, REPO_ROOT
+from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, rule_path, REPO_ROOT, SETTINGS
 import argparse
 import json
 from pathlib import Path
 
-from recipe_graph.graph.mobdrops import build_routes, index_graph, pat_match
+from recipe_graph.graph.routes import build_routes, index_graph
+from recipe_graph.graph.mobdrops import pat_match
 from recipe_graph.graph import assumptions
 from recipe_graph.collection.quests import load_book
 from recipe_graph.checks.cycle_gate import write_reports, runtime_aliases
@@ -146,13 +147,19 @@ def report(result):
 
 
 def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
+    from recipe_graph.extensions import activate
     pending = []
     cfg = dict(config["progression"], recipeAliases=aliases or {})
     enabled = graph.get("health", {}).get("extensions")
+    activate(enabled or (), graph.get("health", {}).get("plugins"))
     cfg["batchLookup"] = batch_lookup(records, tags, enabled=enabled)
     if not graph.get("machines"):
         cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
-    spawn = load_spawns(base_biomes=graph.get("mining", {}).get("baseBiomes"))
+    if graph.get("snapshot", {}).get("input") == "datapacks":
+        from recipe_graph.sources.spawns import resolve
+        spawn = {**resolve({}), "scanned": False}
+    else:
+        spawn = load_spawns(base_biomes=graph.get("mining", {}).get("baseBiomes"))
     from recipe_graph.sources.special_sources import inherit_dimensions
     inherit_dimensions(spawn["evidence"], graph.get("health", {}).get("specialSources", {}).get("parents", {}))
     all_mobs = {m for mobs in graph.get("lootSources", graph.get("mobSources", {})).values() for m in mobs}
@@ -409,7 +416,11 @@ def main():
     p.add_argument("--whitelist", type=Path, default=rule_path("whitelist"))
     p.add_argument("--strict", action="store_true")
     args = p.parse_args()
-    book = load(args.quests) if args.quests.suffix == ".json" else load_book(args.quests)
+    if (SETTINGS.get("input") == "datapacks" and args.quests == DATA_DIR / "quests.json"
+            and not args.quests.exists()):
+        book = {"quests": {}, "chapters": {}}
+    else:
+        book = load(args.quests) if args.quests.suffix == ".json" else load_book(args.quests)
     out = args.out
     print("FTB Quests:", args.quests)
     graph = load(out / "recipe_graph.json")

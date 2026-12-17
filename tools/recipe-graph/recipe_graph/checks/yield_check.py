@@ -7,8 +7,8 @@ from math import gcd
 from recipe_graph.graph.quantities import effective
 from recipe_graph.graph.ingredients import ITEM_SETS, item_choices
 from recipe_graph.extensions.kubejs import crafting_type, dynamic
-from recipe_graph.graph.mobdrops import parse_slot
-from recipe_graph.checks.balance_shapes import Unsupported, shaped, shapeless
+from recipe_graph.graph.recipes import parse_slot
+from recipe_graph.graph.balance_shapes import Unsupported, shaped, shapeless
 
 
 def stack(obj, tags, kind="item", probability=1):

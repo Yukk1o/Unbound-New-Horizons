@@ -1,0 +1,16 @@
+{
+  "name": "ModpackScope · 第一张工作台",
+  "adapter": "generic",
+  "platform": "neoforge-1.21.1",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.267",
+  "input": "datapacks",
+  "dataPacks": ["base"],
+  "mods": [],
+  "graph": "graph.json",
+  "machines": "machines.json",
+  "aliases": "aliases.json",
+  "audit": "audit.json",
+  "questRules": "quests.json",
+  "whitelist": "whitelist.json"
+}

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recipe-graph-example-press"
+version = "1.0.0"
+requires-python = ">=3.11"
+description = "Minimal explicit entry point for Recipe Graph"
+
+[project.entry-points."recipe_graph.extensions"]
+demo_press = "demo_press"
+
+[tool.setuptools]
+packages = ["demo_press"]

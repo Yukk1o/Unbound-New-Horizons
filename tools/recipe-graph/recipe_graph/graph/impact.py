@@ -1,10 +1,10 @@
 """Replay a frozen report with explicit, temporary recipe changes."""
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 
 
 def dependency_impact(report, original, edited, before, after, excluded):
     """Compare mandatory groups before whitelisting. A changed proof need not mean a broken loop."""
-    from recipe_graph.checks.cycle_gate import dependencies, required_loop
+    from recipe_graph.graph.cycles import dependencies, required_loop
 
     def groups(active, routes):
         rows = {**excluded, **active}

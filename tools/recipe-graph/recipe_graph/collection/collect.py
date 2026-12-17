@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unbound 配方静态分层采集器（S1）
+"""ModpackScope 配方静态分层采集器
 
 分层（低 -> 高，高优先级覆盖低优先级）：
   L0  mod jar 数据包    data/<ns>/recipe/**.json + data/<ns>/tags/{item,fluid}/**
@@ -11,11 +11,11 @@
 
 用法：
   # 本地：从 mods 目录或整合包 zip 建 L0，并顺便导出 L0 快照（供 CI 复用）
-  python tools/recipe-graph/ci.py run collect --mods <mods目录或整合包.zip> --write-l0 tools/recipe-graph/data/l0_jar_corpus.json.gz
+  python ci.py run collect --mods <mods目录或整合包.zip> --write-l0 <配置快照目录>/l0_jar_corpus.json.gz
   # CI / 日常：直接读已提交的 L0 快照 + 仓库 kubejs/
-  python tools/recipe-graph/ci.py run collect
+  python ci.py run collect
 
-产物（--out 目录，默认 tools/recipe-graph/out/）：
+产物（--out 目录，默认 out/）：
   original_recipes.json   L0+L1 合并后的原始配方集
   tags_static.json        L0+L1 合并并展开后的标签表 {item:{tag:[ids]}, fluid:{...}}
   mods.json               modId -> {id, jar}
@@ -27,10 +27,10 @@
 """
 from recipe_graph.paths import EXPORT_FILE, DATA_DIR, OUT_DIR, REPO_ROOT, TOOL_DIR
 import argparse
-from recipe_graph.extensions import hooks, module, resource_owner, select
+from recipe_graph.extensions import activate, hooks, module, resource_owner, select
 import gzip
 import hashlib
-import io
+from recipe_graph.artifacts.archives import declared_packs, iter_mod_jars, load_json_text
 import json
 import os
 import re
@@ -179,41 +179,6 @@ def parse_tag_json(data, installed=None):
     return {"values": entries, "replace": bool(data.get("replace", False)), "remove": rem}
 
 
-def load_json_text(text):
-    if text.startswith("\ufeff"):
-        text = text[1:]
-    return json.loads(text)
-
-
-# ------------------------------------------------------------------
-# L0：mod jar 扫描
-# ------------------------------------------------------------------
-
-class JarEntry:
-    """一个 mod jar 的名字与打开方式（目录或整合包 zip 均可）。"""
-
-    def __init__(self, name, opener):
-        self.name = name
-        self.opener = opener
-
-
-def iter_mod_jars(mods_arg):
-    p = Path(mods_arg)
-    if p.is_dir():
-        for jar in sorted(p.glob("*.jar"), key=lambda f: (f.name.casefold(), f.name)):
-            yield JarEntry(jar.name, (lambda path=jar: zipfile.ZipFile(path)))
-        return
-    if p.is_file() and zipfile.is_zipfile(p):
-        outer = zipfile.ZipFile(p)
-        names = [n for n in outer.namelist() if n.lower().endswith(".jar") and ("/mods/" in n or n.startswith("mods/"))]
-        for n in sorted(names, key=lambda path: (path.rsplit("/", 1)[-1].casefold(), path)):
-            def opener(name=n):
-                return zipfile.ZipFile(io.BytesIO(outer.read(name)))
-            yield JarEntry(n.split("/")[-1], opener)
-        return
-    raise SystemExit(f"找不到 mods 目录或整合包 zip: {mods_arg}")
-
-
 VANILLA_RECIPES = DATA_DIR / "vanilla_recipes.json.gz"
 
 
@@ -264,43 +229,6 @@ def normalize_shaped(raw):
             value = {"item": "minecraft:" + value["item"]}
         key[symbol] = value
     return {**raw, "key": key}
-
-
-def declared_packs(entry, stats, depth=0):
-    """Scan declared NeoForge dependencies before their parent, without unpacking to disk."""
-    try:
-        archive = entry.opener()
-    except (OSError, KeyError, zipfile.BadZipFile):
-        stats["jar_open_failed"] += 1
-        return
-    with archive:
-        metadata = "META-INF/jarjar/metadata.json"
-        if metadata in archive.namelist():
-            try:
-                manifest = json.loads(archive.read(metadata))
-                paths = dict.fromkeys(row["path"] for row in manifest["jars"])
-            except (KeyError, TypeError, ValueError):
-                stats["jarjar_bad_metadata"] += 1
-                paths = {}
-            for path in paths:
-                if depth >= 4 or not isinstance(path, str) or not path.endswith(".jar") or path not in archive.namelist():
-                    stats["jarjar_skipped"] += 1
-                    continue
-                child = JarEntry(entry.name + "!/" + path,
-                                 lambda name=path: zipfile.ZipFile(io.BytesIO(archive.read(name))))
-                yield from declared_packs(child, stats, depth + 1)
-        if depth:
-            stats["nested_jars"] += 1
-        yield entry, archive
-
-
-def mod_archives(mods_arg):
-    stats = Counter()
-    for parent in iter_mod_jars(mods_arg):
-        for entry, archive in declared_packs(parent, stats):
-            yield archive
-    if stats["jar_open_failed"] or stats["jarjar_bad_metadata"] or stats["jarjar_skipped"]:
-        raise ValueError(f"模组数据包不完整 {stats}")
 
 
 def scan_mods(mods_arg):
@@ -422,7 +350,7 @@ def scan_mods(mods_arg):
 # L1：kubejs/data 扫描
 # ------------------------------------------------------------------
 
-def scan_kubejs_data(kubejs_dir, installed=None):
+def scan_kubejs_data(kubejs_dir, installed=None, *, strict_data=False):
     data_dir = Path(kubejs_dir) / "data"
     l1 = {"recipes": {}, "tags": {"item": {}, "fluid": {}, "chemical": {}}, "legacy": [], "loot_tables": {}}
     st = Counter()
@@ -430,6 +358,20 @@ def scan_kubejs_data(kubejs_dir, installed=None):
         return l1, dict(st)
     for p in sorted(data_dir.rglob("*.json")):
         rel = p.relative_to(data_dir).as_posix()
+        if strict_data:
+            if not p.resolve().is_relative_to(data_dir.resolve()):
+                raise ValueError(f"数据文件越过项目范围 {rel}")
+            if re.match(r"[^/]+/tags/(items|fluids)/", rel):
+                st["legacy_plural_tag_files"] += 1
+                continue
+            if not any(pattern.match(rel) for pattern in (DATA_RECIPE_RE, DATA_LEGACY_RECIPE_RE,
+                                                         DATA_TAG_RE, DATA_CHEM_TAG_RE)):
+                continue
+            raw = load_json_text(p.read_text("utf-8-sig"))
+            if not isinstance(raw, dict) or any(x in raw for x in ("neoforge:conditions", "forge:conditions", "conditions")):
+                raise ValueError(f"datapacks 模式无法判定条件或形状 {rel}")
+            if "/tags/" in rel and not isinstance(raw.get("values"), list):
+                raise ValueError(f"标签缺少 values 数组 {rel}")
         m = DATA_LOOT_RE.match(rel)
         if m:
             if m.group(2).startswith(ENTITY_LOOT_PREFIXES):
@@ -444,7 +386,7 @@ def scan_kubejs_data(kubejs_dir, installed=None):
         m = DATA_RECIPE_RE.match(rel)
         if m:
             try:
-                data = load_json_text(p.read_text(encoding="utf-8"))
+                data = raw if strict_data else load_json_text(p.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 st["recipe_bad_json"] += 1
                 continue
@@ -461,7 +403,7 @@ def scan_kubejs_data(kubejs_dir, installed=None):
         m = DATA_CHEM_TAG_RE.match(rel)
         if m:
             try:
-                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")), installed)
+                spec = parse_tag_json(raw if strict_data else load_json_text(p.read_text(encoding="utf-8")), installed)
             except Exception:  # noqa: BLE001
                 st["tag_bad_json"] += 1
                 spec = None
@@ -474,7 +416,7 @@ def scan_kubejs_data(kubejs_dir, installed=None):
             continue
         if m:
             try:
-                spec = parse_tag_json(load_json_text(p.read_text(encoding="utf-8")), installed)
+                spec = parse_tag_json(raw if strict_data else load_json_text(p.read_text(encoding="utf-8")), installed)
             except Exception:  # noqa: BLE001
                 st["tag_bad_json"] += 1
                 continue
@@ -907,7 +849,7 @@ def main():
     except Exception:  # noqa: BLE001
         pass
 
-    ap = argparse.ArgumentParser(description="Unbound 配方静态分层采集器")
+    ap = argparse.ArgumentParser(description="ModpackScope 配方静态分层采集器")
     ap.add_argument("--client", help="从原版 Minecraft 1.21.1 客户端 jar 读取底层配方")
     ap.add_argument("--neoforge", help="从 NeoForge universal.jar 读取原版覆盖配方")
     ap.add_argument("--write-neoforge", help="导出 NeoForge 覆盖配方底表 .json.gz")
@@ -916,7 +858,7 @@ def main():
     ap.add_argument("--l0", help="L0 快照路径（l0_jar_corpus.json.gz）")
     ap.add_argument("--write-l0", help="把本次扫描到的 L0 写成快照（.json.gz）")
     ap.add_argument("--kubejs", default=str(DEFAULT_KUBEJS), help="kubejs 目录（默认仓库 kubejs/）")
-    ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录（默认 tools/recipe-graph/out）")
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录（默认 out）")
     ap.add_argument("--skip-harness", action="store_true", help="只做静态扫描，不跑 Node 沙箱")
     ap.add_argument("--strict", action="store_true", help="沙箱有错误 / 脚本加载失败 / 回调中止时以退出码 2 结束（CI 用）")
     ap.add_argument("--github-summary", help="把摘要追加写入该文件（GitHub Actions 的 $GITHUB_STEP_SUMMARY）")
@@ -962,6 +904,7 @@ def main():
     original.update(neo_recipes)
     for rid, r in l0["recipes"].items():
         original[rid] = {"type": r["type"], "json": r["json"], "layer": "jar", "jar": r.get("jar", "")}
+    plugins = activate(select(l0["mods"]))
     for generate in hooks(l0["mods"], "before_scripts"):
         original.update(generate(original, l0["mods"]))
     l1_overrides = 0
@@ -1108,6 +1051,7 @@ def main():
             "interactions": hr.get("interactions", {}),
             "washing": hr.get("washing", []),
             "extensions": select(l0["mods"]),
+            "plugins": plugins,
             "worldLoot": world_sources.prepare(l0, kubejs_dir, config),
             "toolParts": tool_parts,
             "meta": {

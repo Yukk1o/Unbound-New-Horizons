@@ -18,6 +18,7 @@ on:
   workflow_dispatch:
 
 env:
+  RECIPE_CI_BASELINE: tools/recipe-graph/profiles/ubnh/baseline
   GATE_MODE: ${{ vars.RECIPE_GATE_MODE || 'incremental' }}
 
 permissions:
@@ -183,10 +184,12 @@ jobs:
           name: recipe-graph-runtime
           path: |
             tools/recipe-graph/out/index.html
+            tools/recipe-graph/out/gate.json
             tools/recipe-graph/out/graph_diff.*
             tools/recipe-graph/out/runtime_diff.json
             tools/recipe-graph/out/runtime_trend.json
             tools/recipe-graph/out/live/index.html
+            tools/recipe-graph/out/live/gate.json
             tools/recipe-graph/out/live/audit_report.*
             tools/recipe-graph/out/live/cycle_report.*
             tools/recipe-graph/out/live/cycle_trend.json

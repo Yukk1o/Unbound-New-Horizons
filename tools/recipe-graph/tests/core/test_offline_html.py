@@ -10,8 +10,8 @@ import unittest
 
 from recipe_graph.checks.cycle_gate import enforce, write_reports
 from recipe_graph.paths import TOOL_DIR
-from recipe_graph.reporting import offline
-from recipe_graph.reporting.diagnose import read_report
+from recipe_graph.artifacts import offline
+from recipe_graph.artifacts.offline import read_report
 from recipe_graph.reporting.visualize import html_page
 from tests.core.test_cycle_gate import graph, quests
 from tests.core.test_graph_diff import document

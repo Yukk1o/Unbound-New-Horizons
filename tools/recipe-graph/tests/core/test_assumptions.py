@@ -3,7 +3,7 @@ import unittest
 from recipe_graph.checks.first_copy import review_step, shared_slots
 from recipe_graph.graph.assumptions import quest_impact, removed_roots, replay
 from recipe_graph.graph.health import startup_report
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 
 
 def recipe(name, output, *slots, state="hand"):

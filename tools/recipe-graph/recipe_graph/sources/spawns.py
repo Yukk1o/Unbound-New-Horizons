@@ -209,7 +209,7 @@ def load_spawns(cache=CACHE, overrides=REPO_ROOT / "kubejs/data", *, base_biomes
 
 
 def scan_jar(data, jar):
-    from recipe_graph.collection.collect import load_json_text
+    from recipe_graph.artifacts.archives import load_json_text
     for name in sorted(jar.namelist()):
         if ACTIVE.creatures and name == f"assets/{ACTIVE.creatures}/creatures.json":
             for row in json.loads(jar.read(name))["creatures"]:
@@ -221,7 +221,7 @@ def scan_jar(data, jar):
 
 
 def main():
-    from recipe_graph.collection.collect import mod_archives
+    from recipe_graph.artifacts.archives import mod_archives
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--client", required=True)
     parser.add_argument("--mods", required=True)

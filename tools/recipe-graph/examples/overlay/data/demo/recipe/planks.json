@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{"item": "demo:workbench"}],
+  "result": {"id": "demo:plank", "count": 4}
+}

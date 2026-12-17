@@ -1,9 +1,10 @@
 import unittest
+from unittest.mock import patch
 
 from recipe_graph.collection.collect import build_mob_drops
 from recipe_graph.sources.loot_counts import block_quantity, mob_counts
 from recipe_graph.checks.inventory import simulate_inventory
-from recipe_graph.graph.mobdrops import normalize_all
+from recipe_graph.graph.recipes import normalize_all
 
 
 def table(item, count, conditions=None):
@@ -26,6 +27,8 @@ class SourceQuantityTests(unittest.TestCase):
         self.assertEqual(simulate_inventory([{"members": ["shard"]}], path, {})["unknown"], ["shard"])
 
     def test_replaced_table_never_inherits_quantity(self):
+        snapshot = self.enterContext(patch("recipe_graph.sources.loot_counts.SNAPSHOT"))
+        snapshot.read_text.return_value = '{"entities":{"minecraft:cave_spider":{"minecraft:string":[{"min":0}]}}}'
         key = "minecraft:entities/cave_spider"
         counts = {}
         build_mob_drops({key: {"json": table("minecraft:string", 8)}},

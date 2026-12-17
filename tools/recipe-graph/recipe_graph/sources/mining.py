@@ -29,7 +29,7 @@ def template_info(raw):
 
 
 def add(data, name, raw):
-    from recipe_graph.collection.collect import load_json_text
+    from recipe_graph.artifacts.archives import load_json_text
     ns, group, path, ext = PATTERN.fullmatch(name).groups()
     key = ns + ':' + path
     if ext == 'nbt':
@@ -53,7 +53,7 @@ def add(data, name, raw):
 
 
 def snapshot(client, mods):
-    from recipe_graph.collection.collect import mod_archives
+    from recipe_graph.artifacts.archives import mod_archives
     data = {}
     def scan(jar):
         for name in sorted(jar.namelist()):

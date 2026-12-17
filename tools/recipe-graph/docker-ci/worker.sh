@@ -22,7 +22,7 @@ finish() {
            "$out"/{graph_diff.json,graph_diff.md,runtime_diff.json,runtime_trend.json,server_errors.json,collect_report.md,probe_plan.json}; do
     if [[ -f "$f" ]]; then cp "$f" /result/; fi
   done
-  for f in index.html cycle_report.json cycle_report.md cycle_trend.json ci_baseline.json ci_trend.json ci_trend.md audit_report.json audit_report.md normalization_coverage.json mob_drops_report.md quest_report.md; do
+  for f in index.html gate.json cycle_report.json cycle_report.md cycle_trend.json ci_baseline.json ci_trend.json ci_trend.md audit_report.json audit_report.md normalization_coverage.json mob_drops_report.md quest_report.md; do
     if [[ -f "$out/$f" ]]; then cp "$out/$f" /result/static/; fi
     if [[ -f "$live/$f" ]]; then cp "$live/$f" /result/live/; fi
   done

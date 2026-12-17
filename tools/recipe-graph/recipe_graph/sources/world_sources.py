@@ -86,7 +86,7 @@ def ore_settings(mods, config):
 
 def prepare(l0, kubejs, config):
     from copy import deepcopy
-    from recipe_graph.collection.collect import load_json_text
+    from recipe_graph.artifacts.archives import load_json_text
     state = deepcopy(l0.get("worldLoot", {}))
     state["oreSettings"] = ore_settings(l0["mods"], config)
     data = kubejs / "data"

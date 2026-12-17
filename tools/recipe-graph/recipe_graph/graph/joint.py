@@ -1,7 +1,7 @@
 """Replay independent subsets against the same gated graph, without changing its roots."""
 from itertools import combinations
 
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.graph.routes import build_routes, index_graph
 
 
 def joint_trial(recipes, roots, routes, candidates, target, goals=()):

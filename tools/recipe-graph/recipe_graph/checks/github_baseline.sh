@@ -19,5 +19,5 @@ if [[ -n "$run" ]]; then
   fi
 fi
 # First run or a pre-migration workflow without this artifact.
-echo "GATE_DIR=tools/recipe-graph/profiles/ubnh/baseline/$side" >> "$GITHUB_ENV"
+echo "GATE_DIR=${RECIPE_CI_BASELINE:?Set the profile baseline directory}/$side" >> "$GITHUB_ENV"
 echo "GATE_RUN=profile seed" >> "$GITHUB_ENV"

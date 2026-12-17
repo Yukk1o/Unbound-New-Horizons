@@ -1,5 +1,7 @@
 """Attach reusable workstations to normalized recipes before indexing."""
 from recipe_graph.paths import MACHINES
+from recipe_graph.packages.active import active as packages
+from recipe_graph.extensions import for_type
 from recipe_graph.extensions.kubejs import crafting_type
 from collections import Counter, defaultdict
 from fnmatch import fnmatchcase
@@ -9,7 +11,7 @@ from functools import lru_cache
 
 @lru_cache(maxsize=1)
 def default_types():
-    return crafting_types(json.loads(MACHINES.read_text("utf8")))
+    return crafting_types(json.loads(MACHINES.read_text("utf8")) if MACHINES.is_file() else {})
 
 
 def crafting_types(rules):
@@ -38,12 +40,15 @@ def needs_table(record, types=None):
 def attach_machines(recipes, records, rules=None):
     if rules is None:
         rules = json.loads(MACHINES.read_text("utf8"))
+    requirements = packages().bind(rules.get("machinesByType", {}))
     types = crafting_types(rules)
     crafting = types[0] | types[1]
     raw = {r["id"]: r for r in records if isinstance(r.get("json"), dict)}
-    disabled = {rid: r["json"]["recipe_pool"] for rid, r in raw.items()
-                if r.get("type") == "mmcr:machine_recipe"
-                and r["json"].get("recipe_pool") in rules.get("disabledPools", [])}
+    disabled = {}
+    for rid, record in raw.items():
+        check = getattr(for_type(record.get("type")), "disabled_pool", None)
+        if check and (pool := check(record, rules)):
+            disabled[rid] = pool
     recipes[:] = [r for r in recipes if r.get("source", r["id"]) not in disabled]
     products = {x for r in recipes for x in r["outputs"]}
     equipment = set()
@@ -54,12 +59,12 @@ def attach_machines(recipes, records, rules=None):
         record = raw.get(r.get("source", rid))
         if typ == "recipe_graph:build" or r.get("machineState") == "hand":
             continue
-        required = list(rules.get("machinesByType", {}).get(typ, []))
+        required = list(requirements.get(typ, []))
         if r.get("toolStations") and not required:
             required.append(r["toolStations"])
-        if typ == "immersiveengineering:no_container_item" and record:
-            base = record["json"].get("baseRecipe", {})
-            record = {"json": base, "type": base.get("type")}
+        unwrap = getattr(for_type(typ), "crafting_record", None)
+        if record and unwrap:
+            record = unwrap(record)
         craft = bool(record and crafting_type(record["type"]) in crafting)
         if craft and record and needs_table(record, types):
             required.append("minecraft:crafting_table")

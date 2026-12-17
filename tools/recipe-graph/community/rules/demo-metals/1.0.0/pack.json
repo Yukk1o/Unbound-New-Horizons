@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "kind": "rules",
+  "id": "demo-metals",
+  "version": "1.0.0",
+  "author": "ModpackScope contributors",
+  "license": "MIT",
+  "description": "检查示例冲压机所需的设备和铁板目标",
+  "targets": ["demo_forge:plate"],
+  "aliases": {"demo_forge:plate": "示例铁板", "demo_forge:press": "示例冲压机"},
+  "machinesByType": {"demo_forge:stamping": ["demo_forge:press"]}
+}

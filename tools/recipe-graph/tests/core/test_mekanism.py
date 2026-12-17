@@ -3,7 +3,8 @@ from copy import deepcopy
 
 from recipe_graph.checks.inventory import batch_lookup
 from recipe_graph.checks.yield_check import Unsupported, balances, yield_scan
-from recipe_graph.graph.mobdrops import build_routes, index_graph, normalize_all
+from recipe_graph.graph.routes import build_routes, index_graph
+from recipe_graph.graph.recipes import normalize_all
 
 
 TAGS = {"item": {"x:glass": ["x:red_glass", "x:blue_glass"], "x:red": ["x:red_glass", "x:red_rock"]},

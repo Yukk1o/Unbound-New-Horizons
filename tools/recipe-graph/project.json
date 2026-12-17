@@ -1,0 +1,6 @@
+{
+  "profile": "profiles/ubnh/ci_profile.json",
+  "adapters": {
+    "ubnh": "profiles/ubnh/adapter"
+  }
+}

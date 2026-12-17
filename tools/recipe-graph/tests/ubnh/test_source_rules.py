@@ -2,7 +2,8 @@ import unittest
 
 from recipe_graph.graph.machines import attach_machines
 from recipe_graph.extensions.enderio import attach_fire
-from recipe_graph.graph.mobdrops import build_routes, index_graph, normalize_all
+from recipe_graph.graph.routes import build_routes, index_graph
+from recipe_graph.graph.recipes import normalize_all
 from recipe_graph.runtime.runtime_graph import live_document
 from recipe_graph.graph.simulate import prepare
 from recipe_graph.sources.source_rules import classify

@@ -2,13 +2,13 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
+from recipe_graph.extensions import conflict_machine, for_type
 from recipe_graph.extensions.kubejs import crafting_type, dynamic
 from recipe_graph.graph.ingredients import members
 
 SHAPED = "minecraft:crafting_shaped"
 SHAPELESS = "minecraft:crafting_shapeless"
 COOKING = {"minecraft:" + k for k in ("smelting", "blasting", "smoking", "campfire_cooking")}
-MEK = {"mekanism:" + k for k in ("crushing", "enriching", "smelting")}
 SMITH = "minecraft:smithing_transform"
 
 
@@ -26,9 +26,12 @@ class Rule:
         return tuple(x for x in self.grid if x)
 
 
-def parse(row, tags):
+def parse(row, tags, enabled=None):
     kind, body = crafting_type(row["type"]), row.get("json")
-    if kind not in COOKING | MEK | {SHAPED, SHAPELESS, SMITH}:
+    provider = for_type(kind)
+    custom = (kind in getattr(provider, "CONFLICT_TYPES", ())
+              and (enabled is None or kind.partition(":")[0] in enabled))
+    if not custom and kind not in COOKING | {SHAPED, SHAPELESS, SMITH}:
         return None
     # Callers pass effective records after data-pack load conditions have been evaluated.
     if not isinstance(body, dict) or body.get("conditions") or dynamic(row):
@@ -43,6 +46,7 @@ def parse(row, tags):
         return int(x)
 
     width, count, domain = 0, 1, kind
+    result = body.get("result")
     if kind == SHAPED:
         pattern = [line for line in body["pattern"]]
         while pattern and not pattern[0].strip():
@@ -65,13 +69,12 @@ def parse(row, tags):
             raise ValueError
     elif kind == SMITH:
         grid = tuple(ingredient(body[k]) for k in ("template", "base", "addition"))
-    elif kind in MEK:
-        stack = dict(body["input"])
-        count = number(stack.pop("count", 1))
+    elif custom:
+        stack, quantity, result = provider.conflict_item(body)
+        count = number(quantity)
         grid = (ingredient(stack),)
     else:
         grid = (ingredient(body["ingredient"]),)
-    result = body["output" if kind in MEK else "result"]
     if isinstance(result, str):
         result = {"id": result}
     if not isinstance(result, dict) or set(result) - {"id", "count"} or not isinstance(result["id"], str):
@@ -137,13 +140,13 @@ def identity(row, base, aliases):
     return base
 
 
-def scan(records, tags, aliases=None, *, registries=None, enabled=()):
+def scan(records, tags, aliases=None, *, registries=None, enabled=None):
     aliases = aliases or {}
     index, rows, skipped = defaultdict(set), [], Counter()
     rules = []
     for row in sorted(records, key=lambda r: (aliases.get(r["id"], r["id"]), r["id"])):
         try:
-            rule = parse(row, tags)
+            rule = parse(row, tags, enabled)
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
             skipped[row["type"]] += 1
             continue
@@ -181,32 +184,30 @@ def scan(records, tags, aliases=None, *, registries=None, enabled=()):
 def sample(row):
     if "process" in row:
         process = row["process"]
-        if (row["overlap"] != "exact" or not row["domain"].startswith(("mmcr:", "mbd2:"))
-                or any(role != ["input", "input"] for role in process["roles"])
-                or any(x.startswith("chem:") for x in row["inputs"])
-                or (row["domain"].startswith("mmcr:") and any(x.startswith("fluid:") for x in row["inputs"]))
-                or any("tier" in c for c in process["conditions"])):
+        probe = conflict_machine(row["domain"])
+        if probe is None or not probe.supports(row):
             return None
         return {"domain": row["domain"], "materials": list(row["inputs"]),
                 "amounts": [a for a, _ in process["amounts"]],
                 "energy": process["conditions"][0].get("fePerTick", 0)}
+    domain = row["domain"]
+    if domain != "minecraft:crafting" and domain not in getattr(for_type(domain), "CONFLICT_GRID", {}):
+        return None
     grid = list(row["inputs"])
     width = row["width"] or min(3, len(grid))
     grid.extend([None] * (-len(grid) % width))
     return {"domain": row["domain"], "grid": grid, "width": width, "count": max(row["counts"])}
 
 
-def samples(records, tags, *, registries=None, enabled=(), targets=None):
+def samples(records, tags, *, registries=None, enabled=None, targets=None):
     cases = []
     for row in scan(records, tags, registries=registries, enabled=enabled)[0]:
         if targets is not None and row["overlap"] == "exact":
             results = row.get("process", {}).get("results", [row["outputs"]])
             targets.update(item for group in results for item, _ in group
                            if not item.startswith(("fluid:", "chem:", "#")))
-        if "process" in row or row["domain"] in {"minecraft:crafting", "mekanism:crushing"}:
+        if len(cases) < 512:
             case = sample(row)
             if case and case not in cases:
                 cases.append(case)
-                if len(cases) == 512:
-                    break
     return cases

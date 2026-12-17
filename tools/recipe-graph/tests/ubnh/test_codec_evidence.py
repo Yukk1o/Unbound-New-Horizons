@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from recipe_graph.adapters.ubnh.probe import codec_cases, codec_evidence
+from recipe_graph.adapters.project.probe import codec_cases, codec_evidence
 from recipe_graph.paths import EXPORT_FILE
 from recipe_graph.reporting.diagnose import Report
 from recipe_graph.runtime.runtime_diff import report

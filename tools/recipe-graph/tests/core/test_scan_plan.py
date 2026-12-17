@@ -62,7 +62,8 @@ class ScanPlanTests(unittest.TestCase):
                 Path(args[args.index("--scan-plan") + 1]).write_text(json.dumps(scan_plan.build(fixture())), "utf8")
             (path / "probe_plan.json").write_text("stale", "utf8")
             targets = {"x:conflict"}
-            with patch("recipe_graph.graph.mobdrops.main", side_effect=analyze):
+            with patch("recipe_graph.analysis.main", side_effect=analyze), \
+                 patch.object(ci_server, "load", return_value={"graph": "graph.json", "audit": "audit.json"}):
                 selected = ci_server.plan_targets(path, targets)
             self.assertEqual(targets, set(selected["targets"]) | {"x:conflict"})
             self.assertIn("x:hammer", targets)

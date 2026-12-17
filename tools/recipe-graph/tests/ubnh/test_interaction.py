@@ -5,9 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from recipe_graph.adapters.ubnh.probe import install_probe
+from recipe_graph.adapters.project.probe import install_probe
 from recipe_graph.checks.cycle_gate import enforce
-from recipe_graph.adapters.ubnh.probe import classify_click, summarize, verified_washing, water_states, failure
+from recipe_graph.adapters.project.probe import classify_click, summarize, verified_washing, water_states, failure
 
 
 def click(item, level):

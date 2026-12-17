@@ -1,6 +1,7 @@
 import unittest
 from recipe_graph.graph.machines import attach_machines, check_access, needs_table
-from recipe_graph.graph.mobdrops import index_graph, normalize_all
+from recipe_graph.graph.routes import index_graph
+from recipe_graph.graph.recipes import normalize_all
 from recipe_graph.checks.progression import reachable
 
 

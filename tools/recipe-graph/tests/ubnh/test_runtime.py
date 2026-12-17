@@ -79,7 +79,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_missing_toast_is_blocked_but_fallback_is_not_verified(self):
         from recipe_graph.collection.collect import mark_missing_outputs
-        from recipe_graph.graph.mobdrops import normalize_all
+        from recipe_graph.graph.recipes import normalize_all
         item = 'x:toast'
         raw = dict(id='a:test', type='cookingforblockheads:toaster',
                    json={'result': {'item': item}, 'ingredient': {'item': 'minecraft:bread'}})
@@ -341,7 +341,7 @@ class NormalizationTests(unittest.TestCase):
             self.assertEqual(result['absent'], ['unknown'])
 
     def test_compat_only_removes_unavailable_entries(self):
-        from recipe_graph.adapters.ubnh.compat import omit
+        from recipe_graph.adapters.project.compat import omit
         for name, mod in [
             ('data/mmcr/loot_table/blocks/create_stress_input_interface.json', 'create'),
             ('data/mmcr/loot_table/blocks/eae_me_extended_input_interface.json', 'extendedae'),

@@ -6,12 +6,13 @@ import json
 from pathlib import Path
 import shutil
 
-from recipe_graph.extensions import for_type
+from recipe_graph.extensions import activate, for_type
 from recipe_graph.extensions.kubejs import crafting_type, dynamic
 from recipe_graph.runtime.runtime_diff import KINDS, index, payload
 
 
 def live_document(static, runtime, aliases=None):
+    activate(static.get("extensions", ()), static.get("plugins"))
     if runtime['meta'].get('source') != 'runtime' or runtime['meta'].get('format') != 2:
         raise ValueError('需要格式 2 的服务端快照')
     records, skipped, supplemented = [], [], []
@@ -46,6 +47,7 @@ def live_document(static, runtime, aliases=None):
     fallback = [k for k in KINDS if not runtime.get('tags', {}).get(k)]
     tags = {k: (static['tags'] if k in fallback else runtime['tags']).get(k, {}) for k in KINDS}
     return {**({"extensions": static["extensions"]} if "extensions" in static else {}),
+            **({"plugins": static["plugins"]} if "plugins" in static else {}),
             'registeredItems': runtime.get('registeredItems') or [],
             'removedOutputs': static.get('removedOutputs', {}),
             'interactions': static.get('interactions', {}),

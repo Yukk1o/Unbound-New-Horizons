@@ -2,6 +2,7 @@
 import json
 
 from recipe_graph.paths import SETTINGS
+from recipe_graph.artifacts import BASELINE_FILE as FILE
 from recipe_graph.checks import coverage_trend
 from recipe_graph.runtime.runtime_trend import LABELS as DIFF_LABELS, entries
 
@@ -12,7 +13,6 @@ LABELS = {
     "scenario": "专项旁路", "unsupported": "未完整解析的配方类型", "runtime": "静态与运行时差异",
 }
 BLOCK = {"dependency", "quest_cycle", "confirmed", "target"}
-FILE = "ci_baseline.json"
 
 
 def snapshot(source, targets, cycles, audit, coverage, diff, *, graph=None, aliases=None):

@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from recipe_graph.paths import SETTINGS, TOOL_DIR
-from recipe_graph.reporting import offline
+from recipe_graph.artifacts import offline
 
 
 def options(parser):
@@ -128,7 +128,7 @@ def load(data, **params):
 
 
 def main():
-    from recipe_graph.reporting.diagnose import read_report
+    from recipe_graph.artifacts.offline import read_report
     from recipe_graph.reporting.visualize import html_page
 
     parser = argparse.ArgumentParser(description=__doc__)

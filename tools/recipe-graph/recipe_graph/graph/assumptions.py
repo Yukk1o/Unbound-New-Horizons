@@ -21,7 +21,7 @@ def difference(before, after, targets):
 
 
 def replay(active, routes, seeds, removed, targets, check_machines):
-    from recipe_graph.graph.mobdrops import build_routes, index_graph
+    from recipe_graph.graph.routes import build_routes, index_graph
     result = {}
     if removed:
         explicit, ordinary, *rest = seeds

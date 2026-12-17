@@ -1,12 +1,13 @@
 """Build one offline HTML file from the recipe graph and an optional simulation."""
-from recipe_graph.paths import OUT_DIR, WEB_DIR, SETTINGS, PROFILE_DIR
+from recipe_graph.paths import OUT_DIR, WEB_DIR, SETTINGS, PROFILE_DIR, rule_path
 import argparse
 import json
 from pathlib import Path
 
 from recipe_graph.graph.simulate import simulate
 from recipe_graph.collection.resource_names import catalog, lookup
-from recipe_graph.reporting import game_resources, offline
+from recipe_graph.artifacts import offline
+from recipe_graph.reporting import game_resources
 
 
 
@@ -81,6 +82,15 @@ def build(graph, scenario=None, quests=None, coverage=None, *, reports=None, gam
 
 
 def html_page(data, reports=None, assets=None):
+    from recipe_graph.packages.active import active as packages
+    aliases = rule_path("aliases")
+    if aliases is not None and "aliases" not in data:
+        names = json.loads(aliases.read_text("utf-8-sig"))
+        if not isinstance(names, dict) or any(not isinstance(value, str) for value in names.values()):
+            raise ValueError("aliases 必须是资源 ID 到显示名的映射")
+        data = {**data, "aliases": names}
+    if packages().aliases:
+        data = {**data, "aliases": {**packages().aliases, **data.get("aliases", {})}}
     template = (WEB_DIR / "viewer.html").read_text(encoding="utf8")
     template = template.replace("__STRUCTURE_JS__", (WEB_DIR / "structure_view.js").read_text(encoding="utf8"))
     for ext in ("css", "html", "js"):

@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from recipe_graph.graph.mobdrops import trial_routes
+from recipe_graph.graph.trace import trial_routes
 
 
 class TrialTests(unittest.TestCase):

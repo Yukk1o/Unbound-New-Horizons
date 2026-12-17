@@ -4,8 +4,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from recipe_graph.paths import OUT_DIR
-from recipe_graph.reporting import offline
-from recipe_graph.reporting.diagnose import Report, SCHEMA, read_report
+from recipe_graph.artifacts import offline
+from recipe_graph.artifacts.offline import read_report
+from recipe_graph.reporting.diagnose import Report, SCHEMA
 from recipe_graph.graph.impact import impact
 
 

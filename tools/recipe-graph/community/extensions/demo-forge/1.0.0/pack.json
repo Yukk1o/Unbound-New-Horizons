@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "extension",
+  "id": "demo-forge",
+  "version": "1.0.0",
+  "author": "ModpackScope contributors",
+  "license": "MIT",
+  "description": "识别示例模组的单次冲压配方",
+  "mod": "demo_forge",
+  "recipes": {
+    "demo_forge:stamping": {"inputs": ["feed"], "outputs": ["product"]}
+  }
+}

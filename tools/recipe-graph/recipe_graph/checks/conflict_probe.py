@@ -3,14 +3,17 @@ from collections import Counter
 
 from recipe_graph.checks import first_source
 from recipe_graph.checks.conflicts import sample
-from recipe_graph.checks.cycle_gate import dependencies
-from recipe_graph.graph.mobdrops import build_routes, index_graph
+from recipe_graph.extensions import conflict_machine
+from recipe_graph.graph.cycles import dependencies
+from recipe_graph.graph.routes import build_routes, index_graph
 
 
 def execution(row, case):
     """Keep control experiments separate from a cold start and from gate decisions."""
-    mmcr = case["method"] == "mmcr.search"
-    result = {"mode": "plan" if mmcr else "ticks", "cache": [], "seeded": [], "repeat": []}
+    probe = conflict_machine(row["domain"])
+    if not probe or case.get("method") != probe.method:
+        return {"error": "没有与该机器匹配的实测方法"}
+    result = {"mode": probe.mode, "cache": [], "seeded": [], "repeat": []}
     if case.get("executionError"):
         result["error"] = case["executionError"]
     if case.get("block"):
@@ -21,10 +24,7 @@ def execution(row, case):
     def completed(run):
         if not run or run.get("id") not in case["matches"] or not run.get("outputs"):
             return False
-        if mmcr:
-            return run.get("inputs") is True and run.get("done") is True
-        return (run.get("status") == "IDLE" and run.get("duration", 0) > 0
-                and run.get("ticks") == run["duration"])
+        return probe.completed(run)
 
     def verified(run, rid):
         if rid not in row["recipes"] or not completed(run) or run["id"] != rid:
@@ -54,15 +54,15 @@ def execution(row, case):
             result.setdefault("outputAccess", {})[access["item"]] = {
                 "guiInput": access["guiInput"], "insertingSides": sum(sides)}
     for trial in case.get("trials", []):
-        target = trial.get("id") if mmcr else trial.get("requested")
+        target = trial.get("requested" if probe.cached_trials else "id")
         if target == rid or not verified(trial, target):
             continue
-        if not mmcr:
+        if probe.cached_trials:
             result["cache"].append(target)
         seeded = trial.get("seeded")
         if verified(seeded, target):
             result["seeded"].append(target)
-            if not mmcr and verified(seeded.get("repeat"), target):
+            if probe.cached_trials and verified(seeded.get("repeat"), target):
                 result["repeat"].append(target)
     return result
 
@@ -81,14 +81,15 @@ def observation(row, checks, *, automated=False):
     if case.get("error"):
         return dict(unknown, reason=case["error"])
     if "process" in row:
-        method = "mmcr.search" if row["domain"].startswith("mmcr:") else "mbd2.lookup"
+        probe = conflict_machine(row["domain"])
+        method = probe.method
         matches = case.get("matches", [])
         first = case.get("first")
         if (case.get("method") != method or not set(row["recipes"]).issubset(matches)
                 or not first or first not in matches):
             return dict(unknown, reason="服务端未同时匹配两条配方或未返回首选候选", matches=matches)
         evidence = {"status": "MATCHED", "method": method, "matches": matches, "first": first,
-                    "reason": "独立控制器的搜索首选" if method == "mmcr.search" else "运行时索引首选"}
+                    "reason": probe.label}
         if "execution" in case or case.get("executionError"):
             evidence["execution"] = execution(row, case)
         else:

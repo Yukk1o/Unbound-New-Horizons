@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from recipe_graph.graph.mobdrops import normalize_all
+from recipe_graph.graph.recipes import normalize_all
 from recipe_graph.runtime.graph_diff import compare, markdown
 from recipe_graph.sources.source_rules import classify
 

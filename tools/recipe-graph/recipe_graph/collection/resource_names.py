@@ -1,5 +1,5 @@
 """Build a portable name catalog. KubeJS overrides are re-read at HTML export."""
-from recipe_graph.paths import DATA_DIR, REPO_ROOT
+from recipe_graph.paths import DATA_DIR, REPO_ROOT, SETTINGS
 import argparse
 import gzip
 import json
@@ -7,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from recipe_graph.collection.collect import mod_archives
+from recipe_graph.artifacts.archives import mod_archives
 
 SNAPSHOT = DATA_DIR / "names.json.gz"
 LANG = ("zh_cn", "en_us")
@@ -51,8 +51,11 @@ def snapshot(pack, client, index):
 
 
 def catalog(path=SNAPSHOT, assets=REPO_ROOT / "kubejs/assets"):
-    with gzip.open(path, "rt", encoding="utf8") as f:
-        names = json.load(f)
+    if SETTINGS.get("input") == "datapacks" and not path.exists():
+        names = {lang: {} for lang in LANG}
+    else:
+        with gzip.open(path, "rt", encoding="utf8") as f:
+            names = json.load(f)
     for lang in LANG:
         for file in sorted(assets.glob("*/lang/" + lang + ".json")):
             merge(names[lang], file.read_bytes())

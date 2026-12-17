@@ -21,7 +21,7 @@ ROOT = REPO_ROOT
 
 def plan_targets(folder, targets):
     """Always solve the matching static export before starting the server."""
-    from recipe_graph.graph.mobdrops import main as analyze
+    from recipe_graph.analysis import main as analyze
     cfg = load()
     output = folder / "probe_plan.json"
     analyze(["--input", str(folder / EXPORT_FILE), "--out", str(folder),
@@ -163,10 +163,13 @@ if __name__ == '__main__':
     else:
         if args.conflicts and PROBE:
             from recipe_graph.checks.conflicts import samples
+            from recipe_graph.extensions import activate
+            from recipe_graph.server.probes import bind_conflicts
             script = args.base / "kubejs/server_scripts/zzzz_interaction_probe.js"
             text = script.read_text("utf8")
             if "/*RG_CASES*/[]" in text:
                 doc = json.loads((args.conflicts / EXPORT_FILE).read_text("utf8"))
+                activate(doc.get("extensions", ()), doc.get("plugins"))
                 if hasattr(PROBE, "codec_cases"):
                     text = text.replace("/*RG_CODEC*/[]", json.dumps(PROBE.codec_cases(doc["recipes"])))
                 targets = set()
@@ -178,20 +181,7 @@ if __name__ == '__main__':
                     plan = plan_targets(args.conflicts, targets)
                     text = text.replace("/*RG_SCAN_PLAN*/null", json.dumps(plan))
                 text = text.replace("/*RG_TARGETS*/[]", json.dumps(sorted(targets)))
-                if MACHINES.is_file():
-                    config = json.loads(MACHINES.read_text("utf-8-sig"))
-                    if config.get("firstMachineProbes"):
-                        from recipe_graph.extensions.mbd2 import first_machine_cases
-                        witnesses = first_machine_cases(doc["recipes"], doc["tags"], config)
-                        text = text.replace("/*RG_FIRST_MACHINES*/[]", json.dumps(witnesses))
-                    machines = config.get("machinesByType", {})
-                    for case in cases:
-                        if case["domain"].startswith("mbd2:"):
-                            blocks = machines.get(case["domain"][5:], [])
-                            if isinstance(blocks, list) and len(blocks) == 1 and isinstance(blocks[0], str):
-                                case["block"] = blocks[0]
-                                ports = config.get("probePorts", {}).get(blocks[0])
-                                if ports:
-                                    case["ports"] = ports
+                config = json.loads(MACHINES.read_text("utf-8-sig")) if MACHINES.is_file() else {}
+                text = bind_conflicts(text, cases, doc, config)
                 script.write_text(text.replace("/*RG_CASES*/[]", json.dumps(cases)), "utf8")
         run(args.base)
