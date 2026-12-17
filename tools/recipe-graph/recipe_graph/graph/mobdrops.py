@@ -1109,6 +1109,7 @@ def main():
         except ValueError as exc:
             trial = dict(target=spec["target"], candidates=spec["seeds"], skipped=str(exc))
         health["jointTrials"].append(trial)
+    health["startupSearch"] = config.get("startupSearch", [])
     health["firstProbes"] = config.get("startupProbes", [])
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})

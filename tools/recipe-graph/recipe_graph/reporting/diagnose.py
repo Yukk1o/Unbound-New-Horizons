@@ -232,9 +232,11 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
+    parser.add_argument("action", choices=("summary", "startup", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
+    parser.add_argument("--pool", choices=("machines", "items"))
+    parser.add_argument("--depth", type=int)
     parser.add_argument("--seed", action="append", help="联合试算补入资源，可重复")
     parser.add_argument("--changes", help="impact 专用的 JSON 文件，- 表示从 stdin 读取")
     parser.add_argument("--rules", type=Path, help="suggest 专用的替换规则数组，默认读取报告")
@@ -259,7 +261,14 @@ def main():
             raise ValueError("--rules 和 --max-changes 仅用于 suggest")
         if args.seed and args.action != "joint":
             raise ValueError("--seed 仅用于 joint")
-        if args.action == "joint":
+        if args.action != "startup" and (args.pool or args.depth is not None):
+            raise ValueError("--pool 和 --depth 仅用于 startup")
+        if args.action == "startup":
+            from recipe_graph.graph.startup import from_report
+            if args.changes is not None:
+                raise ValueError("startup 自动选择候选，无需 --changes")
+            result["result"] = from_report(report, args.key, args.pool or "machines", 4 if args.depth is None else args.depth)
+        elif args.action == "joint":
             from recipe_graph.graph.joint import from_report
             if args.changes is not None:
                 raise ValueError("joint 使用 --seed")

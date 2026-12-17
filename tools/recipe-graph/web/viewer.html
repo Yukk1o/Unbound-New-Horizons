@@ -350,6 +350,38 @@ if(data.health){
     }
    }
   }
+  for(const result of data.questReport?.startupSearch||[]){
+   const panel=section('自动启动搜索 · '+label(result.target)+' · '+(result.pool==='machines'?'仅设备':'全部物品'),true)
+   if(result.skipped){el('p',panel,result.skipped);continue}
+   el('p',panel,'循环组内 '+result.candidates.length+' 个候选 · 已试算 '+result.tested+' 组 · '+(result.minimum?'最少 '+result.minimum+' 项，找到 '+result.count+' 组':'深度 '+result.depth+' 内未命中'))
+   if(result.truncated)el('p',panel,'达到预算，尚未穷举。','bad')
+   if(!result.plans.length)continue
+   el('p',panel,'假设能取得首件，按宽松图计算。仅前 '+result.examples.length+' 组显示额外解锁数量。')
+   const toggle=el('label',panel)
+   const only=el('input',toggle);only.type='checkbox';only.style.width='auto'
+   el('span',toggle,' 仅看再制前置全部满足 · '+result.missingRebuild.filter(xs=>!xs.length).length+' 组')
+   const filter=el('input',panel);filter.placeholder='筛选设备、物品名或 ID';filter.setAttribute('aria-label',filter.placeholder)
+   const list=el('div',panel)
+   function drawPlans(){
+    list.replaceChildren()
+    const term=filter.value.toLowerCase().trim()
+    const rows=result.plans.map((ids,i)=>({ids,i})).filter(r=>(!only.checked||!result.missingRebuild[r.i].length)&&r.ids.some(x=>(label(x)+' '+x).toLowerCase().includes(term)))
+    el('p',list,'匹配 '+rows.length+' / 已保存 '+result.plans.length+' 组')
+    let shown=0
+    function more(){
+     for(const {ids,i} of rows.slice(shown,shown+8)){
+      const d=el('details',list),example=result.examples[i]
+      el('summary',d,ids.map(label).join('、'))
+      if(example)el('p',d,'另解锁 '+example.gain+' 项 · '+example.via)
+      for(const x of ids)jump(d,x,label(x)+(result.missingRebuild[i].includes(x)?' · 仍缺再制条件':' · 再制前置满足'))
+     }
+     shown+=8
+     if(shown<rows.length){const b=btn(list,'加载更多组合',()=>{b.remove();more()},'entry')}
+    }
+    more()
+   }
+   only.onchange=filter.oninput=drawPlans;drawPlans()
+  }
   if(h.jointTrials?.length){
    const panel=section('联合试算 · '+h.jointTrials.length,true)
    el('p',panel,'额外解锁不含补入项。再制只核对配方前置，不计算数量和持续供应。')

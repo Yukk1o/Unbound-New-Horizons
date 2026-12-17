@@ -17,7 +17,7 @@ GitHub 和 Docker 默认执行增量检查。要在本地复现首次增量检�
 
 ## AI 排查
 
-在工具目录用 `python ci.py run diagnose joint ltxi:t2_circuit --seed kubejs:epoxy_fiberglass_substrate --seed kubejs:chip_die` 比较单独与联合补入的影响。用 `python ci.py run diagnose first ltxi:t2_circuit` 核对 T2 电路全部路线的共同缺口及实测样本。用 `python ci.py run diagnose summary` 读取已有 HTML 报告。用 `python ci.py run diagnose trace unbound:advanced_assembler --limit 8` 追踪缺失前置。所有查询输出 JSON，支持用 `--out` 指定本地报告或下载的 CI 产物。用 `python ci.py run diagnose impact --changes profiles/ubnh/impact-example.json` 试算改动对产线和任务的影响。用 `python ci.py run diagnose suggest unbound:advanced_assembler` 搜索允许范围内改动最少的解锁方案。可选的本地 MCP 服务提供相同的查询、模拟和建议能力。详见 [AI 排查指南](docs/ai.md)。
+在工具目录用 `python ci.py run diagnose startup ltxi:t2_circuit` 自动搜索循环组内最少需要补入的设备。用 `python ci.py run diagnose joint ltxi:t2_circuit --seed kubejs:epoxy_fiberglass_substrate --seed kubejs:chip_die` 比较单独与联合补入的影响。用 `python ci.py run diagnose first ltxi:t2_circuit` 核对 T2 电路全部路线的共同缺口及实测样本。用 `python ci.py run diagnose summary` 读取已有 HTML 报告。用 `python ci.py run diagnose trace unbound:advanced_assembler --limit 8` 追踪缺失前置。所有查询输出 JSON，支持用 `--out` 指定本地报告或下载的 CI 产物。用 `python ci.py run diagnose impact --changes profiles/ubnh/impact-example.json` 试算改动对产线和任务的影响。用 `python ci.py run diagnose suggest unbound:advanced_assembler` 搜索允许范围内改动最少的解锁方案。可选的本地 MCP 服务提供相同的查询、模拟和建议能力。详见 [AI 排查指南](docs/ai.md)。
 
 ## 按需运行
 

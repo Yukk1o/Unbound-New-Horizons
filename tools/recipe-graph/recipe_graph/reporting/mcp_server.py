@@ -43,6 +43,17 @@ def create_server(path):
             raise ValueError(f"找不到记录 {exc}，可用 search 确认资源 ID") from exc
 
     @server.tool(annotations=readonly)
+    def search_startup(target: str, pool: Literal["machines", "items"] = "machines", depth: int = 4,
+                       limit: int = 6, offset: int = 0) -> dict[str, Any]:
+        """Find minimum seed sets in an active cycle. Check truncated and replay via simulate_seeds."""
+        from recipe_graph.graph.startup import from_report
+        report = page(limit, offset)
+        result = from_report(report, target, pool, depth)
+        result["plans"] = report.page(result["plans"])
+        result["missingRebuild"] = report.page(result["missingRebuild"])
+        return response(report, result)
+
+    @server.tool(annotations=readonly)
     def simulate_seeds(target: str, seeds: list[str]) -> dict[str, Any]:
         """Compare all subsets of 1-5 unavailable resource IDs for a separate target. Read-only."""
         from recipe_graph.graph.joint import from_report

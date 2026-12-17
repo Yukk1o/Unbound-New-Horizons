@@ -68,7 +68,11 @@
     {"target": "ltxi:t2_circuit", "seeds": ["chem:mekanism:ethene", "kubejs:chip_die"]},
     {"target": "ltxi:t2_circuit", "seeds": ["new_horizoncore:basic_laser_cutter", "mekanism:basic_infusing_factory", "mekanism:basic_crushing_factory", "mekanism:basic_injecting_factory"]}
   ],
-  "startupProbes": ["ltxi:t2_circuit", "kubejs:epoxy_fiberglass_substrate", "kubejs:chip_die", "kubejs:transistor", "kubejs:etched_wafer", "fluid:kubejs:epoxy_resin", "chem:mekanism:ethene", "kubejs:epoxy_resin_circuit_board", "kubejs:integrated_circuit", "kubejs:titanium_ball", "mekanism:basic_sawing_factory", "mekanism:alloy_infused", "fluid:kubejs:liquid_solder", "kubejs:flawless_diamond"],
+  "startupSearch": [
+    {"target": "ltxi:t2_circuit", "pool": "machines", "depth": 4},
+    {"target": "ltxi:t2_circuit", "pool": "items", "depth": 2}
+  ],
+  "startupProbes": ["ltxi:t2_circuit", "new_horizoncore:basic_laser_cutter", "mekanism:basic_infusing_factory", "mekanism:basic_crushing_factory", "mekanism:basic_injecting_factory", "mekanism:metallurgic_infuser", "mekanism:crusher", "mekanism:chemical_injection_chamber", "kubejs:epoxy_fiberglass_substrate", "kubejs:chip_die", "kubejs:transistor", "kubejs:etched_wafer", "fluid:kubejs:epoxy_resin", "chem:mekanism:ethene", "kubejs:epoxy_resin_circuit_board", "kubejs:integrated_circuit", "kubejs:titanium_ball", "mekanism:basic_sawing_factory", "mekanism:alloy_infused", "fluid:kubejs:liquid_solder", "kubejs:flawless_diamond"],
   "terrain": {
     "minecraft:overworld": ["minecraft:oak_log", "minecraft:stone", "minecraft:deepslate", "minecraft:sand", "minecraft:gravel", "minecraft:dirt", "minecraft:clay"],
     "minecraft:the_nether": ["minecraft:netherrack", "minecraft:soul_sand", "minecraft:blackstone", "minecraft:basalt"],

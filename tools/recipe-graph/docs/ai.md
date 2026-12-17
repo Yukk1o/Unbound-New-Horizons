@@ -108,6 +108,7 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 在客户端中将上述 Python 的绝对路径作为 `command`，把 `ci.py` 的绝对路径、`run`、`mcp`、`--out` 和报告绝对路径作为独立参数。由客户端启动时无需提前运行服务。进程启动时只读取固定报告一次，报告刷新后重新启动进程。工具调用不能指定其他文件或启动游戏。
 
 - `diagnose` 接受 `action`、可选的 `key` 以及分页参数。先调用 `{"action":"summary"}` 核对快照和 `canSimulate`。然后用 `{"action":"item","key":"unbound:advanced_assembler"}` 查看前置。
+- `search_startup` 接受 `target`、`pool`、`depth` 和分页参数，自动从活动依赖组中选择候选。
 - `simulate_seeds` 接受 `target` 和 `seeds`，按原图逐一试算全部补入组合。
 - `simulate_impact` 接受 `changes` 数组和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
 - `suggest_repairs` 接受 `target`、可选的 `rules`、`max_changes` 和分页参数。先用 `{"target":"unbound:advanced_assembler"}` 搜索，再将候选的 `changes` 数组传入 `simulate_impact` 逐项复核。
@@ -140,3 +141,16 @@ MCP 调用 `simulate_seeds(target="ltxi:t2_circuit", seeds=["kubejs:epoxy_fiberg
 - `gain` 排除本次补入项，`via` 是求解器为目标选中的配方，`unlocked` 列出新解锁的主线目标。给定同一组合，多补入一件已能推导出的资源会使 `gain` 少一项。
 - `rebuild` 给出补入后前置满足的再制配方，可能依赖补入物本身或其衍生物。`gaps` 列出仍缺条件的补入物及配方，每个内层数组代表一个槽位的可选项。`independent` 列出只补入其余候选时就能取得的资源，逐项判断，不保证可同时移除。
 - 使用宽松图的来源、机器和维度条件。补入假设仅影响本次试算，不修改游戏、常规可达性或门禁。试算不核算耗材批量、能量和时间，不能证明可持续生产。
+
+### 自动搜索循环启动组合
+
+```shell
+python ci.py run diagnose startup ltxi:t2_circuit --out out/live
+python ci.py run diagnose startup ltxi:t2_circuit --pool items --depth 2 --out out/live
+```
+
+MCP 使用 `search_startup(target="ltxi:t2_circuit", pool="machines", depth=4)`。CI 读取 `config.json` 的 `startupSearch` 条目，每项含 `target`、`pool`、`depth`，在 `cycle_report.json` 和网页「主线检查 → 自动启动搜索」生成结果。只检查未豁免的必需依赖组。
+
+- `machines` 从当前组中选择出现在启用配方机器槽的物品。`items` 包含设备和中间物品。均排除目标本身、流体、化学品、标签、虚拟节点、已可达项和没有启用配方的资源。搜索不会把候选写入起始资源或豁免名单。
+- 深度 1 到 5，默认 4。按数量从小到大搜索，每组同时考虑所有必需槽、标签备选和维度前置。找到解后只搜索完当前数量，`minimum` 仅在当前候选集合和宽松图内成立。`tested` 最多 300000，`truncated` 表示达到预算，未命中时不能断言无解。`count` 是实际命中数，`plans` 按 ID 顺序保留最多 1024 组，MCP 对该列表分页。
+- `missingRebuild` 与 `plans` 顺序一致，逐组列出前置尚未满足的补入项。网页可以筛选前置全部满足的方案。前 5 组 `examples` 经完整求解器复算，给出额外解锁数量、目标配方和各补入物的再制配方。其它组合可传入 `simulate_seeds` 或 `diagnose joint` 复核。最少补入只要求目标可达，不能据此判定首件可取得、库存足够或生产可持续。

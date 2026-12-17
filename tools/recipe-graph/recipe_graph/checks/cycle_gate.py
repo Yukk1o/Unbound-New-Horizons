@@ -222,6 +222,18 @@ def markdown(report, name, limit=None):
                 lines.append(f"| {case['label']} | {case['added']} | {'、'.join(case['unlocked']) or '—'} | "
                              f"{'、'.join(case['missing']) or '—'} |")
         lines.append("")
+    for item in report.get("startupSearch", []):
+        lines.extend([f"### 自动启动搜索 · `{item['target']}` · {item['pool']}", ""])
+        if item.get("skipped"):
+            lines.extend([item["skipped"], ""])
+            continue
+        outcome = f"最少 {item['minimum']} 项，命中 {item['count']} 组" if item['minimum'] else "搜索范围内未命中"
+        lines.append(f"- 组内候选 {len(item['candidates'])} 项，试算 {item['tested']} 组，{outcome}"
+                     + (" · 已达预算，未穷举" if item['truncated'] else ""))
+        lines.append(f"- 已保存 {len(item['plans'])} 组，其中 {item['missingRebuild'].count([])} 组满足全部再制前置。")
+        for example in item['examples']:
+            lines.append(f"- {'、'.join(example['seeds'])} · 另解锁 {example['gain']} 项")
+        lines.extend(["按当前宽松图计算，未验证首件可得、数量或持续供应。完整候选与方案见 cycle_report.json。", ""])
     for trial in report.get("jointTrials", []):
         lines.extend([f"### 联合试算 · `{trial['target']}`", ""])
         if trial.get("skipped"):
@@ -328,6 +340,20 @@ def write_reports(folder, graph, quests, rules, records=()):
         if risk := impact.get("firstSource"):
             report["conflictProbe"]["firstSource"] = risk["counts"]
             report["conflictProbe"]["highRisk"] = [k for k, v in risk["items"].items() if v["status"] == "high"]
+    from recipe_graph.graph.startup import search
+    quests["startupSearch"] = report["startupSearch"] = []
+    for spec in graph.get("health", {}).get("startupSearch", []):
+        target = spec["target"]
+        group = next((r for r in report["active"] if r["kind"] == "dependency" and target in r["inputs"]), None)
+        if not group:
+            report["startupSearch"].append(dict(spec, skipped="目标不在活动依赖组中"))
+            continue
+        solver = graph["solver"]
+        inactive = set(solver["inactive"])
+        rows = [r for k, r in graph["recipes"].items() if k not in inactive]
+        phases = {x: route["phase"] for x, route in graph["routes"].items()}
+        report["startupSearch"].append(search(rows, [*solver["roots"], solver["gates"]], phases,
+                                              group["inputs"], target, spec["pool"], spec["depth"]))
     report["jointTrials"] = graph.get("health", {}).get("jointTrials", [])
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)

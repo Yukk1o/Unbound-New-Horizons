@@ -63,6 +63,30 @@ function rgCraft(server, level, report) {
         result:output?String(output.id):null,count:output?output.getCount():0})
     }
   }
+  var conveyor = 'kubejs:basic_conveyor_belt', piston = 'kubejs:basic_electric_piston'
+  var bottle = 'minecraft:glass_bottle'
+  var factories = [
+    ['mekanism:basic_infusing_factory','kubejs:basic_mechanical_arm','kubejs:basic_electric_pump',conveyor,'mekanism:basic_chemical_tank'],
+    ['mekanism:basic_crushing_factory',conveyor,conveyor,piston,piston],
+    ['mekanism:basic_injecting_factory',bottle,bottle,bottle,bottle]
+  ]
+  var probes = ['ltxi:t2_circuit','unbound:elite_integrated_circuit','ltxi:t1_circuit','minecraft:air']
+  for (var f=0; f<factories.length; f++) {
+    var factory = factories[f]
+    for (var v=0; v<probes.length; v++) {
+      var part = probes[v]
+      var matrix = [factory[1],part,factory[2],'minecraft:iron_ingot','kubejs:modern_machine_casing',
+        'minecraft:iron_ingot',factory[3],part,factory[4]]
+      var stacks = new List()
+      for (var h=0; h<matrix.length; h++) stacks.add(Item.of(matrix[h]))
+      var test = Input.of(3,3,stacks)
+      var hit = server.getRecipeManager().getRecipeFor(Type.CRAFTING,test,level)
+      var made = hit.isPresent()?hit.get().value().assemble(test,server.registryAccess()):null
+      report.firstCrafts.push({target:factory[0],chip:part,omit:part==='minecraft:air'?'#c:circuits/mv':null,
+        grid:matrix,recipe:hit.isPresent()?String(hit.get().id()):null,
+        result:made?String(made.id):null,count:made?made.getCount():0})
+    }
+  }
   var variants = ['ltxi:t2_circuit', 'unbound:elite_integrated_circuit', 'ltxi:t1_circuit', 'minecraft:air']
   for(var i=0; i<variants.length+1; i++){
     var circuit = variants[i] || variants[0]
@@ -358,6 +382,8 @@ ServerEvents.tick(function (event) {
       'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
       'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
       'kubejs:epoxy_fiberglass_substrate','kubejs:transistor','kubejs:etched_wafer','kubejs:epoxy_resin_bucket',
+      'mekanism:basic_infusing_factory','mekanism:basic_crushing_factory','mekanism:basic_injecting_factory',
+      'mekanism:metallurgic_infuser','mekanism:crusher','mekanism:chemical_injection_chamber',
       'mekanism:basic_sawing_factory','mekanism:precision_sawmill','kubejs:titanium_ball'],
     loot:{checked:0, diamondEntries:0, failed:[], hits:[], tags:[]}}
   var server = event.server

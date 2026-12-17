@@ -16,6 +16,7 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
         data = {"recipes": {"demo": ["craft", [], ["target"], {}, {}, 1],
                             "make": ["craft", [[["part"], ["part"], 1, None, False, False]], ["goal"], {}, {}, 1]},
                 "views": {"graph": {"target": "demo"}},
+                "questReport": {"cycleMembers": {"fixture": ["part", "goal"]}},
                 "diagnostics": {"solver": {"roots": [[], [], [], []], "gates": {}, "inactive": []},
                                 "phases": {"target": 0}}}
         with tempfile.TemporaryDirectory() as tmp:
@@ -26,7 +27,10 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
             async with stdio_client(params) as pipes, ClientSession(*pipes) as client:
                 await client.initialize()
                 tools = await client.list_tools()
-                self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact", "simulate_seeds", "suggest_repairs"})
+                self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact", "search_startup", "simulate_seeds", "suggest_repairs"})
+                result = await client.call_tool("search_startup", {"target": "goal", "pool": "items"})
+                self.assertFalse(result.isError, result.content)
+                self.assertIsNone(result.structuredContent["result"]["minimum"])
                 result = await client.call_tool("simulate_seeds", {"target": "goal", "seeds": ["part"]})
                 self.assertEqual(result.structuredContent["result"]["minimal"], [["part"]])
                 result = await client.call_tool("suggest_repairs", {"target": "target"})
