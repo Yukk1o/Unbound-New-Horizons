@@ -35,8 +35,10 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result.structuredContent["result"]["minimal"], [["part"]])
                 result = await client.call_tool("suggest_repairs", {"target": "target"})
                 self.assertEqual(result.structuredContent["result"]["status"], "already_reachable")
-                result = await client.call_tool("simulate_impact", {"changes": [{"op": "disable", "recipe": "demo"}]})
+                result = await client.call_tool("simulate_impact", {"changes": [{"op": "disable", "recipe": "demo"}], "target": "goal"})
                 self.assertFalse(result.isError, result.content)
                 self.assertEqual(result.structuredContent["result"]["lost"]["rows"], ["target"])
+                trace = result.structuredContent["result"]["blockerTrace"]
+                self.assertEqual(trace["frontier"]["rows"][0]["path"], ["goal", "part"])
                 result = await client.call_tool("diagnose", {"action": "item", "key": "target"})
                 self.assertTrue(result.structuredContent["result"]["reachable"])

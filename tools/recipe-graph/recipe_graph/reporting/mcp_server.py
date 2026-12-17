@@ -61,8 +61,9 @@ def create_server(path):
         return response(report, from_report(report, seeds, target))
 
     @server.tool(annotations=readonly)
-    def simulate_impact(changes: list[dict], limit: int = 6, offset: int = 0) -> dict[str, Any]:
+    def simulate_impact(changes: list[dict], limit: int = 6, offset: int = 0, target: str | None = None) -> dict[str, Any]:
         """Recompute reachability, missing slots, quest items and mandatory cycles before exemptions in memory. Each call starts from the original report.
+        Optional target focuses blockerTrace on one resource after changes. Follow nodes by parent and slot.
         Pass 1-32 changes. Use {"op":"disable","recipe":"id"} to remove a recipe.
         Use {"op":"replace","recipe":"id","from":"raw slot ID","to":"resource ID"} to swap one slot,
         or op alternative to keep the original too. A unique type and output may substitute for recipe.
@@ -70,7 +71,7 @@ def create_server(path):
         Include all prerequisites. Known tags use #item:namespace:path. No files or recipes are modified.
         """
         report = page(limit, offset)
-        return response(report, impact(report, changes))
+        return response(report, impact(report, changes, focus=target))
 
     @server.tool(annotations=readonly)
     def suggest_repairs(target: str, rules: list[dict] | None = None, max_changes: int = 4,

@@ -30,6 +30,7 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(result["lost"]["rows"], ["goal", "part"])
         self.assertEqual(result["questItemChanges"]["total"], 1)
         self.assertEqual(self.data, original)
+        self.assertEqual(result['blockerTrace']['roots']['rows'], ['part'])
 
     def test_add_replace_and_alternative(self):
         edits = [{"op": "replace", "recipe": "a", "from": "input", "to": "goal"}]
@@ -73,3 +74,55 @@ class ImpactTests(unittest.TestCase):
         self.report.info["solver"]["roots"][0].remove("tool")
         with self.assertRaisesRegex(ValueError, "复算"):
             impact(self.report, [{"op": "disable", "recipe": "a"}])
+
+    def test_trace_cycle_and_disabled_evidence(self):
+        del self.data['recipes']['d']
+        changes = [{'op': 'disable', 'recipe': 'a'}]
+        trace = impact(Report(self.data), changes, focus='goal')['blockerTrace']
+        self.assertEqual(trace['counts'], {'mandatory_cycle': 2})
+        goal, part = trace['nodes']['rows']
+        self.assertEqual(goal['cycleAnchor'], part['cycleAnchor'])
+        self.assertEqual(part['parent']['recipe'], 'b')
+        self.assertEqual(part['inactive'][0]['status'], 'disabled')
+        self.assertEqual(trace['frontier']['total'], 0)
+        self.assertEqual(impact(self.report, changes, focus='tool')['blockerTrace']['nodes']['total'], 0)
+        with self.assertRaisesRegex(ValueError, '未知目标'):
+            impact(self.report, changes, focus='bogus')
+
+    def test_trace_explores_all_options_before_pagination(self):
+        self.data['recipes']['e'] = ['craft', [[['y', 'x'], ['#tag'], 20, 'mB', False, False],
+                                               [['input', 'other'], ['#available'], 1, None, False, False]], ['goal']]
+        self.data['health']['blockedRecipes'] = {'d': 'unverified'}
+        self.data['health']['evidence'] = {'removedMachines': {'x': {'removed': [{'file': 'test.js'}]}}}
+        changes = [{'op': 'disable', 'recipe': 'a'}]
+        trace = impact(Report(self.data, limit=1), changes, focus='goal')['blockerTrace']
+        self.assertEqual(trace['nodes']['rows'][0]['producerCount'], 2)
+        self.assertEqual(trace['nodes']['rows'][0]['inactive'][0]['reason'], 'unverified')
+        self.assertEqual(trace['nodes']['total'], 4)
+        self.assertEqual(trace['frontier']['total'], 2)
+        self.assertEqual(trace['frontier']['rows'][0]['removed'], [{'file': 'test.js'}])
+        page = impact(Report(self.data, limit=1, offset=1), changes, focus='goal')['blockerTrace']
+        self.assertEqual(page['frontier']['rows'][0]['path'], ['goal', 'y'])
+        self.assertEqual(page['counts'], trace['counts'])
+        self.assertNotIn('mandatory_cycle', trace['counts'])
+
+    def test_trace_dimension_and_empty_slot(self):
+        self.data['diagnostics']['solver']['roots'][3] = ['drop']
+        self.data['diagnostics']['solver']['gates'] = {'drop': ['@dim/moon']}
+        self.data['recipes']['e'] = ['craft', [[['drop'], ['drop'], 1, None, False, False],
+                                               [[], ['#empty'], 1, None, False, True]], ['goal']]
+        self.data['health']['inputGaps'] = {'e': {'2': {'reason': 'unknown_tag'}}}
+        trace = impact(Report(self.data), [{'op': 'disable', 'recipe': 'b'}], focus='goal')['blockerTrace']
+        self.assertEqual(trace['counts']['dimension_gate'], 1)
+        self.assertEqual(trace['nodes']['rows'][0]['producers'][0]['missingSlots'][1]['role'], 'tool')
+        gap, dim = trace['frontier']['rows']
+        self.assertEqual(gap['inputGap']['reason'], 'unknown_tag')
+        self.assertEqual(dim['path'], ['goal', 'drop', '@dim/moon'])
+
+    def test_trace_uses_changed_slots_and_skips_search(self):
+        edits = [{'op': 'replace', 'recipe': 'b', 'from': 'tool', 'to': 'goal'}]
+        trace = impact(self.report, edits)['blockerTrace']
+        self.assertEqual(trace['roots']['rows'], ['goal'])
+        slot = trace['nodes']['rows'][0]['producers'][0]['missingSlots'][0]
+        self.assertEqual((slot['role'], slot['examples']), ('machine', ['goal']))
+        self.assertIsNone(impact(self.report, edits, compare_cycles=False)['blockerTrace'])

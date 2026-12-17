@@ -271,8 +271,8 @@ def main():
     path = args.out / "index.html" if args.out.is_dir() else args.out
     result = {"schema": SCHEMA, "report": str(path), "action": args.action, "key": args.key}
     try:
-        if (args.action in ("summary", "trial", "impact")) != (args.key is None):
-            raise ValueError("summary、trial 和 impact 无需 ID，其他命令需要查询词或 ID")
+        if args.action != "impact" and ((args.action in ("summary", "trial")) != (args.key is None)):
+            raise ValueError("summary、trial 无需 ID，impact 可选目标 ID，其他命令需要查询词或 ID")
         if not 1 <= args.limit <= 50 or args.offset < 0:
             raise ValueError("limit 应为 1 到 50，offset 应为非负数")
         data = read_report(path)
@@ -308,7 +308,7 @@ def main():
             if not args.changes:
                 raise ValueError("impact 需要 --changes 文件路径或 -")
             raw = sys.stdin.buffer.read() if args.changes == "-" else Path(args.changes).read_bytes()
-            result["result"] = impact(report, json.loads(raw))
+            result["result"] = impact(report, json.loads(raw), focus=args.key)
         elif args.changes is not None:
             raise ValueError("--changes 仅用于 impact")
         else:

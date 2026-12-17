@@ -88,6 +88,18 @@ python ci.py run diagnose suggest ltxi:t3_circuit --out out/live --max-changes 5
 
 只模拟替换基础激光切割机的生产设备时，运行 `python ci.py run diagnose impact --out out/live --changes profiles/ubnh/impact-laser.json`。`replace` 移除原设备要求，`alternative` 保留原配方并增加一条路线。`applied[].missingSlots` 列出调整后仍缺的原料或设备，`targets[物品].producers` 分页列出未解锁目标的有效来源与缺口。数量沿用报告记录，求解不扣库存。
 
+要追查调整后仍缺的任意资源，在 `impact` 后加目标 ID。例如查焊锡的上游设备和来源。
+
+```sh
+python ci.py run diagnose impact fluid:kubejs:liquid_solder --out out/live --changes profiles/ubnh/impact-laser.json
+```
+
+`blockerTrace` 从试算后的图广度优先回溯。指定目标已可达时结果为空，来源和阶段见 `targets`。省略目标时优先追溯变更涉及的不可达产物，其次是不可达检查目标，最后是其他失去的资源。
+
+- 先读 `frontier.rows`。每个末端缺口附一条最短路径 `path`，超过 32 个节点时保留末端并标记 `truncated`。`removed_source` 附带原报告里的脚本移除记录，`inactive_only` 区分报告停用和本次模拟停用，`no_recorded_source` 表示快照缺少来源，`empty_choices` 表示该槽没有展开出候选。仅有闭环时可以没有末端。
+- 用 `nodes.rows` 核对配方、缺失槽位和 `parent`。各配方可替代，同一配方的槽位需同时满足，一个槽内任选其一。掉落还会沿 `dimensions` 追查维度。某条候选路径有缺口并不能证明所有路线都必须经过该缺口。只有 `mandatory_cycle` 采用下方必需依赖组的判定，`cycleAnchor` 对应试算后的组。
+- `counts` 按去重资源计数。`roots`、`nodes`、`frontier` 分别应用 `--limit` 和 `--offset`。节点内配方、候选、维度及移除记录只展示前 `limit` 项并给出总数，遍历仍覆盖全部分支。可用相同变更和新的目标 ID 从任意中间节点继续查。
+
 `dependencyCycles` 按 CI 同一算法复算白名单前的必需依赖组。`cleared` 仅统计所有成员均已退出循环的旧组，`created` 仅统计与旧组没有共同成员的新组。`changes` 按组内排序首项比较，组拆分或首项变化时结合 `released`、`entered` 判断。`probes` 对配置的首件重验全部生产路线，原回路证明不再成立时，仍需看 `reachable` 判断首件能否取得。不会更新基线或断言新机器能运行这条配方。
 
 新版 HTML 保存求解时的四组来源、掉落维度门槛和停用配方。旧版报告可继续查询，缺少求解快照时请重新运行 `python ci.py static`。先通过 `item` 和 `recipe` 核对 ID、槽位的 `raw` 和设备条件。用以下命令重放[主线四项假设](../profiles/ubnh/impact-example.json)。
@@ -149,7 +161,7 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 - `diagnose` 接受 `action`、可选的 `key` 以及分页参数。先调用 `{"action":"summary"}` 核对快照和 `canSimulate`。然后用 `{"action":"item","key":"unbound:advanced_assembler"}` 查看前置。
 - `search_startup` 接受 `target`、`pool`、`depth` 和分页参数，自动从活动依赖组中选择候选。
 - `simulate_seeds` 接受 `target` 和 `seeds`，按原图逐一试算全部补入组合。
-- `simulate_impact` 接受 `changes` 数组和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
+- `simulate_impact` 接受 `changes` 数组、可选的 `target` 资源 ID 和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
 - `suggest_repairs` 接受 `target`、可选的 `rules`、`max_changes` 和分页参数。先用 `{"target":"unbound:advanced_assembler"}` 搜索，再将候选的 `changes` 数组传入 `simulate_impact` 逐项复核。
 
 ## 交付结论
