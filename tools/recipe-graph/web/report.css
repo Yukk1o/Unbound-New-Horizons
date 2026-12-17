@@ -106,6 +106,16 @@
 .reportPage .resourceRow:hover,.reportPage .resourceRow[aria-expanded=true]{background:#e3f4ec}
 .reportPage>.resourceRow{background:white}
 .reportPage .resourceRow.unavailable{color:#a34028}
+.probeBranches{margin:.5rem 0;min-width:0}
+.probeBranches>summary{padding:.55rem .65rem;background:#f2f7f5;border-radius:.4rem;overflow-wrap:anywhere}
+.probeBranch{padding:.3rem 0 .6rem .7rem;border-left:2px solid #b9dcd1;margin:.55rem 0}
+.probeBranch>.probeBranches{margin-left:.4rem}
+.probeBranch code,.probeBranches small{overflow-wrap:anywhere}
+@media(max-width:40rem){
+ .probeBranch{padding-left:.3rem}
+ .probeBranch>.probeBranches{margin-left:0}
+ .findingTools select{width:100%}
+}
 @media(min-width:40rem){
  .reportHead{padding:.8rem 1.25rem}
  #reportPack,#reportTime{display:inline}

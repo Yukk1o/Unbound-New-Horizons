@@ -171,19 +171,25 @@ function firstEvidence(d,check){
  const jump=(parent,id,title)=>resourceRow(parent,id,{title})
  for(const r of check.removed||[])el('p',d,'已移除 '+r.recipe+' · '+r.file+'，不假设为天然来源。')
  for(const example of check.trial?.examples||[])resourceRow(d,example.item,{rid:example.recipe,caption:'补入后解锁'})
- for(const r of check.sources){
-  if(r.blockedReason)el('p',d,r.blockedReason,'bad')
-  el('p',d,(r.inactive?'未启用 · ':'')+label(r.type)+' · '+(r.missing.map(s=>(s.machine?'机器 ':'')+s.choices.map(label).join(' 或 ')).join('、')||'槽位已满足'))
-  el('code',d,r.recipe)
-  if(r.origin)el('code',d,r.origin+(r.literalLines.length?' · 引用行 '+r.literalLines.join('、'):''))
+ const records=check.sources.filter(r=>!check.containers?.some(c=>c.recipe===r.recipe))
+ function source(p,r){
+  if(r.blockedReason)el('p',p,r.blockedReason,'bad')
+  const slot=s=>(s.machine?'机器 ':s.tool?'工具 ':'')+(s.choices.length>3?s.choices.length+' 选一':s.choices.map(label).join(' 或 ')||'无候选')
+  el('p',p,(r.inactive?'未启用 · ':'')+label(r.type)+' · '+(r.missing.map(slot).join('、')||'槽位已满足'))
+  el('code',p,r.recipe)
+  if(r.origin)el('code',p,r.origin+(r.literalLines.length?' · 引用行 '+r.literalLines.join('、'):''))
+  if(r.world)rawEvidence(p,r.world,'生成与采集条件')
  }
+ if(records.length>3)fold(d,`配方与生成记录 · ${records.length} 条`,p=>pageList(p,records,r=>source(p,r),6))
+ else for(const r of records)source(d,r)
  if(check.placement)el('p',d,`生成位置 ${check.placement.locations.length} · 配置与模板引用 ${check.placement.references.length}`)
  const scan=check.structureScan
  if(scan){
   el('p',d,`服务端结构 ${scan.checked} · 失败 ${scan.failed} · 方块与固定物品命中 ${scan.hits.length}`+(scan.error||!scan.checked?' · 扫描不完整':''))
-  for(const h of scan.hits)el('code',d,h.template+' · '+h.kind)
+  if(scan.hits.length)fold(d,'查看命中模板 · '+scan.hits.length,p=>pageList(p,scan.hits,h=>el('code',p,h.template+' · '+(h.kind==='block'?'方块':'固定物品'))))
  }
- if(check.selfDrops)el('p',d,`战利品命中 ${check.loot.length} 条，其中同名方块掉落 ${check.selfDrops} 条，需先找到方块。`)
+ if(check.confirmedSelfDrops)el('p',d,`战利品命中 ${check.loot.length} 条，其中已核实方块自身掉落 ${check.confirmedSelfDrops} 条，需先找到方块。`)
+ else if(check.selfDrops)el('p',d,`有 ${check.selfDrops} 条同名方块掉落表，尚未核实独占归属。`)
  for(const trial of check.upgradeTrials||[]){
   el('p',d,'原地升级与采回 · '+(trial.recipe?'已入图':trial.excluded||'仅供参考')+' · '+trial.inputs.map(label).join(' + '))
   for(const x of trial.missing)jump(d,x,'图中尚缺 · '+label(x))

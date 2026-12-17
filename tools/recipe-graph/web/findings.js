@@ -7,15 +7,16 @@ function recipeEvidence(box,rid,caption,view='graph'){
  const row=resourceRow(box,item,{rid,caption:caption||processName(R[rid][0]),view})
  el('code',row,rid)
 }
-function findingList(box,rows,{placeholder='搜索名称、物品或配方 ID',empty='没有需要核对的项目',limit=14}={}){
+function findingList(box,rows,{placeholder='搜索名称、物品或配方 ID',empty='没有需要核对的项目',limit=14,facet=''}={}){
  if(!rows.length){reportIntro(box,empty);return}
  const head=el('div',box,null,'findingTools')
  const input=el('input',head,null,'reportSearch')
  input.type='search';input.placeholder=placeholder;input.setAttribute('aria-label',placeholder)
- const cats=new Map()
+ const cats=new Map(),states=new Map()
  for(const row of rows){
   if(row.category)cats.set(row.category,(cats.get(row.category)||0)+1)
-  row.search=[row.title,row.note,row.id,row.badge,row.category,...(row.words||[])].join(' ').toLowerCase()
+  if(row.state)states.set(row.state,(states.get(row.state)||0)+1)
+  row.search=[row.title,row.note,row.id,row.badge,row.category,row.state,...(row.words||[])].join(' ').toLowerCase()
  }
  let select
  if(cats.size>1){
@@ -24,11 +25,18 @@ function findingList(box,rows,{placeholder='搜索名称、物品或配方 ID',e
   select.add(new Option('全部类别',''))
   for(const [name,count] of cats)select.add(new Option(name+' · '+count,name))
  }
+ let state
+ if(facet&&states.size){
+  state=el('select',head)
+  state.setAttribute('aria-label','筛选'+facet)
+  state.add(new Option('全部'+facet,''))
+  for(const [name,count] of states)state.add(new Option(name+' · '+count,name))
+ }
  const text=el('small',head);text.setAttribute('role','status')
  const list=el('div',box,null,'findings')
  function filter(){
   const q=input.value.toLowerCase().trim()
-  const found=rows.filter(r=>(!select?.value||r.category===select.value)&&r.search.includes(q))
+  const found=rows.filter(r=>(!select?.value||r.category===select.value)&&(!state?.value||r.state===state.value)&&r.search.includes(q))
   text.textContent=fmt(found.length)+' / '+fmt(rows.length)
   list.replaceChildren()
   if(!found.length)noteBox(list,'没有匹配项，请更换关键词或类别。')
@@ -42,10 +50,12 @@ function findingList(box,rows,{placeholder='搜索名称、物品或配方 ID',e
    if(r.note)el('small',title,r.note)
    const badges=el('span',line,null,'findingBadges')
    if(blocking.has(r.id))statusPill(badges,'阻断','danger')
+   if(r.state)statusPill(badges,r.state,r.stateTone)
    if(r.badge||r.category)statusPill(badges,r.badge||r.category,r.tone)
   },limit)
  }
  if(select)select.onchange=filter
+ if(state)state.onchange=filter
  input.oninput=filter;filter()
 }
 function reportCycles(box){
@@ -148,19 +158,140 @@ function reportTargets(box){
   }
  }
 }
+function firstBranches(parent,id,path=[]){
+ const branches=qr.firstCopy?.[id]?.sources?.filter(r=>!r.inactive&&r.missing.length)||[]
+ if(!branches.length)return
+ if(path.includes(id)){el('small',parent,'回到 '+label(id)+'，停止重复展开');return}
+ fold(parent,`逐层核对 ${label(id)} · ${branches.length} 条路线缺前置`,p=>{
+  pageList(p,branches,r=>{
+   const card=el('div',p,null,'probeBranch')
+   recipeEvidence(card,r.recipe)
+   function choice(box,x,caption){
+    const check=qr.firstCopy?.[x]
+    resourceRow(box,x,{caption:[caption,check?.sourceScan?.label].filter(Boolean).join(' · ')})
+    if(check)firstBranches(box,x,[...path,id])
+   }
+   for(const s of r.missing){
+    const title=`第 ${s.slot} 槽 · ${s.machine?'机器':s.tool?'工具':id.startsWith('@dim/')?'维度入口':'原料'}`
+    if(!s.choices.length)el('p',card,title+' · 无候选 '+(s.raw||[]).join('、'),'bad')
+    else if(s.choices.length===1)choice(card,s.choices[0],title)
+    else fold(card,`${title} · ${s.choices.length} 选一`,list=>pageList(list,s.choices,x=>choice(list,x)))
+   }
+  },6)
+ },'probeBranches')
+}
+function firstAccess(parent,steps){
+ for(const step of steps||[]){
+  const dim='@dim/'+step.dimension
+  resourceRow(parent,dim,{caption:step.start?'起始维度':step.reachable?'入口可达':'入口未解锁'})
+  if(!step.start&&!step.requires.length&&!step.alternatives.length)el('p',parent,'该维度的进入条件还没有核实。')
+  for(const x of step.requires.filter(x=>!x.startsWith('@dim/')))resourceRow(parent,x,{caption:step.missing.includes(x)?'入口尚缺':'入口已满足'})
+  for(const choice of step.alternatives)fold(parent,`入口需要 ${choice.choices.length} 选一 · ${choice.satisfied?'已满足':'尚缺'}`,d=>resourceList(d,choice.choices))
+  if(step.note)el('p',parent,step.note)
+ }
+}
+function firstContainers(parent,rows,access){
+ if(!rows?.length)return
+ const groups=new Map()
+ for(const r of rows){
+  const key=[r.dimension,r.structure,...r.chain,r.pending||''].join('|')
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(r)
+ }
+ const grouped=[...groups.values()].sort((a,b)=>Number(!!a[0].pending)-Number(!!b[0].pending))
+ sectionHeading(parent,'遗迹容器与进入条件',grouped.length)
+ const filter=grouped.length>6?el('input',parent,null,'inlineFilter'):null
+ const list=el('div',parent,null,'probeContainers')
+ function display(items){
+  const r=items[0],dim='@dim/'+r.dimension
+  const state=r.pending?'线索待核实':r.dimensionReachable?'入口可达 · 概率产出':'维度前置未满足'
+  fold(list,`${label(dim)} · ${state} · ${r.structure}`,p=>{
+   el('code',p,r.chain.join(' → '))
+   el('p',p,r.pending||(r.verified?'同次服务端已核实结构集、群系和战利品表。':'静态结构与战利品表匹配。')+'尚未实测区块生成或开箱。')
+   if(r.placementNote)el('p',p,r.placementNote)
+   if(access?.[r.dimension])firstAccess(p,access[r.dimension])
+   else{
+    resourceRow(p,dim,{caption:'进入维度'})
+    for(const x of r.requires)resourceRow(p,x,{caption:r.missing.includes(x)?'入口尚缺':'入口已满足'})
+    if(r.note)el('p',p,r.note)
+   }
+   if(r.recipe)recipeEvidence(p,r.recipe,'遗迹容器')
+   rawEvidence(p,items,`核对结构集、模板和容器 · ${items.length} 条`)
+  },'probeBranches')
+ }
+ function refresh(){
+  list.replaceChildren()
+  const q=filter?.value.trim().toLowerCase()
+  const found=q?grouped.filter(items=>{
+   const r=items[0]
+   const ids=(access?.[r.dimension]||[]).flatMap(s=>[...s.requires,...s.alternatives.flatMap(c=>c.choices)])
+   return [r.dimension,r.structure,...r.chain,...items.map(x=>x.template),...['@dim/'+r.dimension,...ids].flatMap(terms)]
+    .join(' ').toLowerCase().includes(q)
+  }):grouped
+  if(!found.length)el('p',list,'没有匹配的遗迹容器')
+  pageList(list,found,display,6)
+ }
+ if(filter){
+  filter.type='search'
+  filter.placeholder='筛选维度、结构、战利品表或入口前置'
+  filter.setAttribute('aria-label',filter.placeholder)
+  filter.oninput=refresh
+ }
+ refresh()
+}
 function firstDetail(d,id,check){
+ const scan=check.sourceScan
+ if(scan?.coverageLabel){
+  const info=scan.coverage===scan.status?'':` · ${scan.label}`
+  noteBox(d,`战利品表与模板 · ${scan.coverageLabel}${info}${scan.supplemented?' · 同次索引补查':''}`)
+ }
+ if(check.scanPath?.length>1){
+  const roles={machine:'机器',tool:'工具',input:'原料',travel:'维度入口'}
+  fold(d,'本次追查路径 · '+check.scanPath.map(s=>label(s.item)).join(' → '),p=>{
+   el('p',p,'展示一条最短追查路径。其他可选材料和制作方法可在路线中逐层展开。')
+   for(const s of check.scanPath){
+    resourceRow(p,s.item,{caption:s.depth?`${roles[s.role]||'前置'} · 第 ${s.slot} 槽`:'起点'})
+    if(s.recipe)el('code',p,s.recipe)
+   }
+  },'probeBranches')
+ }
  resourceRow(d,id,{title:'追溯 '+label(id)+' 的来源'})
+ firstBranches(d,id)
+ firstContainers(d,check.containers,check.access)
+ for(const gate of check.mobGates||[]){
+  fold(d,'生物生成 · '+label(gate.dimension)+(gate.reachable?' · 入口可达':' · 入口尚不可达'),p=>{
+   const steps=check.access?.[gate.dimension.replace(/^@dim\//,'')]
+   if(steps)firstAccess(p,steps)
+   else for(const x of gate.missing)resourceRow(p,x,{caption:'入口尚缺'})
+  },'probeBranches')
+ }
  for(const x of check.commonMissing||[])resourceRow(d,x,{caption:'共同缺少'})
  for(const xs of check.commonChoices||[])fold(d,'共同缺少一个可选槽位 · '+xs.length+' 选一',p=>pageList(p,xs,x=>resourceRow(p,x)))
  if(check.machineChoices?.length>1)fold(d,'各路线均缺设备 · 至少需要其中一种',p=>pageList(p,check.machineChoices,x=>resourceRow(p,x)))
- for(const x of check.upstreamProbes||[])resourceRow(d,x,{caption:'上游共同前置'})
+ if(check.upstreamProbes?.length)fold(d,'上游共同前置 · '+check.upstreamProbes.length,p=>resourceList(p,check.upstreamProbes))
  firstEvidence(d,check)
  for(const [key,title] of [['rewards','任务奖励'],['mobs','生物掉落'],['loot','战利品表'],['trades','交易记录']]){
   if(check[key]?.length)rawEvidence(d,check[key],title+' · '+check[key].length)
  }
 }
 function reportFirst(box){
- reportIntro(box,'实测向机器或工作台提供了原料。能制作、升级或采回，仅证明该操作成立，仍要验证全部前置是否可达。')
+ reportIntro(box,'按循环和缺失前置自动追查。扫描未命中只覆盖本次读取的战利品表和结构模板。试配成功仍需验证原料、机器和维度入口。')
+ const cov=qr?.scanCoverage
+ if(cov){
+  const actual=cov.hasServer?cov:paired?.pairedScans?.static
+  metrics(box,[
+   actual?['循环物品覆盖',`${actual.targeted} / ${actual.cycleItems}`,`同次服务端 · 尚缺 ${actual.missing.length} 个物品`]:
+    ['循环物品',cov.cycleItems,'静态图 · 未关联服务端结果'],
+   ['自动核查',cov.automatic,`最深 ${cov.maxDepth} 层 · 索引补查 ${cov.supplemented?.length||0} 项`],
+   ['条件来源',cov.cycleStatusCounts?.CONDITIONAL||0,'活动循环内 · 仍需核实进入条件'],
+   ['实测阻塞',cov.statusCounts?.BLOCKED||0,'全部首件 · 仅限已验证操作']
+  ])
+  if(cov.indexWarning)noteBox(box,cov.indexWarning,'warn')
+  if(cov.lootErrors||cov.structureErrors)noteBox(box,`读取失败 · 战利品表 ${cov.lootErrors} · 结构模板 ${cov.structureErrors}`,'warn')
+  if(!cov.hasServer&&actual)noteBox(box,'此图独立使用静态证据。上方覆盖率来自双图对账，实测结论请查看运行时报告。')
+  if(actual?.missing.length)fold(box,'未覆盖的循环物品 · '+actual.missing.length,p=>resourceList(p,actual.missing),'evidenceSection')
+  if(cov.supplemented?.length)fold(box,'服务端索引补查 · '+cov.supplemented.length,p=>resourceList(p,cov.supplemented),'evidenceSection')
+ }
  for(const [key,a] of Object.entries(qr?.assumptions||{})){
   const name=key==='removedRoots'?`取消 ${a.count} 项已删配方产物的默认来源`:`独立试停 ${a.count} 条设备未知配方`
   fold(box,`${name} · 失去来源 ${a.lost} 项 · 阶段推迟 ${a.delayed} 项 · 影响 ${a.tasks.length} 个任务条件`,p=>{
@@ -177,12 +308,14 @@ function reportFirst(box){
  const names={UNRESOLVED:'待核实',ESCAPABLE:'图中可达',UNSUPPORTED:'来源未覆盖',BLOCKED:'已知路线受阻'}
  findingList(box,firstCopies.map(([id,r])=>({
   id,item:id,title:label(id),note:id,category:r.removed?.length?'配方已移除':r.upgradeTrials?.length?'原地升级':names[r.status]||r.status,
-  badge:names[r.status]||r.status,words:[...terms(id),...r.sources.map(v=>v.recipe),...(r.removed||[]).map(v=>v.recipe),...r.commonMissing.flatMap(terms)],
+  state:r.sourceScan?.label,stateTone:r.sourceScan?.status==='BLOCKED'?'danger':['INCOMPLETE','UNSCANNED'].includes(r.sourceScan?.status)?'warn':'',
+  badge:names[r.status]||r.status,words:[...terms(id),r.sourceScan?.coverageLabel,r.sourceScan?.status,...r.sources.map(v=>v.recipe),...(r.removed||[]).map(v=>v.recipe),...r.commonMissing.flatMap(terms),
+    ...(r.containers||[]).flatMap(b=>[b.structure,b.table,b.dimension,...b.requires])],
   draw:d=>firstDetail(d,id,r)
- })),{empty:'未导入首件核查结果。'})
+ })),{empty:'未导入首件核查结果。',facet:'扫描结论',placeholder:'搜索物品、配方、维度或战利品表'})
 }
 const evidenceNames={empty_output:'实测空产出',quantity:'数量差异',energy:'能量差异',sample_match:'样本匹配',
- display:'显示差异',internal_id:'内部 ID',no_match:'样本未匹配',material_probe:'材料实测',upgrade_probe:'升级实测'}
+ display:'显示差异',internal_id:'内部 ID',empty_tag:'必需标签无成员',no_match:'样本未匹配',material_probe:'材料实测',upgrade_probe:'升级实测'}
 function compareFields(box,left,right){
  const pair=el('div',box,null,'compareFields')
  for(const [k,v] of [['静态',left],['运行时',right]]){
@@ -216,6 +349,8 @@ function reportRuntime(box){
   ['仅单侧存在',diff.staticOnly.length+diff.runtimeOnly.length,`静态 ${diff.staticOnly.length} · 运行时 ${diff.runtimeOnly.length}`],
   ['标签差异',tagsChanged.length,diff.skippedTags?.length?'未核对 '+diff.skippedTags.join('、'):'按注册表比较']
  ])
+ const counts=diff.resolutionCounts
+ if(counts)noteBox(box,`同 ID 核查 · 已核实生效值 ${counts.value||0} · 元数据差异 ${counts.metadata||0} · 仅指定组合通过 ${counts.sample||0} · 实测阻塞 ${counts.blocked||0} · 待复核 ${counts.review||0}。`)
  showWarnings()
  const rows=[]
  for(const [key,kind] of [['changed','内容差异'],['unverified','无法核对'],['staticOnly','仅静态'],['runtimeOnly','仅运行时']]){
@@ -225,12 +360,15 @@ function reportRuntime(box){
    const category=evidenceNames[info?.status]||kind
    rows.push({id,item:out,title:out?label(out)+' · '+(entry.fields?.join(' / ')||kind):id,
     note:info?.note||entry.reason||id,category,badge:kind==='无法核对'?kind+' · '+category:category,
+    state:info?.resolutionLabel,stateTone:info?.resolution==='blocked'?'danger':info?.resolution==='review'?'warn':'',
     tone:key==='unverified'?'warn':'',words:[kind,entry.origin,entry.runtimeType,...(out?terms(out):[])],
     draw:d=>{
      el('code',d,id)
      if(entry.origin)el('code',d,entry.origin)
      if(entry.reason&&entry.reason!==info?.note)el('p',d,entry.reason)
      if(entry.emptyRuntimeBody)noteBox(d,'服务端编码正文为空，需结合实测判断。','warn')
+     if(info?.tested)el('p',d,`试配 ${info.tested} 组 · 直接匹配 ${info.matched} 组 · 管理器选中本配方 ${info.selected} 组。其他材料组合仍需单独验证。`)
+     if(info?.resolution==='blocked')noteBox(d,'该配方的已知生产方式受阻，其他获取途径需单独核对。','warn')
      for(const w of warnings.filter(w=>w.id===id))noteBox(d,quantityText(w),'warn')
      if(key==='changed')compareFields(d,entry.static,entry.runtime)
      if(info?.observation)rawEvidence(d,info.observation,'服务端实测记录')
@@ -245,7 +383,7 @@ function reportRuntime(box){
   if(r.removed.length){sectionHeading(d,'移除成员');resourceList(d,r.removed)}
  }})
  sectionHeading(box,'差异明细',rows.length)
- findingList(box,rows,{placeholder:'搜索配方、产物、模组或核对结论'})
+ findingList(box,rows,{placeholder:'搜索配方、产物、模组或核对结论',facet:'核查结论'})
  const templates=diff.graphSource?.materialTemplates||[]
  if(templates.length)fold(box,'静态材料模板补全 · '+templates.length,d=>{
   for(const rid of templates)recipeEvidence(d,rid)
@@ -264,6 +402,19 @@ function reportPaired(box){
   ['仅运行时图',a.runtimeOnly.length,`实测材料 ${a.runtimeOnly.filter(r=>r.evidence==='material_probe').length} · 升级 ${a.runtimeOnly.filter(r=>r.evidence==='upgrade_probe').length}`]
  ])
  noteBox(box,`共有配方输入或产出变化 ${a.recipeChanges.length} 条，启停变化 ${a.activityChanges.length} 条。首选路线或选料不同 ${a.witnesses.length} 项，统一顺序后仍有 ${a.witnesses.filter(w=>!w.equalAfterOrdering).length} 项。`)
+ if(a.pairedScans?.static){
+  const scope=a.pairedScans
+  noteBox(box,`同次服务端定向扫描循环物品 · 静态图 ${scope.static.targeted} / ${scope.static.cycleItems} · 运行时图 ${scope.runtime.targeted} / ${scope.runtime.cycleItems}。扫描覆盖不等于首件可得。`)
+ }
+ for(const g of a.cycleMembership||[]){
+  fold(box,`循环成员变化 · ${label(g.anchor)} · ${g.before} → ${g.after} · 移出后仍不可达 ${g.removedUnreachable.length} 项`,p=>{
+   el('code',p,g.previous+' → '+g.current)
+   if(g.reproducedWithoutUpgrades)noteBox(p,'固定运行时可达集合，仅撤去已验证的原地升级配方后可复现静态分组。分组缩小仍需核实首件来源。')
+   for(const [k,title] of [['removedUnreachable','移出后仍不可达'],['removedReachable','移出后可达'],['removedUnknown','新图没有记录'],['added','新加入分组']]){
+    if(g[k].length)fold(p,`${title} · ${g[k].length}`,d=>resourceList(d,g[k]))
+   }
+  },'evidenceSection')
+ }
  const rows=[]
  function add(items,category){
   for(const entry of items){

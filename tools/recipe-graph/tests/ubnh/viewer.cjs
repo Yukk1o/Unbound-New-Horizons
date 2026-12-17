@@ -124,6 +124,38 @@ async function reports(page){
    assert.match(await press.innerText(),/电极成型机|60000 FE/)
    await q.fill('')
   }
+  if(key==='first'&&await page.evaluate(()=>!!qr.scanCoverage?.hasServer)){
+   const verdict=current.locator('[aria-label="筛选扫描结论"]')
+   await verdict.selectOption('已实测阻塞')
+   const electrode=current.locator('.finding[data-id="kubejs:graphite_electrode"]')
+   assert.ok(await electrode.isVisible())
+   await verdict.selectOption('存在条件来源')
+   const q=current.locator('.reportSearch')
+   await q.fill('unbound:thalassia_tide_lighthouse')
+   const glass=current.locator('.finding[data-id="unbound:optical_glass"]')
+   await glass.locator('summary').first().click()
+   const filter=glass.locator('input[aria-label^="筛选维度"]')
+   await filter.fill('unbound:thalassia_tide_lighthouse')
+   const boxes=glass.locator('.probeContainers > details')
+   assert.equal(await boxes.count(),1)
+   await boxes.locator('summary').first().click()
+   await boxes.locator('summary:has-text("入口需要 10 选一")').click()
+   await boxes.locator('[data-item="unbound:ship_swift"]').waitFor()
+   await glass.locator('summary:has-text("逐层核对")').first().click()
+   const upstream=glass.locator('.probeBranch summary:has-text("逐层核对")').first()
+   await upstream.click()
+   await upstream.locator('..').locator('.probeBranch').first().waitFor()
+   assert.equal(await page.textContent(header),origin)
+   await q.fill('')
+   await verdict.selectOption('')
+  }
+  if(key==='paired'&&await page.evaluate(()=>!!paired?.cycleMembership?.length)){
+   assert.match(await current.innerText(),/同次服务端定向扫描循环物品/)
+   const change=current.locator('summary:has-text("循环成员变化")').first()
+   await change.click()
+   await change.locator('..').locator('code').first().waitFor()
+   assert.match(await change.innerText(),/移出后仍不可达/)
+  }
   if(key==='coverage'&&await page.evaluate(()=>!!gate?.trend?.coverage?.types)){
    const change=current.locator('summary:has-text("门禁基线")').first()
    await change.click()
@@ -139,6 +171,16 @@ async function reports(page){
    await page.click(section(key))
    assert.equal(await q.inputValue(),'无法核对')
    await q.fill('')
+   if(await page.evaluate(()=>!!data.runtime.resolutionCounts?.blocked)){
+    const verdict=current.locator('[aria-label="筛选核查结论"]')
+    await verdict.selectOption('已实测阻塞')
+    assert.equal(await current.locator('.finding').count(),await page.evaluate(()=>data.runtime.resolutionCounts.blocked))
+    await q.fill('#c:string')
+    assert.equal(await current.locator('.finding').count(),2)
+    assert.match(await current.locator('.finding').first().innerText(),/必需标签无成员/)
+    await q.fill('')
+    await verdict.selectOption('')
+   }
   }
  }
  await page.click(view('recipes'))
