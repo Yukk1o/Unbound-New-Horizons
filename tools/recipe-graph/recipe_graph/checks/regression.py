@@ -2,6 +2,7 @@
 import json
 
 from recipe_graph.paths import SETTINGS
+from recipe_graph.checks import coverage_trend
 from recipe_graph.runtime.runtime_trend import LABELS as DIFF_LABELS, entries
 
 LABELS = {
@@ -14,7 +15,7 @@ BLOCK = {"dependency", "quest_cycle", "confirmed", "target"}
 FILE = "ci_baseline.json"
 
 
-def snapshot(source, targets, cycles, audit, coverage, diff):
+def snapshot(source, targets, cycles, audit, coverage, diff, *, graph=None, aliases=None):
     groups = {key: {} for key in LABELS}
     for row in cycles["active"]:
         if row["kind"] in ("dependency", "quest_cycle"):
@@ -33,15 +34,21 @@ def snapshot(source, targets, cycles, audit, coverage, diff):
         for kind, label in DIFF_LABELS.items():
             for rid in entries(diff, kind):
                 groups["runtime"][kind + "/" + rid] = label
-    return {"version": 1, "pack": SETTINGS.get("name"), "source": source,
+    data = {"version": 1, "pack": SETTINGS.get("name"), "source": source,
             "targets": targets, "groups": groups}
+    if "issues" in coverage:
+        data["coverageDetails"] = coverage_trend.snapshot(coverage, graph or {}, aliases or {})
+    return data
 
 
-def write_snapshot(folder, graph, report, audit, diff):
+def write_snapshot(folder, graph, report, audit, diff, aliases=None):
     coverage = folder / "normalization_coverage.json"
     source = "live" if graph.get("snapshot", {}).get("source") == "runtime" else "static"
     data = snapshot(source, graph.get("health", {}).get("targets", {}), report, audit,
-                    json.loads(coverage.read_text("utf8")) if coverage.is_file() else {}, diff)
+                    json.loads(coverage.read_text("utf8")) if coverage.is_file() else {}, diff,
+                    graph=graph, aliases=aliases)
+    # The previous run can be red. Only its diagnostic fields travel with the cycle artifact.
+    report["coverageReference"] = coverage_trend.reference(data)
     (folder / FILE).write_text(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=1), "utf8")
 
 
@@ -77,7 +84,14 @@ def compare(now, old, mode):
                 failures = [x for x in added if old["targets"].get(x) is True]
             if failures:
                 blocking[kind] = failures
-    return {"mode": mode, "source": now["source"], "changes": changes, "blocking": blocking}
+    result = {"mode": mode, "source": now["source"], "changes": changes, "blocking": blocking}
+    if old:
+        try:
+            result["coverage"] = coverage_trend.compare(coverage_trend.reference(now), coverage_trend.reference(old))
+        except ValueError:
+            # Version 1 allowed arbitrary labels, including nonnumeric type counts.
+            result["coverage"] = {"warning": "基线缺少有效的解析覆盖计数或明细，已跳过覆盖对比。"}
+    return result
 
 
 def evaluate(folder, mode, baseline, run):
@@ -101,6 +115,8 @@ def evaluate(folder, mode, baseline, run):
     for kind, ids in result["blocking"].items():
         lines.append("- " + LABELS[kind] + " · " + "、".join(
             f"`{current['groups'][kind][key]}` (`{key}`)" for key in ids[:6]))
+    if previous:
+        lines += [""] + coverage_trend.describe(result["coverage"], "门禁基线 " + result["baseline"])
     text = "\n".join(lines) + "\n\n"
     (folder / "ci_trend.md").write_text(text, "utf8")
     return bool(result["blocking"]), text

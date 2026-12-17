@@ -106,6 +106,29 @@ async function reports(page){
     assert.equal(await page.textContent(header),origin)
     await step.click()
    }
+   const alternatives=current.locator('summary:has-text("查看这些配方")').first()
+   if(await alternatives.count()){
+    await alternatives.click()
+    await alternatives.locator('..').locator('.resourceRow').first().waitFor()
+   }
+  }
+  if(key==='first'&&await page.evaluate(()=>!!qr.assumptions?.removedRoots)){
+   const impact=current.locator('summary:has-text("默认来源")').first()
+   await impact.click()
+   await impact.locator('..').locator('.resourceRow').first().waitFor()
+   const q=current.locator('.reportSearch')
+   await q.fill('kubejs:graphite_electrode')
+   const press=current.locator('.finding').first()
+   if(!await press.evaluate(e=>e.open))await press.locator('summary').first().click()
+   await press.locator('.resourceRow').first().waitFor()
+   assert.match(await press.innerText(),/电极成型机|60000 FE/)
+   await q.fill('')
+  }
+  if(key==='coverage'&&await page.evaluate(()=>!!gate?.trend?.coverage?.types)){
+   const change=current.locator('summary:has-text("门禁基线")').first()
+   await change.click()
+   await change.locator('..').locator('div').first().waitFor()
+   assert.match(await change.locator('..').innerText(),/旧版参考|设备未知/)
   }
   if(key==='runtime'&&await current.locator('.reportSearch').count()){
    const q=current.locator('.reportSearch')

@@ -96,10 +96,12 @@ def main():
     p.add_argument("--mode", choices=("strict", "incremental"), default="strict")
     p.add_argument("--baseline", type=Path)
     p.add_argument("--baseline-run")
+    p.add_argument("--previous", type=Path, help="上次完成的静态报告，仅作趋势对照")
+    p.add_argument("--run", help="上次完成的静态报告标识")
     from recipe_graph.reporting import game_resources
     game_resources.options(p)
     args = p.parse_args()
-    if args.stage != "static" and (args.mode != "strict" or args.baseline or args.baseline_run):
+    if args.stage != "static" and (args.mode != "strict" or args.baseline or args.baseline_run or args.previous or args.run):
         p.error("增量参数仅用于 static")
     from recipe_graph.ci_profile import load
     cfg = load()
@@ -114,7 +116,7 @@ def main():
         status = render(cfg, args.out, args.summary, resources=resources)
         if args.stage == "static":
             from recipe_graph.checks.cycle_gate import enforce
-            status = enforce([args.out], args.summary, mode=args.mode, reference=args.baseline,
+            status = enforce([args.out], args.summary, args.previous, args.run, mode=args.mode, reference=args.baseline,
                              reference_run=args.baseline_run) or status
         return status
 

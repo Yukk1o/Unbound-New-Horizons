@@ -23,8 +23,9 @@ def read_report(path):
 
 
 class Report:
-    def __init__(self, data, limit=6, offset=0):
+    def __init__(self, data, limit=6, offset=0, *, reports=None):
         self.data, self.limit, self.offset = data, limit, offset
+        self.reports = reports or {}
         self.recipes = data["recipes"]
         self.routes = data["views"]["graph"]
         self.health = data.get("health") or {}
@@ -183,7 +184,41 @@ class Report:
                     queue.append(item)
         return {"nodes": rows, "queued": len(queue)}
 
+    def ci(self):
+        gate = self.reports.get("gate") or {}
+        trend = gate.get("trend") or {}
+        cycles = gate.get("cycles") or {}
+        drops = self.reports.get("drops") or {}
+        pending = drops.get("pending", []) if drops.get("strict") else []
+        findings = {rid: kind for kind, ids in trend.get("blocking", {}).items() for rid in ids}
+        for rid in gate.get("strictBlocks", []):
+            findings.setdefault(rid, "cycle" if rid not in self.quests.get("cycleMembers", {}) else "dependency")
+        for row in gate.get("questCycles", []):
+            if row["id"] in findings:
+                findings[row["id"]] = "quest_cycle"
+        for rid in gate.get("conflictBlocks", []):
+            findings.setdefault(rid, "conflict")
+
+        def coverage(delta):
+            if not delta or "warning" in delta:
+                return delta
+            result = dict(before=delta["before"], total=delta["total"], types=self.page(delta["types"]))
+            if "details" in delta:
+                result["details"] = {k: dict(before=v["before"], total=v["total"],
+                                             **{action: self.page(v[action]) for action in ("added", "removed", "changed")})
+                                     for k, v in delta["details"].items()}
+            return result
+
+        return dict(executed=bool(gate), mode=gate.get("mode"), blocked=True if pending else gate.get("blocked"),
+                    blocking=self.page([dict(id=rid, kind=kind, item=gate.get("identities", {}).get(kind, {}).get(rid))
+                                        for rid, kind in sorted(findings.items())]),
+                    probeFailure=gate.get("probeFailure"), strictDrops=self.page(pending),
+                    baseline=trend.get("baseline"), coverage=coverage(trend.get("coverage")),
+                    previous=cycles.get("baseline"), recentCoverage=coverage(cycles.get("coverage")))
+
     def query(self, action, key):
+        if action == "ci":
+            return self.ci()
         if action == "summary":
             audit = self.quests.get("audit", {})
             diff = self.data.get("runtime") or {}
@@ -259,7 +294,7 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "startup", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
+    parser.add_argument("action", choices=("summary", "ci", "startup", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
     parser.add_argument("--pool", choices=("machines", "items"))
@@ -274,12 +309,13 @@ def main():
     path = args.out / "index.html" if args.out.is_dir() else args.out
     result = {"schema": SCHEMA, "report": str(path), "action": args.action, "key": args.key}
     try:
-        if args.action != "impact" and ((args.action in ("summary", "trial")) != (args.key is None)):
-            raise ValueError("summary、trial 无需 ID，impact 可选目标 ID，其他命令需要查询词或 ID")
+        if args.action != "impact" and ((args.action in ("summary", "ci", "trial")) != (args.key is None)):
+            raise ValueError("summary、ci、trial 无需 ID，impact 可选目标 ID，其他命令需要查询词或 ID")
         if not 1 <= args.limit <= 50 or args.offset < 0:
             raise ValueError("limit 应为 1 到 50，offset 应为非负数")
         data = read_report(path)
-        report = Report(data, args.limit, args.offset)
+        reports = offline.read_block(path, offline.START) if args.action == "ci" else None
+        report = Report(data, args.limit, args.offset, reports=reports)
         result.update(pack=data.get("pack"), snapshot=report.info.get("snapshot"),
                       warnings=[] if report.info else ["旧报告缺少来源、可达阶段和完整循环成员，空结果不能排除遗漏"])
         if not report.quests:

@@ -42,9 +42,12 @@
 ```sh
 python ci.py run diagnose summary --out out
 python ci.py run diagnose summary --out out/live
+python ci.py run diagnose ci --out out/live
 ```
 
-`--out` 接受目录或单个 `index.html`，默认读取工具目录下的 `out/index.html`。下载的 Docker 或 Actions 产物也能直接查询。查看 `snapshot.source`、生成或导出时间、`warnings` 和 `result.runtime`。仅在两份报告对应相同代码和模组版本时对比。旧报告没有来源或阶段时保留未知，不要根据目录名判断是否实测。若报告缺失，可用 `python ci.py static` 重新生成本地报告。CI 阻断时报告仍可读取。`diagnose` 和 MCP 仅读取 `data` 图谱区。网页展示的门禁与双图结果放在 `reportData`，本地名称和贴图放在 `gameData`。可直接把 `index.local.html` 传给 `--out`，本地资源覆盖不会改变机器查询的名称、证据和可达结果。
+`--out` 接受目录或单个 `index.html`，默认读取工具目录下的 `out/index.html`。下载的 Docker 或 Actions 产物也能直接查询。查看 `snapshot.source`、生成或导出时间、`warnings` 和 `result.runtime`。仅在两份报告对应相同代码和模组版本时对比。旧报告没有来源或阶段时保留未知，不要根据目录名判断是否实测。若报告缺失，可用 `python ci.py static` 重新生成本地报告。CI 阻断时报告仍可读取。图查询读取 `data`，`diagnose ci` 与 MCP 的 `diagnose(action="ci")` 还读取 `reportData`。本地名称和贴图放在 `gameData`，可直接把 `index.local.html` 传给 `--out`。本地资源覆盖不会改变机器查询的名称、证据和可达结果。
+
+`ci` 返回本图的 `executed`、`blocked`、`blocking`、`strictDrops` 和 `probeFailure`。未执行门禁时 `executed` 为假，不得据此推断工作流通过。`baseline` 和 `coverage` 对应门禁基线，`previous` 和 `recentCoverage` 用于核对上一次完成的报告，后者可能来自失败的运行。`coverage.details` 分别按配方 ID、输入槽、未知设备配方跟踪新增、移出和变化。旧基线可能只有类型计数。查看 `summary.assumptions` 可区分已移除配方的影响和独立设备试算。
 
 每次查询输出一份 UTF-8 JSON。结构版本是 `recipe-graph.diagnose/v1`。退出码 0 表示完成查询，检查结论取自 `result`。找不到 ID、报告缺失和数据格式错误返回 2 并包含 `error`。命令行语法错误由 argparse 报告。支持分页的字段包含 `total`、`offset` 和 `rows`。默认每页 6 项，使用 `--limit 10 --offset 10` 取下一页。不同字段独立分页。`trace` 的 `--limit` 限制节点和每个节点的候选数，后续可从任一缺失 ID 再查。
 

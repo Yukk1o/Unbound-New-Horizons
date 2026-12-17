@@ -45,10 +45,19 @@ jobs:
       - name: 读取静态检查基线
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/recipe-graph/recipe_graph/checks/github_baseline.sh static
+        run: |
+          bash tools/recipe-graph/recipe_graph/checks/github_baseline.sh static
+          bash tools/recipe-graph/recipe_graph/checks/github_previous.sh static
 
       - name: 静态采集、模拟、任务分析和增量检查
-        run: python tools/recipe-graph/ci.py static --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN"
+        run: python tools/recipe-graph/ci.py static --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN" --previous "$RUNNER_TEMP/cycles" --run "${CYCLE_BASELINE:-}"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push'
+        with:
+          name: recipe-graph-cycles-static
+          path: tools/recipe-graph/out/cycle_report.json
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
@@ -151,12 +160,7 @@ jobs:
       - name: 获取同分支最近一次完成的循环报告
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          previous=$(gh run list --workflow recipe-graph.yml --branch "$GITHUB_REF_NAME" --status completed \
-            --event push --limit 10 --json databaseId --jq "[.[] | select(.databaseId < $GITHUB_RUN_ID)][0].databaseId // empty" || true)
-          if [[ -n "$previous" ]] && gh run download "$previous" -n recipe-graph-cycles -D "$RUNNER_TEMP/cycles"; then
-            echo "CYCLE_BASELINE=$previous" >> "$GITHUB_ENV"
-          fi
+        run: bash "$TOOL/recipe_graph/checks/github_previous.sh" live
       - uses: actions/upload-artifact@v4
         with:
           name: recipe-graph-cycles

@@ -20,13 +20,18 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
                 "diagnostics": {"solver": {"roots": [[], [], [], []], "gates": {}, "inactive": []},
                                 "phases": {"target": 0}}}
         with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "index.html").write_text('<script id="data" type="application/json">'
+            Path(tmp, "index.html").write_text('<script id="reportData" type="application/json">'
+                                              '{"gate":{"mode":"strict","blocked":true,"strictBlocks":["fixture"]}}</script>'
+                                              '<script id="data" type="application/json">'
                                               + json.dumps(data) + '</script>', "utf8")
             params = StdioServerParameters(command=sys.executable,
                                            args=[str(TOOL_DIR / "ci.py"), "run", "mcp", "--out", tmp])
             async with stdio_client(params) as pipes, ClientSession(*pipes) as client:
                 await client.initialize()
                 tools = await client.list_tools()
+                result = await client.call_tool("diagnose", {"action": "ci"})
+                self.assertFalse(result.isError, result.content)
+                self.assertEqual(result.structuredContent["result"]["blocking"]["rows"][0]["id"], "fixture")
                 self.assertEqual({t.name for t in tools.tools}, {"diagnose", "simulate_impact", "search_startup", "simulate_seeds", "suggest_repairs"})
                 result = await client.call_tool("search_startup", {"target": "goal", "pool": "items"})
                 self.assertFalse(result.isError, result.content)

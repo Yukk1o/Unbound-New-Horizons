@@ -359,6 +359,28 @@ function reportAudit(box,key){
 function reportCoverage(box){
  const c=reportData.coverage
  reportIntro(box,'区分未完整解析的配方和已入图但没有候选原料的槽位。近似标签仅作提示，不会替代原料。')
+ for(const [title,reference] of [['门禁基线',gate?.trend],['上次完成',gate?.cycles]]){
+  const delta=reference?.coverage
+  if(!delta)continue
+  const name=title+' · '+reference.baseline
+  if(delta.warning){noteBox(box,name+' · '+delta.warning);continue}
+  fold(box,`${name} · 未完整解析记录 ${delta.before} → ${delta.total}`,p=>{
+   noteBox(p,'变化仅供核对。移出可能是配方被删除，或证据和分类发生变化。')
+   if(delta.types.length)rawEvidence(p,delta.types,'数量变化的配方类型 · '+delta.types.length)
+   if(!delta.details)noteBox(p,'旧版参考仅记录类型汇总，无法逐配方核对。')
+   for(const [kind,r] of Object.entries(delta.details||{})){
+    const label={issues:'未完整解析配方',inputs:'无候选输入槽',machines:'设备未知的启用配方'}[kind]
+    el('p',p,`${label} ${r.before} → ${r.total} · 新增 ${r.added.length} · 移出 ${r.removed.length} · 变化 ${r.changed.length}`)
+    for(const [key,text] of [['added','新增'],['removed','移出'],['changed','变化']]){
+     if(r[key].length)fold(p,text+' · '+r[key].length,d=>pageList(d,r[key],entry=>{
+      const row=(entry.after||entry)[0]
+      recipeEvidence(d,row.id,row.slot?'槽 '+row.slot:row.type)
+      rawEvidence(d,entry,'查看覆盖变化')
+     }))
+    }
+   }
+  })
+ }
  if(c){
   metrics(box,[
    ['原始记录',c.inputRecords,`已识别 ${fmt(c.recognizedRecords)} 条`],

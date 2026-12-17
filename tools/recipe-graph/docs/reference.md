@@ -524,6 +524,8 @@ Ender IO 发酵槽分别检查输入流体和左右试剂标签。通过火水�
 - 严格模式检查全部上述阻断项，包括当前不可达的目标及未豁免的往返增殖。检查 ID 依赖证据，扫描器变化或大循环拆分也可能产生新增项，需结合配方和来源复核。
 - `ci_baseline.json` 保存当前分类、ID 和目标状态。首轮参考数据位于 `profiles/ubnh/baseline/{static,live}`，来自 a27828d 对应的 UBNH 临时服务器检查。它保留历史问题，未给任何问题添加白名单。GitHub 优先使用同分支最近一次成功推送的独立基线产物，PR 比较目标分支。首次运行或旧工作流缺少该产物时使用随包参考数据。Docker 按远端、分支和配置文件匹配 last-good，分别只读挂载两份文件。没有可用的成功记录时使用随包参考数据。显式指定的基线缺失、损坏或静态与运行时混用时检查失败。
 - `ci_trend.md` 展示每类新增、延续、移出和阻断数。`ci_trend.json` 的 `changes` 和 `blocking` 保存 ID，可回查相应的基线、循环和审计报告。已有 `cycle_trend.json` 仍允许对比失败的运行，不用于决定增量阻断。
+- `ci_baseline.json` 可附带 `coverageDetails`。`ci_trend.json` 中的 `coverage` 比较门禁基线，`cycle_trend.json` 中的 `coverage` 比较上次完成的报告。旧版只有类型数量时只显示计数。新报告按规范化配方 ID 核对未解析记录、无候选输入槽和设备未知的启用配方。输入槽还比较从 1 开始的槽号、候选、原因与复核分类。配方移出也可能是删除、改名或分类变化。以上趋势只供诊断。
+- 在 `ci.py static` 后加 `--previous 上次静态报告目录 --run 标识` 可同时核对近期变化。GitHub 分别存档 `recipe-graph-cycles-static` 和 `recipe-graph-cycles`，Docker 复用两个图各自的 `cycle_report.json`。只有原有成功基线参与增量门禁。
 
 在工具目录复核两份已生成的报告时，基线根目录下应包含 static 和 live 子目录。
 

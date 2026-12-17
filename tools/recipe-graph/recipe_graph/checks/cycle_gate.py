@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from recipe_graph.checks.progression import classify
-from recipe_graph.checks import regression, first_copy
+from recipe_graph.checks import coverage_trend, regression, first_copy
 from recipe_graph.graph import assumptions
 
 
@@ -382,7 +382,7 @@ def write_reports(folder, graph, quests, rules, records=()):
     report["jointTrials"] = graph.get("health", {}).get("jointTrials", [])
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
-    regression.write_snapshot(folder, graph, report, quests["audit"], data)
+    regression.write_snapshot(folder, graph, report, quests["audit"], data, aliases)
     (folder / "cycle_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf8")
     (folder / "cycle_report.md").write_text(markdown(report, folder.name), encoding="utf8")
     quests["cycleMembers"] = {row["id"]: sorted(row["inputs"]) for row in report["active"]
@@ -455,7 +455,16 @@ def trend_summary(folder, report, previous, run):
     output = {"baseline": None}
     message = ""
     if path and path.is_file():
-        output.update(cycle_trend(report, json.loads(path.read_text("utf8"))))
+        prior = json.loads(path.read_text("utf8"))
+        output.update(cycle_trend(report, prior))
+        if "coverageReference" in report:
+            if "coverageReference" not in prior:
+                output["coverage"] = {"warning": "上次报告未记录解析覆盖明细，无法逐配方核对。"}
+            else:
+                try:
+                    output["coverage"] = coverage_trend.compare(report["coverageReference"], prior["coverageReference"])
+                except ValueError:
+                    output["coverage"] = {"warning": "上次报告的整合包、图类型或解析覆盖格式不匹配，已跳过对比。"}
         graph_file = folder / "recipe_graph.json"
         if graph_file.is_file() and any(d["removed"] for d in output["dependencyChanges"]):
             graph = json.loads(graph_file.read_text("utf8"))
@@ -494,6 +503,8 @@ def trend_summary(folder, report, previous, run):
                         return f"工具或催化剂 {tools}，优先级 {priority}"
                     message += f"    - {detail(match['before'])} → {detail(match['after'])}\n"
         message += "\n按阻断 ID 比较，证据变化可能同时产生移出和新增。\n\n"
+    if "coverage" in output:
+        message += "\n" + "\n".join(coverage_trend.describe(output["coverage"], "上次完成 " + str(output["baseline"]))) + "\n"
     (folder / "cycle_trend.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), "utf8")
     return message
 
