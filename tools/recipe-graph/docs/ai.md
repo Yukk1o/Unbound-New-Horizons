@@ -157,7 +157,8 @@ python ci.py run diagnose suggest kubejs:advanced_sensor --max-changes 2 --out o
 
 ```powershell
 python -m venv out/mcp-env
-out/mcp-env/Scripts/python.exe -m pip install -r requirements-mcp.txt
+$engine = python ci.py engine-path
+out/mcp-env/Scripts/python.exe -m pip install -r "$engine/requirements-mcp.txt"
 out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 ```
 

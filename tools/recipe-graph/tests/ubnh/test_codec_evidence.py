@@ -10,7 +10,7 @@ from recipe_graph.reporting.diagnose import Report
 from recipe_graph.runtime.runtime_diff import report
 from recipe_graph.runtime.runtime_graph import prepare
 from recipe_graph.sources.source_rules import classify
-from tests.ubnh.test_runtime import snapshot
+from .test_runtime import snapshot
 
 
 class CodecEvidenceTests(unittest.TestCase):

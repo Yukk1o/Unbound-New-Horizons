@@ -107,7 +107,53 @@ def first_crafts(server):
             yield dict(row, chip=row["circuit"], omit="kubejs:advanced_sensor" if row["sensor"] == "minecraft:air" else None)
 
 
+def runtime_notes(out):
+    """Render the pack's structured observations without modifying their original proof."""
+    for rid, record in (out.data.get("runtime") or {}).get("reconciliation", {}).items():
+        observation = record.get("observation") or {}
+        status, note = record.get("status"), record.get("note")
+        if not note:
+            continue
+        if status == "empty_output" and record.get("missingOutput"):
+            result = record["missingOutput"]
+            english = f"Bread matched, but assembly produced an empty stack. The registry lacks {result}. No output counted."
+        elif status == "display":
+            english = "The output ID and count agree. The server preview discarded the legacy NBT custom name."
+        elif status == "internal_id" and observation.get("internalId"):
+            english = f"Recipe manager ID {rid} · internal ID {observation['internalId']}"
+        elif status == "energy" and record.get("values"):
+            amounts = record["values"][0]
+            english = (f"Extra energy · declared {amounts['declared']} · server {amounts['effective']}. "
+                       "Excludes the machine's base consumption.")
+        elif status == "sample_match" and record.get("tested"):
+            english = (f"{record['matched']}/{record['tested']} trials produced the expected output. "
+                       "Only these combinations were tested.")
+            materials = sorted(t["material"] for t in observation.get("trials", []) if t.get("matches") and t.get("material"))
+            if materials:
+                english += " Check the part paths for these materials · " + ", ".join(materials)
+            if record.get("resolution") == "review":
+                english += " Selection by the recipe manager is unverified."
+        elif status == "empty_tag":
+            rejected = []
+            for trial in observation.get("trials", []):
+                for c in trial.get("tagChecks", []):
+                    if c.get("slot") not in trial.get("rejectedSlots", []):
+                        continue
+                    label = 'empty' if c.get('present') else 'not registered'
+                    proof = f"Slot {int(c['slot']) + 1} rejected #{c['tag']} ({label})"
+                    if c.get('controlMatches') and c.get('control'):
+                        proof += f". Control #{c['control']} matched"
+                    rejected.append(proof)
+            if not rejected:
+                continue
+            english = ". ".join(rejected) + ". The original tag is retained. This recipe is blocked."
+        else:
+            continue
+        out.runtime_note(rid, note, english)
+
+
 def describe(out):
+    runtime_notes(out)
     if source := out.health.get("solidifier"):
         out.fact(f"基础固化机 · {source}", f"Basic solidifier · {source}", section="coverage")
     probe = out.data.get("questReport", {}).get("serverProbe", {})

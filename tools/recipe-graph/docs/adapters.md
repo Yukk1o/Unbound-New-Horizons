@@ -1,39 +1,26 @@
-# 接入另一份整合包
+# UBNH 接入与维护
 
-当前完整验证过的项目是 UBNH TEST-0.2.3。引擎支持的版本组合为 Minecraft 1.21.1、NeoForge 21.1.x 和 KubeJS 7。内置的 `generic` 适配器关闭包特有的规则。它已经用合成数据跑通建图、任务检查和网页导出。真实整合包的采集、安装和导出仍需分别验证。
+当前验证范围为 UBNH TEST-0.2.3、Minecraft 1.21.1、NeoForge 21.1.267 与 KubeJS 7。其他整合包请从独立项目的[适配指南](https://github.com/Yukk1o/ModpackScope/blob/v0.1.0-alpha.1/docs/adapters.md)开始。
 
-## 配置与数据
+## 升级引擎
 
-1. 在 `profiles/<项目>/` 新建配置，参照 [UBNH 配置](../profiles/ubnh/ci_profile.json) 填写版本、发布包和 SHA-256。首次接入使用 `"adapter": "generic"`，将 `interactionProbe` 和 `scenario` 设为 `null`。不支持的平台、适配器或探针会报错。
-2. 将 `projectRoot` 指向含 `kubejs/` 的项目根目录，`snapshots` 指向该项目的快照目录。两者都相对配置文件解析，省略时分别使用配置所在目录和它的 `data/`。UBNH 显式引用工具原有的 [data](../data/) 快照。新项目需自行准备对应的底表，避免把 UBNH 数据当成新包证据。
-3. 配置 `graph`、`machines`、`audit`、`questRules`、`whitelist` 和可选的 `scenario`，这些路径也相对配置文件解析。机器表的 `craftingTypes.shaped` 和 `craftingTypes.shapeless` 指定会根据合成格大小判断工作台需求的类型，省略时只识别对应的原版类型。
-4. 将 `exportFile` 设为服务端导出器实际生成的 JSON 文件名。采集、建图、对账和归档使用该名称。修改此字段不会修改游戏脚本。服务端必须在 `kubejs/exported/` 写出含 `meta`、`tags` 和 `recipes` 的兼容快照。现有安装器要求发布包包含 `modrinth.index.json` 和 `overrides/mods/` 下的模组。
-5. `patches` 为项目根目录下的模组覆盖目录，`serverFolders` 列出额外复制的项目目录，`serverConfigs` 指定需要从发布包补充的配置文件。Docker 宿主机还需准备独立的 [host.json 与缓存](../docker-ci/README.md)。
+1. 在 [ModpackScope 发行页](https://github.com/Yukk1o/ModpackScope/releases)选择经过审阅的版本。使用随版本发布的 `ModpackScope-版本号.zip` 和 `SHA256SUMS`，自动生成的 GitHub 源码包不具备同一摘要。
+2. 一起更新 [project.json](../project.json) 的版本、完整提交、ZIP 摘要和 [Actions](../../../.github/workflows/recipe-graph.yml) 的 `uses` 固定提交。接入测试会核对两份引用。不要从待验证文件本身推导可信摘要。
+3. 在宿主机的 `runtime/engines/` 预置相同发行包，旧版本可以并存。离线容器每次使用空缓存并校验挂载的 ZIP。
+4. 在 `tools/recipe-graph/` 内运行 `python ci.py test` 和 `python ci.py static --mode incremental --baseline profiles/ubnh/baseline/static`。用受信任分支执行双图实测，比较覆盖率、循环成员、门禁、数量和来源证据。保留必要的阻断，不用失败报告替换已有基线。
 
-## 验证顺序
+## 升级整合包
 
-在工具目录打开新的 PowerShell 会话。每个进程只使用一份配置。各项目使用独立的输出目录，避免沿用旧项目的报告。
-
-```powershell
-python -m unittest discover -s tests/core -t .
-$env:RECIPE_CI_PROFILE = (Resolve-Path profiles/demo/ci_profile.json).Path
-python ci.py run ci_profile export
-python ci.py static --out out/demo
-```
-
-准备快照的方法见 [检查参考](reference.md)。离线采集要准备模组、原版和 NeoForge 配方及标签底表，任务、生成证据和名称也需要对应快照。少量手工校验的注册表和特殊来源证据仍需随包更新。最小渲染输入见 [隔离测试](../tests/core/test_profile.py)，它跳过采集，直接给出合成的配方集。
-
-在未设置 `RECIPE_CI_PROFILE` 的会话运行 `python -m unittest discover` 检查全部回归用例。`tests/core/` 检查独立算法、入口和配置隔离，`tests/ubnh/` 保留依赖 UBNH 规则、模组或快照的用例。
+[ci_profile.json](../profiles/ubnh/ci_profile.json) 决定发布包和摘要、平台、导出名、项目根目录与快照目录。按[检查参考](reference.md)更新需要重采的输入。升级模组后核对探针版本、JAR 摘要、[快照](../profiles/ubnh/data/)和 Docker 缓存。真实服务端流程仅对受信任代码运行，需部署者明确同意 Minecraft EULA。
 
 ## 扩展边界
 
-- 简单物品、机器、任务与维度要求放进项目配置。需要额外的序列化、维度推断、服务端补丁或交互探针时，在 [adapters](../recipe_graph/adapters/) 下实现并在 `resolve` 显式注册。配置文件只能选择注册过的实现。
-- [UBNH 适配器](../recipe_graph/adapters/ubnh/) 包含专用配方类型与默认值、镜像编号规则、结构流体口、虚空矿机、实体维度、Java 固化机、临时服务端补丁和洗矿探针。游戏脚本模板保留在项目配置目录。
-- 跨整合包复用的模组行为放在 [extensions](../recipe_graph/extensions/)。例如 MMCR 扩展解析结构和耗能要求，UBNH 适配器指定哪些配方池属于虚空矿机。
+- [本包适配器](../profiles/ubnh/adapter/) 提供镜像编号规则、虚空矿机与装配铸造厂的附加条件、专属维度、固化机、临时服补丁和洗矿实测。`unbound` 与 `new_horizoncore` 两个扩展在此维护。
+- [独立引擎的模组扩展](https://github.com/Yukk1o/ModpackScope/tree/v0.1.0-alpha.1/recipe_graph/extensions) 解释通用模组语义。例如 MMCR 读取结构、端口和机器池，沉浸工程读取自己的结构模板。共用图算法只根据扩展提供的槽位计算建造前置。
+- 采集阶段将实际模组与扩展写入 `mods.json`。缺少清单的旧导出可以根据配方类型推测解析器，但不足以证明世界来源。新增扩展时参考[开发者指南](https://github.com/Yukk1o/ModpackScope/blob/v0.1.0-alpha.1/docs/development.md)，为启用、未安装和版本不匹配分别编写用例。
+- [物品别名](../profiles/ubnh/aliases.json) 和[工艺说明](../profiles/ubnh/display.json) 用于本包显示覆盖。林业木材、Ender IO 玻璃等变体由各自扩展补全。更改显示配置不会改变可达性和门禁。
 
 ### 按模组加载
-
-采集器从 JAR 元数据或离线底表收集模组 ID，写入 `mods.json`。只有已在 [REGISTRY](../recipe_graph/extensions/__init__.py) 注册且出现在清单中的扩展才会进入建图清单。静态和运行时图都核对采集记录的 `extensions`，不一致时重新执行采集。网页检查概览列出实际加载项。旧的独立导出缺少清单时可以从配方类型推断解析器，不能据此确认版本相关的世界生成行为。
 
 | 模组 ID | 扩展负责的行为 |
 | --- | --- |
@@ -69,9 +56,3 @@ Mekanism 的 `LAYOUTS` 指明输入和产出分别属于物品、流体或化学
 `extensions/kubejs.py` 将 `kubejs:shaped` 和 `kubejs:shapeless` 映射到对应的原版合成类型。沙箱把未模拟的脚本动作保存在 `craftActions`，独立于配方 JSON 和自动 ID。运行时按对账后的 ID 继承动作标记。仅凭服务端序列化数据无法恢复脚本回调。
 
 无候选输入槽可由扩展的 `input_compatibility(row, record, recipes, tags, registered, mods)` 补充分级。默认按配方类型选择已启用扩展。使用原版序列化器的跨模组兼容配方可在 `INTEGRATIONS` 按配方 ID 的命名空间注册，仅用于诊断。返回 `(分级, 依据, 关联配方 ID 或 None)`，证据不足返回 `None`。`possible` 用于符合已知模板但缺少原料注册证据的分支。`dormant` 需要验证具体条件，例如匠魂普通熔炼覆盖该金属的全部矿石，或 Storage Drawers 的 CoFH 专用配方同时缺少对应模组、物品命名空间和锁标签。不能只凭命名空间或空标签判为休眠。
-
-### 新增模组
-
-1. 在 `recipe_graph/extensions/` 新增 Python 模块，用实际模组 ID 注册。扩展代码随工具发布。整合包只提供数据，不能指定 Python 导入路径。
-2. 按需实现钩子。采集额外资源时登记 `RESOURCES` 并实现 `ingest`。字段转换可参考 `reshape`，世界来源可参考 Forestry 的 `world_data` 和 `world_recipes`，特殊前置可参考 MMCR 的 `zero_input`。只需拦截缺少前置的零输入配方时可声明 `BLOCKED`。
-3. 在测试中覆盖有无模组、缺失条件和不匹配版本。更新注册表后重新运行 `python ci.py static`，再核对实际服务端报告。升级游戏或加载器时还要复核数据包路径、序列化、标签、安装器和沙箱语义。

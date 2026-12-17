@@ -30,28 +30,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
+          package-manager-cache: false
 
-      - name: 配方链路回归测试
-        run: python -m unittest discover -s tools/recipe-graph
+      - name: 用锁定的发行包验证 UBNH 规则和适配器
+        run: python tools/recipe-graph/ci.py test
 
       - name: 读取静态检查基线
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash tools/recipe-graph/recipe_graph/checks/github_baseline.sh static
-          bash tools/recipe-graph/recipe_graph/checks/github_previous.sh static
+          bash tools/recipe-graph/github-ci/github_baseline.sh static
+          bash tools/recipe-graph/github-ci/github_previous.sh static
 
       - name: 静态采集、模拟、任务分析和增量检查
-        run: python tools/recipe-graph/ci.py static --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN" --previous "$RUNNER_TEMP/cycles" --run "${CYCLE_BASELINE:-}"
+        uses: Yukk1o/ModpackScope@9f63628db13560036abd0d70407dd525f5114fb7 # v0.1.0-alpha.1
+        with:
+          profile: tools/recipe-graph/profiles/ubnh/ci_profile.json
+          adapter: tools/recipe-graph/profiles/ubnh/adapter
+          gate-mode: ${{ env.GATE_MODE }}
+          baseline: ${{ env.GATE_DIR }}
+          baseline-run: ${{ env.GATE_RUN }}
+          previous: ${{ runner.temp }}/cycles
+          previous-run: ${{ env.CYCLE_BASELINE }}
+          out: tools/recipe-graph/out
+          artifact-name: ''
 
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name == 'push'
@@ -87,19 +100,20 @@ jobs:
       PACK: release.zip
       TOOL: tools/recipe-graph
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
+          package-manager-cache: false
       - name: 拉取发布包并加载魔改覆盖
         run: |
           SERVER_DIR="$RUNNER_TEMP/mc-server"
@@ -161,7 +175,7 @@ jobs:
       - name: 获取同分支最近一次完成的循环报告
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$TOOL/recipe_graph/checks/github_previous.sh" live
+        run: bash "$TOOL/github-ci/github_previous.sh" live
       - uses: actions/upload-artifact@v4
         with:
           name: recipe-graph-cycles
@@ -169,7 +183,7 @@ jobs:
       - name: 读取运行时检查基线
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$TOOL/recipe_graph/checks/github_baseline.sh" live
+        run: bash "$TOOL/github-ci/github_baseline.sh" live
       - name: 检查服务端配方和任务回归
         run: python "$TOOL/ci.py" run cycle_gate "$TOOL/out/live" --summary "$GITHUB_STEP_SUMMARY" --previous "$RUNNER_TEMP/cycles" --run "$CYCLE_BASELINE" --mode "$GATE_MODE" --baseline "$GATE_DIR" --baseline-run "$GATE_RUN"
       - uses: actions/upload-artifact@v4

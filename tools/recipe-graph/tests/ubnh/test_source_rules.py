@@ -8,8 +8,11 @@ from recipe_graph.runtime.runtime_graph import live_document
 from recipe_graph.graph.simulate import prepare
 from recipe_graph.sources.source_rules import classify
 from recipe_graph.extensions.modernfoundry import part_ids
+from recipe_graph.extensions import immersiveengineering, mmcr
 from recipe_graph.graph.structures import attach
 from recipe_graph.checks.yield_check import balances, Unsupported
+
+PROVIDERS = {"immersiveengineering": immersiveengineering, "mmcr": mmcr}
 
 
 def record(kind, **fields):
@@ -18,7 +21,7 @@ def record(kind, **fields):
 
 def graph(entry, parts=None):
     rows, *_ = normalize_all([entry], {}, parts)
-    attach(rows, [entry])
+    attach(rows, [entry], PROVIDERS)
     attach_machines(rows, [entry])
     classify(rows, [entry], set())
     return rows

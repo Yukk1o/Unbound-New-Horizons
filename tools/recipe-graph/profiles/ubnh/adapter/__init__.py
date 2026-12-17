@@ -59,8 +59,10 @@ RULES = Adapter(
         'unbound:zero_g_forging': {'time': 240},
     },
     mirror=re.compile(r'kubejs:series_mirror/((?:basic|adv)_unboundmm_plate_roller)_([0-9]+)'),
-    fluid_ports={"unboundmm:assembly_foundry"},
-    energy_pools={"unboundmm:void_miner"},
+    extension_options={"mmcr": {
+        "fluidPorts": {"unboundmm:assembly_foundry"},
+        "energyPools": {"unboundmm:void_miner"},
+    }},
     rings={"new_horizoncore:radial_rings"},
     creatures="unbound",
     probes={"ubnh": probe},

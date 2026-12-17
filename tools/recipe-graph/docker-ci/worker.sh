@@ -9,6 +9,7 @@ cd /work/src
 tar xf /source.tar
 tool=$PWD/tools/recipe-graph
 server=/work/server
+export RECIPE_CI_ARCHIVE=/opt/ci/engines
 export_file=$(python "$tool/ci.py" run ci_profile export)
 out=$tool/out
 live=$out/live
@@ -31,7 +32,12 @@ finish() {
 }
 trap finish EXIT
 stage "tests"
-env -u RECIPE_CI_PROFILE python -m unittest discover -s "$tool"
+if [[ -f "$tool/scope_engine.py" ]]; then
+  python "$tool/ci.py" test
+else
+  # Older commit archives contain the complete engine.
+  env -u RECIPE_CI_PROFILE python -m unittest discover -s "$tool"
+fi
 stage "prepare"
 python "$tool/ci.py" run ci_server "$server" --prepare /release.zip
 python "$tool/ci.py" run server_compat "$server"

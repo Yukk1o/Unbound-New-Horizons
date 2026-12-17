@@ -273,7 +273,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(sorted(x.name for x in (root / "mods").iterdir()), ["keep.jar", "patched.jar"])
 
     def test_server_lifecycle(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True), patch("recipe_graph.server.ci_server.subprocess.Popen") as popen:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MINECRAFT_EULA": ""}), patch("recipe_graph.server.ci_server.subprocess.Popen") as popen:
             base = Path(tmp)
             with self.assertRaises(SystemExit):
                 run(base)

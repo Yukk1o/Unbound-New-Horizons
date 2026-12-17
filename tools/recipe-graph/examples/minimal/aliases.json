@@ -1,7 +1,0 @@
-{
-  "demo:log": { "zh_cn": "原木", "en_us": "Log" },
-  "demo:plank": { "zh_cn": "木板", "en_us": "Plank" },
-  "demo:workbench": { "zh_cn": "基础工作台", "en_us": "Basic Workbench" },
-  "minecraft:crafting_shaped": { "zh_cn": "有序合成", "en_us": "Shaped crafting" },
-  "minecraft:crafting_shapeless": { "zh_cn": "无序合成", "en_us": "Shapeless crafting" }
-}

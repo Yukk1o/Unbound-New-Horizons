@@ -249,8 +249,11 @@ class TranslationTests(unittest.TestCase):
             file = Path(tmp) / "minecraft/lang/zh_cn.json"
             file.parent.mkdir(parents=True)
             file.write_text('{"item.minecraft.iron_ingot":"测试"}', encoding="utf8")
-            rows = lookup(catalog(assets=Path(tmp)), {"minecraft:iron_ingot", "enderio:clear_glass_a",
-                                                       "forestry:balsa_fireproof_log"})
+            from recipe_graph.extensions import forestry, enderio
+            providers = {"forestry": forestry, "enderio": enderio}
+            rows = lookup(catalog(assets=Path(tmp), providers=providers),
+                          {"minecraft:iron_ingot", "enderio:clear_glass_a", "forestry:balsa_fireproof_log"},
+                          providers=providers)
             self.assertEqual(rows["zh_cn"]["minecraft:iron_ingot"], "测试")
             self.assertIn("抗燃", rows["zh_cn"]["forestry:balsa_fireproof_log"])
             self.assertIn("纯净玻璃", rows["zh_cn"]["enderio:clear_glass_a"])

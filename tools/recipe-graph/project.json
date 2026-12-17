@@ -2,5 +2,10 @@
   "profile": "profiles/ubnh/ci_profile.json",
   "adapters": {
     "ubnh": "profiles/ubnh/adapter"
+  },
+  "engine": {
+    "version": "v0.1.0-alpha.1",
+    "revision": "9f63628db13560036abd0d70407dd525f5114fb7",
+    "sha256": "f13c1481a5403bb38258673fcbd8aae853f9a968617041748fc5e63b40dff434"
   }
 }

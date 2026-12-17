@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import patch
 
 import ci
-from recipe_graph.ci_profile import load, DEFAULT, library
+from recipe_graph.ci_profile import load, library
+from recipe_graph.paths import PROFILE_PATH
 from recipe_graph.sources.mining import build, load as terrain, block_drops
 from recipe_graph.extensions.cyber_ware_port import blueprints
 from recipe_graph.extensions.ae2 import condenser
@@ -121,7 +122,7 @@ class SpecialTests(unittest.TestCase):
 
 class ProfileTests(unittest.TestCase):
     def test_invalid_profile(self):
-        cfg = json.loads(DEFAULT.read_text("utf8"))
+        cfg = json.loads(PROFILE_PATH.read_text("utf8"))
         self.assertIn(cfg["neoforge"], library(cfg).parts)
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "ci.json"
