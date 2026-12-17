@@ -108,6 +108,7 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 在客户端中将上述 Python 的绝对路径作为 `command`，把 `ci.py` 的绝对路径、`run`、`mcp`、`--out` 和报告绝对路径作为独立参数。由客户端启动时无需提前运行服务。进程启动时只读取固定报告一次，报告刷新后重新启动进程。工具调用不能指定其他文件或启动游戏。
 
 - `diagnose` 接受 `action`、可选的 `key` 以及分页参数。先调用 `{"action":"summary"}` 核对快照和 `canSimulate`。然后用 `{"action":"item","key":"unbound:advanced_assembler"}` 查看前置。
+- `simulate_seeds` 接受 `target` 和 `seeds`，按原图逐一试算全部补入组合。
 - `simulate_impact` 接受 `changes` 数组和分页参数。例如 `{"changes":[{"op":"disable","recipe":"unbound:machine/advanced_assembler"}],"limit":10}`。客户端可读取 `structuredContent`，失败时检查 `isError`。
 - `suggest_repairs` 接受 `target`、可选的 `rules`、`max_changes` 和分页参数。先用 `{"target":"unbound:advanced_assembler"}` 搜索，再将候选的 `changes` 数组传入 `simulate_impact` 逐项复核。
 
@@ -124,3 +125,18 @@ out/mcp-env/Scripts/python.exe ci.py run mcp --out out
 - `crafts` 记录临时服用给定材料进行的工作台匹配和组装，`omit` 记录去掉的原料。机器配方从服务端导出核对，未模拟通电加工。`loot` 和 `trades` 为 null 表示没有此次核对数据，空列表仅表示已扫描范围内未命中。奖励、战利品、交易命中只作为线索。`trial.gain` 排除补入物本身，`rebuild` 为空表示单独补入后仍未找到再制路线。
 - `ESCAPABLE` 表示当前宽松图有路线，先检查 `route.phase` 判断根来源。`UNSUPPORTED` 表示来源证据不支持核实或无启用配方。`UNRESOLVED` 表示仍缺少首件证据。有限的试配与样本无法确认游戏中所有来源都已穷尽，因此不自动标记 `CONFIRMED` 死锁。
 - `cycle_trend.json` 的 `dependencyChanges` 对比前次报告中有共同节点的依赖组，列出新增和移出成员、产物与配方 ID 对以及必需槽位变化。`EXPANDED` 表示严格扩张，`SHRUNK` 表示缩小，`RESHAPED` 表示有增有减，`CHANGED` 表示成员相同但证据 ID 变化。合并或拆分时逐对列出。比较对象可能是上次失败的报告，增量门禁仍以成功基线的完整证据 ID 为准。
+
+### 联合试算
+
+在工具目录运行以下命令。可以把 `--out` 换成已下载的 CI 图谱目录。
+
+```shell
+python ci.py run diagnose joint ltxi:t2_circuit --seed kubejs:epoxy_fiberglass_substrate --seed kubejs:chip_die --seed kubejs:transistor --out out/live
+```
+
+MCP 调用 `simulate_seeds(target="ltxi:t2_circuit", seeds=["kubejs:epoxy_fiberglass_substrate", "kubejs:chip_die", "kubejs:transistor"])`。每次选择 1 至 5 个图中不可达的资源，目标不能是补入项。先复算原图核对阶段，再独立计算每个子集。5 个候选会运行 32 次求解。配置 `config.json` 的 `jointTrials` 可在 CI 预计算常用组合，结果保存在 `cycle_report.json`，网页入口为「主线检查 → 联合试算」。配置中的补入项已可达或失效时显示跳过原因。
+
+- `minimal` 只列出在给定候选内、移除任意一项就不能新解锁目标的组合。检查 `cases[0].reached` 可区分目标已可达和没有组合成功。
+- `gain` 排除本次补入项，`via` 是求解器为目标选中的配方，`unlocked` 列出新解锁的主线目标。给定同一组合，多补入一件已能推导出的资源会使 `gain` 少一项。
+- `rebuild` 给出补入后前置满足的再制配方，可能依赖补入物本身或其衍生物。`gaps` 列出仍缺条件的补入物及配方，每个内层数组代表一个槽位的可选项。`independent` 列出只补入其余候选时就能取得的资源，逐项判断，不保证可同时移除。
+- 使用宽松图的来源、机器和维度条件。补入假设仅影响本次试算，不修改游戏、常规可达性或门禁。试算不核算耗材批量、能量和时间，不能证明可持续生产。

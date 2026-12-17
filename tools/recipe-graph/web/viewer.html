@@ -350,6 +350,31 @@ if(data.health){
     }
    }
   }
+  if(h.jointTrials?.length){
+   const panel=section('联合试算 · '+h.jointTrials.length,true)
+   el('p',panel,'额外解锁不含补入项。再制只核对配方前置，不计算数量和持续供应。')
+   const names=xs=>xs.map(label).join('、')
+   for(const trial of h.jointTrials){
+    const d=el('details',panel)
+    el('summary',d,names(trial.candidates)+' → '+label(trial.target))
+    if(trial.skipped){el('p',d,trial.skipped);continue}
+    el('p',d,trial.cases[0].reached?'原图已可达':trial.minimal.length?'最小组合 · '+trial.minimal.map(names).join(' 或 '):'所有组合均未解锁目标')
+    for(const c of trial.cases){
+     const row=el('details',d)
+     el('summary',row,(names(c.seeds)||'原图')+' · '+(c.reached?'可达':'不可达')+' · +'+c.gain)
+     if(c.via)el('code',row,c.via)
+     if(c.unlocked.length)el('p',row,'解锁主线目标 · '+names(c.unlocked))
+     for(const x of c.seeds){
+      jump(row,x,label(x)+' · '+(c.independent.includes(x)?'无需补入':c.rebuild[x].length?'再制前置已满足':'仍缺再制条件'))
+      for(const rid of c.rebuild[x])el('code',row,rid)
+      for(const gap of c.gaps[x]||[]){
+       el('code',row,gap.recipe)
+       el('p',row,'缺少 '+gap.missing.map(xs=>xs.map(label).join(' 或 ')||'未解析槽位').join('、'))
+      }
+     }
+    }
+   }
+  }
   const first=data.questReport?.firstCopy
   if(first){
    const panel=section('首件来源核对 · '+Object.keys(first).length,true)

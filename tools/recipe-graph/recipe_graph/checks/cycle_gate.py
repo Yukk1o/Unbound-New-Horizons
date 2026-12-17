@@ -222,6 +222,17 @@ def markdown(report, name, limit=None):
                 lines.append(f"| {case['label']} | {case['added']} | {'、'.join(case['unlocked']) or '—'} | "
                              f"{'、'.join(case['missing']) or '—'} |")
         lines.append("")
+    for trial in report.get("jointTrials", []):
+        lines.extend([f"### 联合试算 · `{trial['target']}`", ""])
+        if trial.get("skipped"):
+            lines.extend([trial["skipped"], ""])
+            continue
+        lines.extend([trial["scope"], "", "| 补入资源 | 目标可达 | 额外解锁 | 尚缺再制条件 |",
+                      "|---|---|---:|---|"])
+        for c in trial["cases"]:
+            lines.append(f"| {'、'.join(c['seeds']) or '原图'} | {'是' if c['reached'] else '否'} "
+                         f"| {c['gain']} | {'、'.join(c['gaps']) or '—'} |")
+        lines.append("")
     lines.extend(first_copy.describe(report.get("firstCopy", {})))
     events = report.get("interactions", {})
     if PROBE and events.get("server"):
@@ -317,6 +328,7 @@ def write_reports(folder, graph, quests, rules, records=()):
         if risk := impact.get("firstSource"):
             report["conflictProbe"]["firstSource"] = risk["counts"]
             report["conflictProbe"]["highRisk"] = [k for k, v in risk["items"].items() if v["status"] == "high"]
+    report["jointTrials"] = graph.get("health", {}).get("jointTrials", [])
     report["trial"] = graph.get("health", {}).get("cycleTrial", {})
     annotate(report, graph, records, aliases, data)
     regression.write_snapshot(folder, graph, report, quests["audit"], data)

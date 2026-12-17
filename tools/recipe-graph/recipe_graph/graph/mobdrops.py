@@ -1101,6 +1101,14 @@ def main():
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
+    from recipe_graph.graph.joint import joint_trial
+    health["jointTrials"] = []
+    for spec in config.get("jointTrials", []):
+        try:
+            trial = joint_trial(active, seeds, routes, spec["seeds"], spec["target"], targets)
+        except ValueError as exc:
+            trial = dict(target=spec["target"], candidates=spec["seeds"], skipped=str(exc))
+        health["jointTrials"].append(trial)
     health["firstProbes"] = config.get("startupProbes", [])
     health["cycleProbes"] = config.get("cycleProbes", [])
     health["interactions"] = doc.get("interactions", {})

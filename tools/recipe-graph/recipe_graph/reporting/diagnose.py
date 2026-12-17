@@ -232,9 +232,10 @@ class Report:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("summary", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
+    parser.add_argument("action", choices=("summary", "joint", "impact", "suggest", "search", "item", "recipe", "trace", "cycle", "quest", "audit", "first", "trial"))
     parser.add_argument("key", nargs="?")
     parser.add_argument("--out", type=Path, default=OUT_DIR, help="报告目录或 index.html")
+    parser.add_argument("--seed", action="append", help="联合试算补入资源，可重复")
     parser.add_argument("--changes", help="impact 专用的 JSON 文件，- 表示从 stdin 读取")
     parser.add_argument("--rules", type=Path, help="suggest 专用的替换规则数组，默认读取报告")
     parser.add_argument("--max-changes", type=int, help="suggest 最多调整几处，默认 4")
@@ -256,7 +257,14 @@ def main():
             result["warnings"].append("缺少任务与循环报告")
         if args.action != "suggest" and (args.rules is not None or args.max_changes is not None):
             raise ValueError("--rules 和 --max-changes 仅用于 suggest")
-        if args.action == "suggest":
+        if args.seed and args.action != "joint":
+            raise ValueError("--seed 仅用于 joint")
+        if args.action == "joint":
+            from recipe_graph.graph.joint import from_report
+            if args.changes is not None:
+                raise ValueError("joint 使用 --seed")
+            result["result"] = from_report(report, args.seed, args.key)
+        elif args.action == "suggest":
             from recipe_graph.graph.suggest import suggest
             if args.changes is not None:
                 raise ValueError("suggest 使用 --rules，已有方案请用 impact")
@@ -272,7 +280,7 @@ def main():
             raise ValueError("--changes 仅用于 impact")
         else:
             result["result"] = report.query(args.action, args.key)
-    except (KeyError, ValueError, OSError, TypeError, IndexError) as exc:
+    except (KeyError, ValueError, OSError, TypeError, IndexError, RuntimeError) as exc:
         result["error"] = {"type": type(exc).__name__, "message": str(exc)}
         if isinstance(exc, KeyError):
             result["error"]["hint"] = "本报告未找到对应记录。可先用 search 检索资源，不能据此认定游戏内不可获取。"

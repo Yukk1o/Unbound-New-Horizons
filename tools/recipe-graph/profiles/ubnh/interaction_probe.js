@@ -299,18 +299,20 @@ function rgPaymentMaterials(server, scan) {
 }
 
 // Observe the pack's real LevelEvents.tick handler, not a copy of its mapping.
-var rgCells = [], rgWaterSamples = [], rgWaterErrors = [], rgWashMode = __WASH_MODE__
+var rgWaterDone = false, rgCells = [], rgWaterSamples = [], rgWaterErrors = [], rgWashMode = __WASH_MODE__
 function rgWaterStart(level, mapping) {
   var Drop = Java.loadClass('net.minecraft.world.entity.item.ItemEntity')
   var Blocks = Java.loadClass('net.minecraft.world.level.block.Blocks')
-  var origin = level.getSharedSpawnPos().above(15)
+  // Keep the isolated cells inside a single forced chunk, even near a chunk border.
+  var spawn = level.getSharedSpawnPos()
+  var origin = spawn.offset(8 - (spawn.getX() & 15), 15, 8 - (spawn.getZ() & 15))
+  level.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true)
   var ids = Object.keys(mapping).concat(['minecraft:stick'])
   for (var i = 0; i < ids.length; i++) {
     for (var j = 0; j < 3; j++) {
       var pos = origin.offset((i % 5)*3-6, Math.floor(i/5)*3, j*4-4)
       var wet = j !== 2, count = j === 0 ? 1 : 7
       var state = (wet ? Blocks.WATER : Blocks.AIR).defaultBlockState()
-      level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true)
       ;[pos.above(),pos.below(),pos.north(),pos.south(),pos.east(),pos.west()].forEach(function(p){
         rgCells.push({pos:p, old:level.getBlockState(p)})
         level.setBlock(p, Blocks.GLASS.defaultBlockState(), 2)
@@ -342,12 +344,20 @@ ServerEvents.tick(function (event) {
   if (rgWashMode === 'water' && rgProbeTicks === 30) {
     try { rgWaterStart(event.server.overworld(), rgWashMap) } catch(e) {rgWaterErrors.push('water start '+e+' '+e.stack)}
   }
-  if (rgProbeTicks !== (rgWashMode === 'water' ? 100 : 20)) return
+  if (rgWashMode === 'water') {
+    if (rgProbeTicks < 100 || rgProbeTicks > 500 || rgProbeTicks % 10 !== 0 || rgWaterDone) return
+    // A loaded chunk may still be waiting for entity ticks. Never wait for a desired output.
+    var pending = rgWaterSamples.some(function(s){return s.entity.isAlive() && s.entity.tickCount < 20})
+    if (pending && rgProbeTicks < 500) return
+    if (pending) rgWaterErrors.push('water control entities did not tick in time')
+    rgWaterDone = true
+  } else if (rgProbeTicks !== 20) return
   var report = {clicks:[], crafts:[], errors:rgWaterErrors, washing:rgWashMap,
     targets:['unbound:advanced_assembler','kubejs:advanced_sensor','kubejs:flawless_diamond',
       'new_horizoncore:basic_laser_cutter','new_horizoncore:advanced_laser_cutter',
       'kubejs:chip_die','kubejs:integrated_circuit','ltxi:t2_circuit','unbound:elite_integrated_circuit',
       'ltxi:t3_circuit','mmcr:assembly_foundry_controller','mekanism:dust_iron','kubejs:epoxy_resin_circuit_board',
+      'kubejs:epoxy_fiberglass_substrate','kubejs:transistor','kubejs:etched_wafer','kubejs:epoxy_resin_bucket',
       'mekanism:basic_sawing_factory','mekanism:precision_sawmill','kubejs:titanium_ball'],
     loot:{checked:0, diamondEntries:0, failed:[], hits:[], tags:[]}}
   var server = event.server

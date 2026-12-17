@@ -43,6 +43,13 @@ def create_server(path):
             raise ValueError(f"找不到记录 {exc}，可用 search 确认资源 ID") from exc
 
     @server.tool(annotations=readonly)
+    def simulate_seeds(target: str, seeds: list[str]) -> dict[str, Any]:
+        """Compare all subsets of 1-5 unavailable resource IDs for a separate target. Read-only."""
+        from recipe_graph.graph.joint import from_report
+        report = page(6, 0)
+        return response(report, from_report(report, seeds, target))
+
+    @server.tool(annotations=readonly)
     def simulate_impact(changes: list[dict], limit: int = 6, offset: int = 0) -> dict[str, Any]:
         """Recompute resource and quest item changes in memory. Each call starts from the original report.
         Pass 1-32 changes. Use {"op":"disable","recipe":"id"} to remove a recipe.
