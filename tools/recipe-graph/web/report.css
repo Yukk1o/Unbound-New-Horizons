@@ -157,3 +157,25 @@
  .findingBadges{max-width:100%;justify-content:start}
  .reportPage summary{min-height:2.75rem}
 }
+
+/* 主题：暖纸面 + 墨色描边 + 硬阴影 */
+body{--ink:#1c1b19;--line:#d9d3c4;--accent:#ff8a36;--sun:#ffdc55;font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif}
+#viewer{background:#fbf9f2}
+#viewer>header,#viewer>.reportHead{background:var(--accent);color:var(--ink);border-bottom:3px solid var(--ink)}
+#viewer>header small,#reportPack,#reportTime,.reportHead svg,header .logo{color:var(--ink)}
+.reportHead button{background:#fffefa;color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.reportHead button:hover{background:var(--sun)}
+#navToggle{color:var(--ink)}#navToggle:hover{background:var(--sun)}
+#reportNav{background:#fffefa}
+#reportNav button{border:2px solid transparent;color:var(--ink)}
+#reportNav button[aria-current]{background:var(--sun);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#reportNav button[aria-current] :is(svg,small){color:var(--ink)}
+.reportMetrics>*,.reportVerdict,.findings,.reportTable{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.reportVerdict.failed{border-color:var(--ink);border-left:8px solid #d9502c;background:#fffefa}
+.reportMetrics button:hover{background:#fff6cf;transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.blockGroup{border-top:2px dashed var(--line);margin-top:1rem;padding-top:.8rem}
+.blockHead{display:flex;align-items:center;gap:.6rem;font-size:1.05rem}
+.blockHead i{font-style:normal;display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;border:2px solid var(--ink);background:var(--sun);font-size:.85rem}
+.blockHead small{font-size:.8rem;font-weight:400;border:1px solid var(--ink);border-radius:1rem;padding:0 .55rem}
+.reportPage .blockFix{background:#fff6cf;border-radius:.5rem;padding:.45rem .7rem}
+@media(min-width:40rem) and (max-width:69.99rem){#reportNav{flex-wrap:wrap;overflow:visible}}
