@@ -55,7 +55,7 @@ def stack(obj, tags, kind="item", probability=1):
     return tuple(sorted((kind + ":" if kind != "item" else "") + x for x in values)), count, Fraction(str(chance))
 
 
-def balances(record, tags):
+def balances(record, tags, *, gross=False):
     raw = effective(record)
     typ = record["type"]
     inputs, outputs = Counter(), Counter()
@@ -191,6 +191,8 @@ def balances(record, tags):
         raise Unsupported
     if not inputs or not outputs:
         raise Unsupported
+    if gross:
+        return inputs, outputs, uncertain
     # Cancel explicitly returned items, such as molds, only on fixed stacks.
     for key in list(inputs) if len(inputs) > 1 else ():
         if len(key) == 1 and key[0] in outputs and not uncertain:

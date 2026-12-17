@@ -89,6 +89,20 @@ function renderRoute(body,steps,openRecipe){
   if(equipment.length)el('span',b,'设备或工具 · '+equipment.map(label).join('、'),'routeMachine')
  }
 }
+function showInventory(box,inv){
+ if(!inv)return
+ const status={short:'库存或来源不足',unknown:'用量待核实',conditional:'需另备材料',covered:'样本库存足够'}
+ const fmt=values=>Object.entries(values).map(([x,n])=>requirementName(x)+' '+processQty(x,n)).join('、')
+ const details=el('details',box)
+ el('summary',details,'整项库存试算 · '+status[inv.status])
+ if(Object.keys(inv.missing).length)el('p',details,'没有路线 · '+fmt(inv.missing),'qWarn')
+ for(const [key,title] of [['shortage','样本还缺'],['external','需另备'],['initial','交易后库存'],['retained','保留设备与工具'],['remaining','按计划完成后余料']]){
+  if(Object.keys(inv[key]).length)el('p',details,title+' · '+fmt(inv[key]),key==='shortage'?'qWarn':'')
+ }
+ if(inv.unknown.length)el('p',details,'无法核实 · '+inv.unknown.join('、'),'qWarn')
+ for(const [rid,n] of Object.entries(inv.batches))el('code',details,n+' 批 · '+rid)
+ el('p',details,'按当前路线为全部目标预留材料。缺料时余料按补齐后计算，未知步骤不计入耗材。')
+}
 function showCoverage(box,c){
  if(!c)return
  el('p',box,`任务要求有来源 ${c.total-c.missing.length-c.uncertain.length} / ${c.total} · 仅核对种类`)
@@ -96,6 +110,7 @@ function showCoverage(box,c){
  if(c.uncertain.length)el('p',box,'已有路线待核实 · '+c.uncertain.map(requirementName).join('、'),'qWarn')
  if(c.components.length)el('p',box,'组件待核实 · '+c.components.map(label).join('、'),'qWarn')
  const qty=Object.entries(c.quantities)
+ showInventory(box,c.inventory)
  if(qty.length)el('p',box,'需求数量 · '+qty.map(([x,n])=>label(x)+' × '+n).join('、'))
 }
 function showTrades(head,checks,query,indirect){
@@ -137,7 +152,7 @@ function showTrades(head,checks,query,indirect){
    el('code',el('summary',box,label(r.item)+' · 间接路线'),title)
    if(r.quest)btn(box,'定位任务 · '+title,()=>selectQuest(r.quest),'entry')
    btn(box,'排除前置 · '+questTitle(r.parent),()=>selectQuest(r.parent),'entry')
-   el('p',box,'排除同一前置，交易前不可达。购入 '+r.used.map(label).join('、')+' 后有路线。用量和实际条件待核实。','qWarn')
+   el('p',box,'排除同一前置，交易前不可达。购入 '+r.used.map(label).join('、')+' 后有路线。实际条件待核实。','qWarn')
    el('p',box,'工作站 · '+label(r.station)+' · '+r.merchant+' · 样本 '+r.seed)
    el('p',box,'起始库存 · '+price(Object.entries(r.stock)))
    el('p',box,'实购 · '+price(Object.entries(r.purchased)))

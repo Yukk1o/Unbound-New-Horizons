@@ -10,6 +10,7 @@ from recipe_graph.checks.cycle_gate import write_reports, runtime_aliases
 from recipe_graph.checks.conflict_probe import analyze as conflict_impact
 from recipe_graph.sources.spawns import load_spawns
 from recipe_graph.checks.progression import scan_progression, classify, needs_table, assess_paths, world_rules
+from recipe_graph.checks.inventory import batch_lookup
 from recipe_graph.checks.yield_check import yield_scan
 from recipe_graph.checks.conflicts import scan as conflict_scan, identity as conflict_identity
 from recipe_graph.graph.simulate import prepare, trace
@@ -145,6 +146,7 @@ def report(result):
 def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     pending = []
     cfg = dict(config["progression"])
+    cfg["batchLookup"] = batch_lookup(records, tags)
     if not graph.get("machines"):
         cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
     spawn = load_spawns()
@@ -176,7 +178,7 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
             return row["quest"], row["parent"], row["item"], row["recipes"][0]
         found = {key(r) for r in rows}
         pending.extend(r for r in loose if key(r) not in found)
-    assess_paths(pending, result["book"]["quests"])
+    assess_paths(pending, result["book"]["quests"], graph["recipes"], cfg["batchLookup"])
     retired = graph.get("machines", {}).get("disabledRecipes", {})
     effective = [r for r in records if r["id"] not in retired]
     ratios, coverage = yield_scan(effective, tags, config["yield"])
@@ -211,6 +213,18 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
             hit["auditId"] = next(r["id"] for r in pending if r["kind"] == "scenario"
                                   and r["scenario"] == s["rule"]["name"] and r["quest"] == s["rule"]["quest"]
                                   and r["item"] == hit["item"])
+
+
+def inventory_note(check):
+    inv = (check or {}).get("inventory")
+    if not inv:
+        return []
+    labels = {"covered": "样本库存足够", "short": "库存或来源不足", "unknown": "用量待核实", "conditional": "需另备材料"}
+    notes = [labels[inv["status"]]]
+    for field, title in (("missing", "无路线"), ("shortage", "库存还缺"), ("external", "另备")):
+        if inv[field]:
+            notes.append(title + " " + "、".join(f"{k} × {n}" for k, n in inv[field].items()))
+    return ["  - 整项库存试算 · " + " · ".join(notes)]
 
 
 def audit_report(audit):
@@ -307,6 +321,7 @@ def audit_report(audit):
             elif kind == "bypass":
                 lines += [f"- 任务 {r['quest']}，绕过前置 {r['parent']}，排除 " + "、".join(r["blocked"]),
                           "- 假定已取得 " + "、".join(r["sources"])]
+                lines.extend(inventory_note(r.get("questCoverage")))
                 for x, tool in r["sourceTools"].items():
                     lines.append(f"- 采集假设 · 有 `{tool}` 后可取得 `{x}`")
                 if r["ungatedTypes"]:
@@ -322,11 +337,12 @@ def audit_report(audit):
     if "tradeComparisons" in stats:
         lines += [f"交易前后对照 {stats['tradeComparisons']} 组，新增后续任务物品或设备路线 {len(stats['indirectTrades'])} 条。", ""]
     if indirect := stats.get("indirectTrades"):
-        lines += ["## 交易后新增路线（仅供复核）", "", "同一前置禁用条件下对比交易前后，仅判断种类，未验证用量。", ""]
+        lines += ["## 交易后新增路线（仅供复核）", "", "同一前置禁用条件下对比交易前后，按所选路线试算用量。", ""]
         for row in indirect:
             check = row["questCoverage"]
             lines.append(f"- 排除 {row['parent']} · {row['merchant']} 样本 {row['seed']} · "
                          + "、".join(row["used"]) + f" → {row['item']} · " + (row["quest"] or "设备"))
+            lines.extend(inventory_note(check))
             if check and check["missing"]:
                 lines.append("  - 仍缺 " + "、".join(check["missing"]))
     if trades := audit["stats"].get("tradeChecks"):
@@ -346,9 +362,10 @@ def audit_report(audit):
             costs = " + ".join(f"{k} × {n}" for k, n in row["costs"].items())
             reason = "、".join(row["issues"]) or ("可能绕过前置" if row["referenceGate"] else "未证实常规路线依赖前置")
             if row["status"] == "partial":
-                reason = "单项可买够，任务仍缺或待核实 " + "、".join(row["afterPurchases"]["missing"] + row["afterPurchases"]["components"])
+                reason = "单项可买够，整项仍缺材料或需核实组件"
             lines.append(f"- {row['quest']} ← {row['parent']} · {row['item']} · {offer['merchant']} "
                          f"· 等级或交易池 {offer['tier']} · {reason} · 单次购买含升级毛投入 {costs}")
+            lines.extend(inventory_note(row.get("afterPurchases")))
             for proof in row.get("proofs", []):
                 lines.append(f"  - 需求 {row['required']} · 实购 {proof['bought']} · 起始库存 {price(proof['stock'])}")
     lines += ["## 维度入口（任务检查）", ""]

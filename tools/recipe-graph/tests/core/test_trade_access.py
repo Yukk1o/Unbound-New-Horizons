@@ -1,7 +1,7 @@
 import unittest
 
 from recipe_graph.checks.progression import scan_progression
-from recipe_graph.checks.trade_access import check_offer, opening_stock, purchase_proofs, TRADER
+from recipe_graph.checks.trade_access import check_offer, opening_stock, purchase_stock, purchase_proofs, TRADER
 
 
 class TradeAccessTests(unittest.TestCase):
@@ -17,6 +17,11 @@ class TradeAccessTests(unittest.TestCase):
 
     def check(self):
         return check_offer(self.scan, self.offer, self.villages, self.routes)
+
+    def test_spent_purchase_is_not_available_for_crafting(self):
+        sample = {"payments": [], "sales": [{"cost": ["coin", 2], "result": ["part", 5]},
+                                             {"cost": ["part", 4], "result": ["machine", 1]}]}
+        self.assertEqual(purchase_stock(sample), ({"coin": 2}, {"part": 1, "machine": 1}))
 
     def test_upgrade_costs_and_both_payments(self):
         row = self.check()
@@ -168,3 +173,7 @@ class TradeAccessTests(unittest.TestCase):
         self.scan["trials"][0]["bundle"]["sales"].append(sale("b"))
         row, = scan_progression(graph, book, cfg)[1]["indirectTrades"]
         self.assertEqual(row["used"], ["a", "b"])
+        recipe["outputCount"] = 1
+        recipe["inputs"][0]["count"] = 3
+        row, = scan_progression(graph, book, cfg)[1]["indirectTrades"]
+        self.assertEqual(row["questCoverage"]["inventory"]["shortage"], {"a": 2})

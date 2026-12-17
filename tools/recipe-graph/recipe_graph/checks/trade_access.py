@@ -74,7 +74,7 @@ def check_offer(scan, offer, villages, routes):
     return row
 
 
-def opening_stock(receipts):
+def transaction_stocks(receipts):
     """Minimal starting stacks for this exact order, crediting only earlier payouts."""
     stock, need = Counter(), Counter()
     for step in receipts:
@@ -85,7 +85,21 @@ def opening_stock(receipts):
             stock[key] = 0
         out, amount = step["result"]
         stock[out] += int(amount)
-    return dict(need)
+    return dict(need), dict(+stock)
+
+
+def opening_stock(receipts):
+    return transaction_stocks(receipts)[0]
+
+
+def purchase_stock(sample):
+    """Only retain sold stacks still present after the final payment."""
+    initial, final = transaction_stocks(sample["payments"] + sample["sales"])
+    sold = Counter()
+    for step in sample["sales"]:
+        item, count = step["result"]
+        sold[item] += int(count)
+    return initial, dict(sold & Counter(final))
 
 
 def purchase_proofs(scan, check, count, villages, routes):
