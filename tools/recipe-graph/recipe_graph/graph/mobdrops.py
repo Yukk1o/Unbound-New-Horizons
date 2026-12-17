@@ -1127,6 +1127,7 @@ def main():
     mods = json.loads(manifest.read_text("utf8")) if manifest.is_file() else None
     health["inputGaps"] = input_gaps.explain_inputs(coverage, doc, tags, enabled, mods, routes)
     health["inputGapCounts"] = coverage["inputGapCounts"]
+    health["inputGapTriage"] = coverage["inputGapTriage"]
     health["repairRules"] = config.get("repairRules", [])
     health["cycleTrial"] = trial_routes(config.get("cycleTrial"), active, routes, seeds, tags)
     health["extensions"] = sorted(enabled)
@@ -1334,10 +1335,11 @@ def main():
     missing_inputs = coverage["unresolvedInputs"]
     if missing_inputs:
         L.extend(["", f"### 标签或原料条件未解析的输入槽（{len(missing_inputs)} 处）", "",
+                  input_gaps.priorities(coverage["inputGapTriage"]), "",
                   input_gaps.summary(coverage["inputGapCounts"]), "",
                   "同名物品、近似标签和模组清单仅供排查，不替代配方条件。运行时标签与静态配方模板可能同时使用。", "",
                   "| 配方 ID | 槽位 | 原始候选 | 原因 |", "| --- | ---: | --- | --- |"])
-        for row in missing_inputs:
+        for row in sorted(missing_inputs, key=lambda r: (list(input_gaps.TRIAGE).index(r["triage"]), r["id"])):
             labels = "、".join(f"`{v}`" for v in row["alternatives"])
             L.append(f"| `{row['id']}` | {row['slot']} | {labels} | {input_gaps.describe(row)} |")
     L.append("")
@@ -1366,7 +1368,7 @@ def main():
             lines.append(f"- …其余 {len(pending_targets) - 12} 个目标见 `mob_drops_report.md`")
         lines.append(f"- 标签：item {len(tags.get('item') or {})} / fluid {len(tags.get('fluid') or {})}，输入槽引用标签 {tag_stats.get('input_slots_with_tag', 0)} 处、未解析 {tag_stats.get('input_slots_unresolved_tag', 0)} 处")
         if missing_inputs:
-            lines.append("- 无候选输入槽 · " + input_gaps.summary(coverage["inputGapCounts"]))
+            lines.append("- 无候选输入槽 · " + input_gaps.priorities(coverage["inputGapTriage"]))
             groups = Counter(row["id"].partition(":")[0] for row in missing_inputs)
             lines.append("- 标签或原料条件未解析的输入槽按配方命名空间统计 " +
                          "、".join(f"`{k}` × {n}" for k, n in groups.most_common()) +

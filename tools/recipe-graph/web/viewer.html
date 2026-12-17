@@ -195,19 +195,21 @@ if(data.health){
    return d
   }
   if(h.inputGaps&&Object.keys(h.inputGaps).length){
-   const groups=new Map()
+   const groups=new Map([["review",[]],["possible",[]],["dormant",[]]])
    for(const [id,slots] of Object.entries(h.inputGaps))for(const [index,gap] of Object.entries(slots)){
-    if(!groups.has(gap.label))groups.set(gap.label,[])
-    groups.get(gap.label).push({id,index,gap})
+    groups.get(gap.triage||'review').push({id,index,gap})
    }
    const panel=section('无候选输入槽 · '+Array.from(groups.values()).reduce((n,list)=>n+list.length,0))
    el('p',panel,'近似标签和同名物品仅供排查。点击条目查看原配方。')
-   for(const [title,rows] of [...groups].sort((a,b)=>a[1].length-b[1].length)){
+   for(const [status,rows] of groups){
+    if(!rows.length)continue
+    const title=rows[0].gap.triageLabel||'优先核对'
     const group=el('details',panel)
+    group.open=status==='review'&&rows.length<=6
     el('summary',group,title+' · '+rows.length)
     for(const {id,index,gap} of rows){
      const output=R[id]?.[2]?.[0]
-     const text=(output?label(output):id)+' · 槽 '+index
+     const text=(output?label(output):id)+' · 槽 '+index+' · '+gap.label
      const card=output?btn(group,text,()=>{dialog.close();$('view').value='graph';go(output,id)},'entry'):el('p',group,text)
      el('code',card,id)
      el('small',card,gap.tags.map(t=>t.tag).join('、'))
@@ -715,7 +717,10 @@ function draw(){
    }
   }
   for(const [index,gap] of Object.entries(data.health?.inputGaps?.[selected]||{})){
-   el('p',detail,'输入槽 '+index+' · '+gap.label,'bad')
+   el('p',detail,'输入槽 '+index+' · '+[gap.triageLabel,gap.label].filter(Boolean).join(' · '),'bad')
+   if(gap.explanation)el('p',detail,gap.explanation)
+   const sibling=gap.relatedRecipe
+   if(sibling&&R[sibling]?.[2]?.length)btn(detail,'查看普通熔炼配方',()=>go(R[sibling][2][0],sibling),'entry')
    for(const t of gap.tags)el('p',detail,(t.source==='runtime'?'运行时':'静态')+' · '+t.tag+' · '+(t.count===null?'未收录':t.count+' 项'))
    for(const name of gap.similarTags)el('p',detail,'近似标签 '+name+'（未代入）')
    for(const hint of gap.itemHints)btn(detail,'查看同名注册物品 '+hint.item+'（未代入）',()=>go(hint.item),'entry')

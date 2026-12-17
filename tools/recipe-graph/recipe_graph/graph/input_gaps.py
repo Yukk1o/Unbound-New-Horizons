@@ -1,6 +1,10 @@
 """Explain empty input slots without adding candidates to the solver."""
 from collections import Counter, defaultdict
 
+from recipe_graph.extensions import integration
+
+TRIAGE = {"review": "优先核对", "possible": "疑似兼容", "dormant": "兼容休眠"}
+
 LABELS = {
     "similar_tag": "有近似标签",
     "matching_item": "有同名物品线索",
@@ -29,10 +33,14 @@ def explain_inputs(coverage, doc, tags, enabled, mods, routes):
     meta = doc.get("meta", {})
     live = meta.get("source") == "runtime"
     registry = defaultdict(list)
-    if live and isinstance(doc.get("registeredItems"), list):
-        for item in doc["registeredItems"]:
-            if isinstance(item, str):
-                registry[item.partition(":")[2]].append(item)
+    items = doc.get("registeredItems")
+    registered = set()
+    if live and isinstance(items, list) and all(isinstance(x, str) and ":" in x for x in items):
+        registered.update(items)
+        for item in registered:
+            registry[item.partition(":")[2]].append(item)
+    rows = doc.get("recipes") or []
+    recipes = {r["id"]: r for r in rows} if live and isinstance(rows, list) else {}
     by_recipe = defaultdict(dict)
     counts = Counter()
     for row in coverage["unresolvedInputs"]:
@@ -73,10 +81,28 @@ def explain_inputs(coverage, doc, tags, enabled, mods, routes):
                       similarTags=suggestions, absentMods=sorted(absent),
                       itemHints=[dict(item=x, phase=routes[x][0] if x in routes else None,
                                       via=routes[x][1] if x in routes else None) for x in sorted(candidates)])
+        status, why, related = "review", None, None
+        record = recipes.get(rid, {})
+        handler = integration(rid.partition(":")[0]) or provider
+        check = getattr(handler, "input_compatibility", None)
+        if (check and live and evidence and all(t["source"] == "runtime" for t in evidence)
+                and not record.get("file")
+                and category in ("missing_tag", "empty_predicate", "absent_namespace")
+                and isinstance(record.get("json"), dict) and record.get("layer") == "runtime"
+                and not record.get("craftActions") and not record.get("missingOutput")):
+            result = check({**row, **detail}, record, recipes, tags, registered, mods)
+            if result:
+                status, why, related = result
+        detail.update(triage=status, triageLabel=TRIAGE[status], explanation=why, relatedRecipe=related)
         row.update(detail)
         by_recipe[rid][str(row["slot"])] = detail
     coverage["inputGapCounts"] = dict(counts)
+    coverage["inputGapTriage"] = dict(Counter(r["triage"] for r in coverage["unresolvedInputs"]))
     return dict(by_recipe)
+
+
+def priorities(counts):
+    return "、".join(f"{label} {counts.get(k, 0)}" for k, label in TRIAGE.items())
 
 
 def summary(counts):
@@ -84,7 +110,11 @@ def summary(counts):
 
 
 def describe(row):
-    notes = [row["label"]]
+    notes = [row["triageLabel"], row["label"]]
+    if row["explanation"]:
+        notes.append(row["explanation"])
+    if row["relatedRecipe"]:
+        notes.append(f"`{row['relatedRecipe']}`")
     for ref in row["tags"]:
         source = "运行时" if ref["source"] == "runtime" else "静态"
         count = "未收录" if ref["count"] is None else str(ref["count"]) + " 项"

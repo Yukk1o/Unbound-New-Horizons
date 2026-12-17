@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 import hashlib
 import json
+from recipe_graph.graph.ingredients import item_choices
 from recipe_graph.paths import DATA_DIR
 from recipe_graph.graph.quantities import positive
 
@@ -15,8 +16,71 @@ def input_item_names(kind, tag):
     family, _, metal = tag.partition("/")
     if not metal:
         return ()
-    return {"c:raw_materials": ("raw_" + metal,), "c:storage_blocks": (metal + "_block",),
-            "c:ores": (metal + "_ore", "deepslate_" + metal + "_ore")}.get(family, ())
+    return {"c:raw_materials": ("raw_" + metal, metal + "_raw"),
+            "c:storage_blocks": (metal + "_block", "block_" + metal, "raw_block_" + metal.removeprefix("raw_")),
+            "c:ores": (metal + "_ore", "deepslate_" + metal + "_ore", "ore_" + metal, "deepslate_ore_" + metal)}.get(family, ())
+
+
+def input_compatibility(row, record, recipes, tags, registered, mods):
+    """Classify only the standard metal melting family, never a custom recipe sharing its type."""
+    prefix = "modernfoundry:smeltery/melting/metal/"
+    rid = row["id"]
+    if not rid.startswith(prefix) or record.get("type") != "modernfoundry:ore_melting" or row["slot"] != 1:
+        return
+    metal, _, variant = rid[len(prefix):].partition("/")
+    raw = record["json"]
+    result = raw.get("result")
+    if not metal or not isinstance(result, dict) or result.get("tag") != "c:molten_" + metal:
+        return
+    if not tags.get("fluid", {}).get(result["tag"]):
+        return
+    ingredient = raw.get("ingredient")
+    ore = "c:ores/" + metal
+    ordinary = {"type": "neoforge:difference", "base": {"tag": ore},
+                "subtracted": {"tag": "modernfoundry:non_singular_ore_rates"}}
+    if variant in ("ore_sparse", "ore_dense"):
+        rate = "c:ore_rates/" + variant[4:]
+        if ingredient != {"type": "neoforge:intersection", "children": [{"tag": ore}, {"tag": rate}]}:
+            return
+        if row["reason"] == "empty_predicate":
+            sibling = prefix + metal + "/ore_singular"
+            other = recipes.get(sibling, {})
+            body = other.get("json") or {}
+            ores = set(tags["item"].get(ore, []))
+            if (other.get("type") != record["type"] or other.get("layer") != "runtime"
+                    or other.get("craftActions") or other.get("missingOutput") or not isinstance(body, dict)
+                    or body.get("ingredient") != ordinary
+                    or not isinstance(body.get("result"), dict) or body["result"].get("tag") != result["tag"]
+                    or not ores or not tags["item"].get(rate) or ores.intersection(tags["item"][rate])):
+                return
+            try:
+                if set(item_choices(ordinary, tags)) == ores:
+                    return "dormant", f"该品位没有匹配矿石，普通熔炼原料覆盖全部 {len(ores)} 种矿石", sibling
+            except (KeyError, TypeError, ValueError):
+                pass
+            return
+        if not tags["item"].get(rate):
+            return
+        required = ore
+    elif variant == "ore_singular" and ingredient == ordinary:
+        if not tags["item"].get("modernfoundry:non_singular_ore_rates"):
+            return
+        required = ore
+    else:
+        families = {"raw": "c:raw_materials/", "raw_block": "c:storage_blocks/raw_",
+                    "geore/cluster": "c:geore_clusters/", "geore/bud_small": "c:geore_small_buds/",
+                    "geore/bud_medium": "c:geore_medium_buds/", "geore/bud_large": "c:geore_large_buds/"}
+        if variant not in families:
+            return
+        required = families[variant] + metal
+        if ingredient != {"tag": required}:
+            return
+    if registered and required not in tags["item"] and row["category"] == "missing_tag":
+        if variant.startswith("geore/"):
+            if any("geore" in x for x in registered) or any(k.startswith("c:geore_") for k in tags["item"]):
+                return
+            return "possible", "晶簇兼容模板，未发现 GeOre 物品或同类标签", None
+        return "possible", "金属熔炼模板，未找到对应标签或常见命名的注册物品", None
 
 
 def material_requirements(raw):

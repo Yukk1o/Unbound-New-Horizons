@@ -24,6 +24,15 @@ REGISTRY = {
 }
 
 
+# Optional integrations may use a vanilla serializer. Dispatch by recipe ID namespace.
+INTEGRATIONS = {"storagedrawers": "storagedrawers"}
+
+
+def integration(namespace):
+    if namespace in INTEGRATIONS:
+        return import_module("." + INTEGRATIONS[namespace], __name__)
+
+
 # Record-only codecs do not contribute to the graph extension manifest.
 CODECS = {**REGISTRY, "moonlight": "moonlight", "farmersdelight": "farmersdelight"}
 

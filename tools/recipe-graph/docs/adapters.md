@@ -67,6 +67,8 @@ Mekanism 的 `LAYOUTS` 指明输入和产出分别属于物品、流体或化学
 
 `extensions/kubejs.py` 将 `kubejs:shaped` 和 `kubejs:shapeless` 映射到对应的原版合成类型。沙箱把未模拟的脚本动作保存在 `craftActions`，独立于配方 JSON 和自动 ID。运行时按对账后的 ID 继承动作标记。仅凭服务端序列化数据无法恢复脚本回调。
 
+无候选输入槽可由扩展的 `input_compatibility(row, record, recipes, tags, registered, mods)` 补充分级。默认按配方类型选择已启用扩展。使用原版序列化器的跨模组兼容配方可在 `INTEGRATIONS` 按配方 ID 的命名空间注册，仅用于诊断。返回 `(分级, 依据, 关联配方 ID 或 None)`，证据不足返回 `None`。`possible` 用于符合已知模板但缺少原料注册证据的分支。`dormant` 需要验证具体条件，例如匠魂普通熔炼覆盖该金属的全部矿石，或 Storage Drawers 的 CoFH 专用配方同时缺少对应模组、物品命名空间和锁标签。不能只凭命名空间或空标签判为休眠。
+
 ### 新增模组
 
 1. 在 `recipe_graph/extensions/` 新增 Python 模块，用实际模组 ID 注册。扩展代码随工具发布。整合包只提供数据，不能指定 Python 导入路径。

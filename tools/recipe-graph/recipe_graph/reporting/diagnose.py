@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from recipe_graph.paths import OUT_DIR
+from recipe_graph.graph.input_gaps import TRIAGE
 
 SCHEMA = "recipe-graph.diagnose/v1"
 PHASES = ("strict", "exploration_or_assumed", "accepted_drop", "pending_drop")
@@ -183,12 +184,15 @@ class Report:
         if action == "summary":
             audit = self.quests.get("audit", {})
             diff = self.data.get("runtime") or {}
+            gaps = [{"recipe": rid, "slot": int(i), **gap}
+                    for rid, slots in self.health.get("inputGaps", {}).items() for i, gap in slots.items()]
+            rank = {name: i for i, name in enumerate(TRIAGE)}
+            gaps.sort(key=lambda g: (rank.get(g.get("triage"), 0), g["recipe"], g["slot"]))
             return {"recipes": len(self.recipes), "reachable": len(self.routes),
                     "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
                     "inputGapCounts": self.health.get("inputGapCounts", {}),
-                    "inputGaps": self.page([{"recipe": rid, "slot": int(i), **gap}
-                                            for rid, gaps in self.health.get("inputGaps", {}).items()
-                                            for i, gap in gaps.items()]),
+                    "inputGapTriage": self.health.get("inputGapTriage", {}),
+                    "inputGaps": self.page(gaps),
                     "yieldCoverage": {"parsed": self.yields.get("parsed"), "total": self.yields.get("total"),
                                       "skipReasons": self.yields.get("skipReasons", {}),
                                       "classifiedSkips": self.page([{"recipe": rid, "reason": reason} for rid, reason in
