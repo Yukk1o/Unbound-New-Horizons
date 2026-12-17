@@ -15,9 +15,7 @@ class Adapter:
     mirror: re.Pattern | None = None
     fluid_ports: set = field(default_factory=set)
     energy_pools: set = field(default_factory=set)
-    assembly_types: set = field(default_factory=set)
     electrolysis: set = field(default_factory=set)
-    coking: set = field(default_factory=set)
     rings: set = field(default_factory=set)
     creatures: str | None = None
     probes: dict[str, ModuleType] = field(default_factory=dict)

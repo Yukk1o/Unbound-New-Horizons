@@ -43,6 +43,7 @@ python ci.py static --out out/demo
 | `enderio` | 点火行为和炉类配方 |
 | `ltxi` | 植物放置、群系覆盖、指定状态掉落，核对下界移除与月球迁移 |
 | `forestry` | 野生蜂巢、杂交、养蜂产出 |
+| `mbd2` | 识别机器类型和通用序列化器，统一建图、批次用量及冲突检查的资源解析 |
 | `mmcr` | 结构和无原料多方块的条件 |
 | `immersiveengineering` | 多方块模板、矿脉、附加掉落 |
 | `mekanism` | 矿脉和双向转换 |
@@ -57,6 +58,8 @@ python ci.py static --out out/demo
 `balance(typ, raw, add)` 接收已按服务端数量修正的配方。用 `add(stack)` 登记输入，用 `add(stack, out=True)` 登记产物。`repeat` 表示输入槽重复次数，`kind` 指定资源类型，`chance` 指定产出概率。处理完成返回 `True`，不支持的类型在登记前返回 `False`。数量或条件无法确定时抛出 `balance_shapes.Unsupported`，整条配方计入跳过统计。通用有序和无序布局可复用 `balance_shapes.shaped` 和 `shapeless`。
 
 特殊原料包装由 `balance_stack(obj, kind)` 解包，返回更内层的原料和资源类型，无法识别时返回 `None`。仅按记录类型解析的 Farmer’s Delight 和 Moonlight 在 `CODECS` 登记，不改变建图扩展清单，也不据此推断世界来源。
+
+MBD2 的机器类型可能使用整合包命名空间。`MACHINE_CODECS` 登记这类跨命名空间解析器。存在清单时仅匹配已启用的扩展，独立记录按配方结构识别。`decode` 统一读取资源通道和机器条件。`chance=0` 的输入作为可复用工具保留在前置图中。物料带 `perTick` 时，单批数量按配方声明的正整数时长计算，未模拟机器升级和并行。概率输出按期望值比较，库存试算不保证取得。能量不参与物料倍率比较。冲突检查仍跳过逐刻物料和随机消耗或产出。
 
 ### 新增模组
 

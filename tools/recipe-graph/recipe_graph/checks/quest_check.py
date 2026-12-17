@@ -146,7 +146,8 @@ def report(result):
 def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     pending = []
     cfg = dict(config["progression"])
-    cfg["batchLookup"] = batch_lookup(records, tags)
+    enabled = graph.get("health", {}).get("extensions")
+    cfg["batchLookup"] = batch_lookup(records, tags, enabled=enabled)
     if not graph.get("machines"):
         cfg["tableRecipes"] = {r["id"] for r in records if needs_table(r)}
     spawn = load_spawns()
@@ -181,7 +182,7 @@ def run_audit(result, graph, records, tags, config, whitelist, aliases=None):
     assess_paths(pending, result["book"]["quests"], graph["recipes"], cfg["batchLookup"], graph.get("dropCounts"))
     retired = graph.get("machines", {}).get("disabledRecipes", {})
     effective = [r for r in records if r["id"] not in retired]
-    ratios, coverage = yield_scan(effective, tags, config["yield"])
+    ratios, coverage = yield_scan(effective, tags, config["yield"], enabled=enabled)
     conflicts, conflict_stats = conflict_scan(
         effective, tags["item"], aliases, registries=tags, enabled=graph.get("health", {}).get("extensions", ()))
     stats["ungated"] = sum(bool(r["ungatedTypes"]) for r in pending)
@@ -237,6 +238,8 @@ def audit_report(audit):
              f"白名单过滤前涉及 {stats['candidateQuests']} 个候选任务，其中 {stats['ungated']} 条路径需要核对设备。",
              "", "前置任务之前已取得的物品与配置来源视为可用，禁止产出被检查的前置物品。仅判断种类可达。"
              "比率按单位投入的期望产量计算，不折算能耗、工具耐久和其他副产物价值。", ""]
+    if reasons := coverage.get("skipReasons"):
+        lines += ["产量核算已分类的跳过原因 · " + "、".join(f"{k} {n} 条" for k, n in sorted(reasons.items())), ""]
     inventories = [r["questCoverage"]["inventory"] for group in (rows, audit.get("review", [])) for r in group
                    if r.get("questCoverage", {}).get("inventory")]
     if inventories:

@@ -47,6 +47,7 @@ python ci.py run diagnose suggest ltxi:t3_circuit --out out/live --max-changes 5
 - 资源的 `status` 为 `REACHABLE` 时有严格图路径，`CONDITIONAL` 表示依赖探索、宽松假设或掉落。无已知可行路径时，全部生产配方被阻止或扩展证据未通过的项目标记 `UNSUPPORTED`，其余标记 `UNRESOLVED`。缺少字段的旧报告不参与分级。
 - `observations` 对单个行为记录证据。例如浆果的 `VERIFIED` 说明服务端已核实群系注册和带果藤蔓掉落。它不证明区块中实际生成了藤蔓，也不能跳过月球火箭。查看 `phase` 和 `via` 判断是否已有完整路径。
 - `removedRecipes` 记录设备配方的删除脚本。`dependentOutputs` 仅列出所有已知生产配方都要求这台设备的未解锁直接产物。`missingMachines` 从产物反查设备。另有掉落或独立加工路线时不标记为独占。
+- `summary` 的 `yieldCoverage` 给出产量核算覆盖数与已分类的跳过原因。`classifiedSkips` 可分页获取配方 ID，使用 `recipe` 查询 `yieldSkipReason`。没有物料产物的配方也可按 ID 查询，此时 `inGraph` 为 `false`。`mbd2.no_material_output` 表示没有物料产物，`mbd2.components` 表示组件身份未建模，`mbd2.probabilistic_input` 表示消耗量不确定。旧报告及未分类的跳过项可能没有原因，空值不能证明核算成功。
 - `summary` 的 `evidenceCounts` 统计图谱节点，包含流体和维度等节点。`skippedExtensions` 列出版本或数据不支持的扫描。证据等级不改变 CI 阻断与豁免规则。图上循环和期望增殖仍需单独核对，不能自动视为已确认的游戏漏洞。
 
 ## 自定义影响试算

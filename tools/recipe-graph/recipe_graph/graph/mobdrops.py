@@ -293,7 +293,7 @@ def normalize_recipe(rid, type_, raw, enabled=None):
     if not isinstance(raw, dict):
         return [{"id": rid, "type": type_, "inputs": [], "outputs": [], "ok": False}]
 
-    provider = extensions.for_type(type_) if enabled is None else enabled.get(type_.partition(":")[0])
+    provider = extensions.recipe_codec(type_, raw, enabled)
     if hasattr(provider, "reshape"):
         raw = provider.reshape(type_, raw)
     if hasattr(provider, "variants"):
@@ -395,11 +395,6 @@ def normalize_recipe(rid, type_, raw, enabled=None):
             fluid = "fluid:immersiveengineering:creosote"
             out["outputs"] = _dedupe(outs + [fluid])
             out["fluidOutputs"] = {fluid: amount}
-    if type_ in ACTIVE.coking:
-        for entry in raw.get("outputs", {}).get("fluid", []):
-            content = entry.get("content", {})
-            if isinstance(content.get("fluid"), str) and type(content.get("amount")) is int:
-                out.setdefault("fluidOutputs", {})["fluid:" + content["fluid"]] = content["amount"]
     if type_ == "cyber_ware_port:engineering":
         out["outputChances"] = {
             entry["stack"]["id"]: entry["chance"] for entry in raw.get("outputs", [])
@@ -478,8 +473,7 @@ def resolve_tags(recipes, tags):
 
 def normalize_all(records, tags, tool_parts=None, stats_by_material=None, enabled=None):
     if enabled is None:
-        enabled = {key: extensions.module(key) for key in extensions.select(
-            {r.get("type", "").partition(":")[0]: True for r in records})}
+        enabled = {key: extensions.module(key) for key in extensions.select(extensions.infer_codecs(records))}
     options = {k: mod.material_options(records, stats_by_material or {}, parse_slot)
                for k, mod in enabled.items() if hasattr(mod, "material_options")}
     variants, issues = [], []

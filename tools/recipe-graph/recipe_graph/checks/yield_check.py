@@ -1,6 +1,5 @@
 """Conservative item/fluids yield comparisons for explicitly supported recipe shapes."""
-from recipe_graph.extensions import for_type
-from recipe_graph.adapters import ACTIVE
+from recipe_graph.extensions import for_type, recipe_codec
 from collections import Counter, defaultdict
 from fractions import Fraction
 from math import gcd
@@ -34,7 +33,7 @@ def stack(obj, tags, kind="item", probability=1):
             return stack(nested, tags, kind, chance)
     if "fluid" in obj:
         kind = "fluid"
-    if "amount" in obj and kind != "fluid":
+    if "amount" in obj and kind not in ("fluid", "chem"):
         raise Unsupported
     count = obj.get("amount", obj.get("count", 1))
     if not isinstance(count, int) or count <= 0:
@@ -43,21 +42,21 @@ def stack(obj, tags, kind="item", probability=1):
     values = set()
     for alt in alts:
         if alt.startswith("#"):
-            values.update(tags.get(kind, {}).get(alt.split(":", 1)[1], []))
+            values.update(tags.get("chemical" if kind == "chem" else kind, {}).get(alt.split(":", 1)[1], []))
         else:
-            values.add(alt.removeprefix("fluid:") if kind == "fluid" else alt)
+            values.add(alt.removeprefix(kind + ":") if kind in ("fluid", "chem") else alt)
     if not values:
         raise Unsupported
     return tuple(sorted((kind + ":" if kind != "item" else "") + x for x in values)), count, Fraction(str(chance))
 
 
-def balances(record, tags, *, gross=False):
+def balances(record, tags, *, gross=False, enabled=None):
     raw = effective(record)
     typ = record["type"]
     inputs, outputs = Counter(), Counter()
     uncertain = False
 
-    def add(obj, out=False, repeat=1, kind="item", chance=1):
+    def add(obj, out=False, repeat=1, kind="item", chance=1, catalyst=False):
         nonlocal uncertain
         if isinstance(obj, list) and not out:
             options = [stack(x, tags, kind) for x in obj]
@@ -67,6 +66,8 @@ def balances(record, tags, *, gross=False):
             _, count, prob = options[0]
         else:
             choices, count, prob = stack(obj, tags, kind, chance)
+        if catalyst:
+            return  # Required by the graph, never consumed by a batch.
         if out:
             uncertain |= len(choices) > 1 or prob != 1
             for x in choices:
@@ -88,19 +89,10 @@ def balances(record, tags, *, gross=False):
                  "minecraft:campfire_cooking", "minecraft:stonecutting"):
         add(raw["ingredient"])
         add(raw["result"], True)
-    elif hasattr(provider := for_type(typ), "balance") and provider.balance(typ, raw, add):
-        pass
-    elif typ in ACTIVE.assembly_types:
-        for group in ("inputs", "outputs"):
-            for kind, stacks in raw[group].items():
-                if "energy" in kind:
-                    continue
-                if kind not in ("item", "fluid"):
-                    raise Unsupported
-                for obj in stacks:
-                    add(obj, group == "outputs", kind=kind)
     else:
-        raise Unsupported
+        provider = recipe_codec(typ, raw, enabled)
+        if not hasattr(provider, "balance") or not provider.balance(typ, raw, add):
+            raise Unsupported
     if not inputs or not outputs:
         raise Unsupported
     if gross:
@@ -114,17 +106,19 @@ def balances(record, tags, *, gross=False):
     return +inputs, +outputs, uncertain
 
 
-def yield_scan(records, tags, cfg):
+def yield_scan(records, tags, cfg, *, enabled=None):
     threshold = Fraction(str(cfg.get("minMultiplier", 2)))
     if threshold <= 1:
         raise ValueError("minMultiplier 必须大于 1")
     groups, edges = defaultdict(dict), defaultdict(dict)
     stats = Counter(parsed=0)
-    skipped = Counter()
+    skipped, reasons = Counter(), {}
     for rec in records:
         try:
-            inputs, outs, uncertain = balances(rec, tags)
-        except (Unsupported, KeyError, TypeError, ValueError):
+            inputs, outs, uncertain = balances(rec, tags, enabled=enabled)
+        except (Unsupported, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, Unsupported) and exc.args:
+                reasons[rec["id"]] = str(exc)
             skipped[rec.get("type", "?")] += 1
             continue
         if not inputs or not outs:
@@ -173,4 +167,6 @@ def yield_scan(records, tags, cfg):
                              "recipes": [s[2] for s in steps], "rates": [str(s[0]) for s in steps],
                              "factor": float(gain), "uncertain": any(s[1] for s in steps)})
     stats["total"] = len(records)
-    return sorted(rows, key=lambda r: (r["kind"], -r["factor"], r["item"])), {**stats, "skipped": dict(skipped)}
+    coverage = {**stats, "skipped": dict(skipped), "skipReasons": dict(Counter(reasons.values())),
+                "skipDetails": reasons}
+    return sorted(rows, key=lambda r: (r["kind"], -r["factor"], r["item"])), coverage

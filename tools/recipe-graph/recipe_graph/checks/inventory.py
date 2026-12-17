@@ -5,7 +5,7 @@ from recipe_graph.checks.yield_check import Unsupported, balances
 from recipe_graph.graph.quantities import positive
 
 
-def batch_lookup(records, tags):
+def batch_lookup(records, tags, *, enabled=None):
     """Reuse serializer-aware counts, keeping returned stacks for the first batch."""
     source = {r["id"]: r for r in records}
     cache = {}
@@ -13,7 +13,7 @@ def batch_lookup(records, tags):
     def lookup(rid):
         if rid not in cache:
             try:
-                inputs, outputs, uncertain = balances(source[rid], tags, gross=True)
+                inputs, outputs, uncertain = balances(source[rid], tags, gross=True, enabled=enabled)
                 cache[rid] = None if uncertain else (inputs, {x: int(n) for x, n in outputs.items()})
             except (Unsupported, KeyError, ValueError, TypeError):
                 cache[rid] = None

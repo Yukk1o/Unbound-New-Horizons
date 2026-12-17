@@ -34,6 +34,7 @@ class Report:
         self.travel_gaps = self.evidence.get("removedTravel", {})
         self.machine_gaps = self.evidence.get("removedMachines", {})
         self.quests = data.get("questReport") or {}
+        self.yields = self.quests.get("audit", {}).get("coverage", {})
         self.conflict_impact = self.quests.get("audit", {}).get("conflictImpact", {})
         self.trade_checks = self.quests.get("audit", {}).get("stats", {}).get("tradeChecks", [])
         self.indirect = self.quests.get("audit", {}).get("stats", {}).get("indirectTrades", [])
@@ -92,6 +93,7 @@ class Report:
         if evidence:
             evidence = dict(evidence, sources=self.page(sorted(evidence.get("sources", {}).items())))
         return {"id": rid, "type": row[0], "mining": evidence, "bee": self.data.get("bees", {}).get(rid), "source": source, "origin": self.info.get("origins", {}).get(source),
+                "yieldSkipReason": self.yields.get("skipDetails", {}).get(source),
                 "blockedReason": self.health.get("blockedRecipes", {}).get(rid),
                 "missingSlots": [s["slot"] for s in slots if not s["reachableChoices"]],
                 "blockYield": self.data.get("blockYields", {}).get(rid),
@@ -182,6 +184,10 @@ class Report:
             diff = self.data.get("runtime") or {}
             return {"recipes": len(self.recipes), "reachable": len(self.routes),
                     "phases": dict(Counter(PHASES[n] for n in self.info.get("phases", {}).values())),
+                    "yieldCoverage": {"parsed": self.yields.get("parsed"), "total": self.yields.get("total"),
+                                      "skipReasons": self.yields.get("skipReasons", {}),
+                                      "classifiedSkips": self.page([{"recipe": rid, "reason": reason} for rid, reason in
+                                                                    sorted(self.yields.get("skipDetails", {}).items())])},
                     "skippedExtensions": self.evidence.get("skipped"),
                     "evidenceCounts": self.evidence.get("counts"),
                     "removedMachines": sorted(self.machine_gaps),
@@ -220,6 +226,8 @@ class Report:
             return {"id": key, "verification": row["verification"], "path": row["path"],
                     "members": self.page(self.quests["cycleMembers"][key]) if key in self.quests.get("cycleMembers", {}) else None,
                     "steps": self.page(steps or row["steps"]), "differences": row.get("runtimeDifferences", {})}
+        if action == "recipe" and key not in self.recipes and key in self.yields.get("skipDetails", {}):
+            return {"id": key, "yieldSkipReason": self.yields["skipDetails"][key], "inGraph": False}
         if action == "audit":
             for group in ("active", "review", "ignored"):
                 for row in self.quests.get("audit", {}).get(group, []):

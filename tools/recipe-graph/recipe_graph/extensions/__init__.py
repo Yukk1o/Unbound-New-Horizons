@@ -64,6 +64,33 @@ def for_type(kind):
     return module(key) if key in CODECS else None
 
 
+MACHINE_CODECS = ("mbd2",)
+
+
+def infer_codecs(records):
+    names = set()
+    for row in records:
+        kind = row.get("type", "")
+        names.add(kind.partition(":")[0])
+        for name in MACHINE_CODECS:
+            if name not in names and module(name).matches(kind, row.get("json")):
+                names.add(name)
+    return dict.fromkeys(names)
+
+
+def recipe_codec(kind, raw, enabled=None):
+    # Machine serializers may use a pack namespace in place of the mod ID.
+    for name in MACHINE_CODECS:
+        if enabled is None or name in enabled:
+            codec = module(name)
+            if codec.matches(kind, raw):
+                return codec
+    key = kind.partition(":")[0]
+    if enabled is not None and key in REGISTRY and key not in enabled:
+        return None
+    return for_type(kind)
+
+
 def load(folder, doc):
     path = folder / "mods.json"
     if path.is_file():
@@ -73,7 +100,7 @@ def load(folder, doc):
     else:
         # Legacy standalone exports have no manifest. Infer codecs, never versioned world evidence.
         rows = doc.get("recipes", [])
-        mods = {r.get("type", "").partition(":")[0]: {} for r in (rows.values() if isinstance(rows, dict) else rows)}
+        mods = infer_codecs(rows.values() if isinstance(rows, dict) else rows)
     keys = select(mods)
     if "extensions" in doc and sorted(doc["extensions"]) != keys:
         raise ValueError("模组清单与配方扩展不一致，请重新采集")
