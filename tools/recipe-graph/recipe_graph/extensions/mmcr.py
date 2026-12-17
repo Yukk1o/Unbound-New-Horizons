@@ -1,5 +1,6 @@
 import ast
 import re
+from recipe_graph.checks.balance_shapes import Unsupported
 from recipe_graph.adapters import ACTIVE
 
 PORTS = {"ItemInput": "item_input_bus", "ItemOutput": "item_output_bus",
@@ -100,3 +101,29 @@ def conflict_process(kind, raw, tags):
                 value = {k: v for k, v in value.items() if k != "type"}
             process.add(value, resource, amount=req.get(key))
     return process
+
+
+def balance(typ, raw, add):
+    if typ != "mmcr:machine_recipe":
+        return False
+    for req in raw["requirements"]:
+        if "energy" in req["type"]:
+            continue
+        if req["type"] not in ("minecraft:item", "minecraft:fluid") or req.get("per_tick"):
+            raise Unsupported
+        io = req.get("io", "input")
+        if io not in ("input", "output"):
+            raise Unsupported
+        kind = req["type"].split(":")[1]
+        if kind == "fluid" and isinstance(req.get("fluid"), dict):
+            # The quantity lives on the requirement, outside the fluid predicate.
+            fluid = req["fluid"]
+            if fluid.get("type") not in (None, "neoforge:single") or "amount" not in req:
+                raise Unsupported
+            if "amount" in fluid and fluid["amount"] != req["amount"]:
+                raise Unsupported
+            value = {k: v for k, v in fluid.items() if k != "type"}
+            add(dict(value, amount=req["amount"]), io == "output", kind=kind, chance=req.get("chance", 1))
+        else:
+            add(req, io == "output", kind=kind)
+    return True

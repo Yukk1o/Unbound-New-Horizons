@@ -103,20 +103,6 @@ def _kind_of_id(d, hint):
     return "item"
 
 
-def wood_ingredient(obj):
-    """Moonlight keeps the oak template in JSON, even on the live server."""
-    inner = obj.get("ingredient")
-    target = obj.get("to")
-    if (obj.get("block_type") != "minecraft:wood_type" or obj.get("from") != "minecraft:oak"
-            or not isinstance(target, str) or ":" not in target or not isinstance(inner, dict)):
-        return inner
-    if inner.get("item") == "minecraft:oak_boat" and target == "minecraft:bamboo":
-        return {**inner, "item": "minecraft:bamboo_raft"}
-    if inner.get("item") in ("minecraft:oak_boat", "minecraft:oak_sign"):
-        return {**inner, "item": target + inner["item"][len("minecraft:oak"):]}
-    return inner
-
-
 def parse_slot(el, hint=None, is_out=False):
     """把单个槽位/产出元素解析成候选资源 id 列表（标签写成 #kind:tag）。不是资源则返回 None。"""
     if el is None:
@@ -141,6 +127,7 @@ def parse_slot(el, hint=None, is_out=False):
             return None  # MBD2 能量 content
         return parse_slot(c, hint, is_out)
     if d.get("type") == "moonlight:block_type_swap":
+        from recipe_graph.extensions.moonlight import wood_ingredient
         return parse_slot(wood_ingredient(d), hint, is_out)
     if "ingredient" in d:
         return parse_slot(d["ingredient"], hint, is_out)

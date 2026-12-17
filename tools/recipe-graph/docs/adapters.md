@@ -52,6 +52,12 @@ python ci.py static --out out/demo
 | `biomesoplenty` | 地表生成 |
 | `excessive_utilities` | 缺少相邻方块与设备证据时阻止世界交互配方充当无条件来源 |
 
+### 产出核算
+
+`balance(typ, raw, add)` 接收已按服务端数量修正的配方。用 `add(stack)` 登记输入，用 `add(stack, out=True)` 登记产物。`repeat` 表示输入槽重复次数，`kind` 指定资源类型，`chance` 指定产出概率。处理完成返回 `True`，不支持的类型在登记前返回 `False`。数量或条件无法确定时抛出 `balance_shapes.Unsupported`，整条配方计入跳过统计。通用有序和无序布局可复用 `balance_shapes.shaped` 和 `shapeless`。
+
+特殊原料包装由 `balance_stack(obj, kind)` 解包，返回更内层的原料和资源类型，无法识别时返回 `None`。仅按记录类型解析的 Farmer’s Delight 和 Moonlight 在 `CODECS` 登记，不改变建图扩展清单，也不据此推断世界来源。
+
 ### 新增模组
 
 1. 在 `recipe_graph/extensions/` 新增 Python 模块，用实际模组 ID 注册。扩展代码随工具发布。整合包只提供数据，不能指定 Python 导入路径。

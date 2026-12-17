@@ -1,3 +1,5 @@
+from recipe_graph.checks.balance_shapes import Unsupported, shaped
+
 def ore_settings(cfg):
     settings = {"ore_" + name + "_" + variant: bool(
             spec.get("shouldGenerate") and vein.get("shouldGenerate")
@@ -65,3 +67,32 @@ def variants(rid, type_, raw, parse_slot, _dedupe):
 
 ORE_JAR = "Mekanism-1.21.1-10.7.19.85.jar"
 ORE_CONFIG = ("Mekanism/world.toml", None)
+
+
+def chemical_balance(raw, add):
+    add(raw["item_input"])
+    chemical = raw["chemical_input"]
+    if not isinstance(chemical, dict) or not isinstance(chemical.get("chemical"), str):
+        raise Unsupported
+    add({"id": "chem:" + chemical["chemical"], "count": chemical["amount"]})
+    add(raw["output"], True)
+
+
+def balance(typ, raw, add):
+    if typ == "mekanism:metallurgic_infusing":
+        if raw.get("per_tick_usage") is not False:
+            raise Unsupported
+        chemical_balance(raw, add)
+    elif typ == "mekanism:mek_data":
+        shaped(raw, add)
+    elif typ in ("mekanism:crushing", "mekanism:enriching"):
+        add(raw["input"])
+        add(raw["output"], True)
+    elif typ == "mekanism:sawing":
+        add(raw["input"])
+        add(raw["main_output"], True)
+        if "secondary_output" in raw:
+            add(raw["secondary_output"], True, chance=raw["secondary_chance"])
+    else:
+        return False
+    return True

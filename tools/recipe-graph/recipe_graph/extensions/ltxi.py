@@ -1,6 +1,7 @@
 """LTX Industries vegetation. Match audited pack data after KubeJS overrides."""
 import json
 
+from recipe_graph.checks.balance_shapes import shapeless
 from recipe_graph.extensions import inspect_jar_digest
 from recipe_graph.paths import DATA_DIR
 from recipe_graph.sources.mining import feature_biomes
@@ -76,3 +77,10 @@ def world_recipes(data, records, tags, dimensions):
                      "outputs": [item], "mining": {"dimension": dim, "block": block,
                      "sources": {feature: biome}, "conditions": [*ref["conditions"], check["reason"]]}})
     return rows, {"evidence": evidence}
+
+
+def balance(typ, raw, add):
+    if typ not in ("ltxi:grinding", "ltxi:fabricating"):
+        return False
+    shapeless(raw, add)
+    return True

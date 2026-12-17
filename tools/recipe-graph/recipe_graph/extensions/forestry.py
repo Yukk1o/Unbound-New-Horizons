@@ -7,6 +7,7 @@ from pathlib import Path
 import tomllib
 import zipfile
 
+from recipe_graph.checks.balance_shapes import Unsupported, shaped
 from recipe_graph.paths import DATA_DIR
 from recipe_graph.sources.spawns import biome_index
 
@@ -202,6 +203,21 @@ BLOCKED = {
     "forestry:bee_mutation": "蜜蜂杂交需要亲本和环境条件",
     "forestry:tree_mutation": "树木杂交需要亲本和环境条件",
 }
+
+
+def balance(typ, raw, add):
+    if typ in ("forestry:carpenter", "forestry:fabricator"):
+        if raw.get("box"):
+            add(raw["box"])
+        for fluid in ("liquid", "molten"):
+            if raw.get(fluid):
+                add(raw[fluid], kind="fluid")
+        if "result" in raw:
+            raise Unsupported
+        shaped(raw["recipe"], add)
+    else:
+        return False
+    return True
 
 
 if __name__ == "__main__":

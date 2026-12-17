@@ -1,3 +1,5 @@
+from recipe_graph.checks.balance_shapes import shaped, shapeless
+
 def ore_settings(cfg):
     return {"immersiveengineering:" + name:
             spec.get("vein_size", 0) > 0 and spec.get("attempts_per_chunk", 0) > 0
@@ -49,3 +51,34 @@ def block_modifier(obj):
 BLOCKED = {
     "immersiveengineering:mineral_mix": "矿脉分布需要矿区与采掘条件",
 }
+
+
+def balance_stack(obj, kind):
+    if obj["type"] == "immersiveengineering:fluid_stack":
+        return {k: v for k, v in obj.items() if k != "type"}, "fluid"
+
+
+def balance(typ, raw, add):
+    if typ in ("immersiveengineering:fermenter", "immersiveengineering:squeezer"):
+        add(raw["input"])
+        if raw.get("fluid"):
+            add(raw["fluid"], True, kind="fluid")
+        if raw.get("result"):
+            add(raw["result"], True)
+    elif typ == "immersiveengineering:coke_oven":
+        add(raw["input"])
+        add(raw["result"], True)
+        if raw.get("creosote", 0) > 0:
+            add({"fluid": "immersiveengineering:creosote", "amount": raw["creosote"]}, True)
+    elif typ == "immersiveengineering:crusher":
+        add(raw["input"])
+        add(raw["result"], True)
+        for obj in raw.get("secondaries", []):
+            add(obj, True)
+    elif typ == "immersiveengineering:shaped_fluid":
+        shaped(raw, add)
+    elif typ == "immersiveengineering:shapeless_fluid":
+        shapeless(raw, add)
+    else:
+        return False
+    return True

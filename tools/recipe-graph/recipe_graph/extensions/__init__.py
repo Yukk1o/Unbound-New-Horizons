@@ -24,6 +24,10 @@ REGISTRY = {
 }
 
 
+# Record-only codecs do not contribute to the graph extension manifest.
+CODECS = {**REGISTRY, "moonlight": "moonlight", "farmersdelight": "farmersdelight"}
+
+
 # Hold raw resources until all nested JARs and their providers have been discovered.
 RESOURCES = {
     "forestry": re.compile(r"data/forestry/(?:bee_species|taxon|flower_type)/.+\.json"),
@@ -51,13 +55,13 @@ def select(mods):
 
 @lru_cache(maxsize=None)
 def module(name):
-    return import_module("." + REGISTRY[name], __name__)
+    return import_module("." + CODECS[name], __name__)
 
 
 def for_type(kind):
     # Low-level codecs also work on a single record, without a pack manifest.
     key = (kind or "").partition(":")[0]
-    return module(key) if key in REGISTRY else None
+    return module(key) if key in CODECS else None
 
 
 def load(folder, doc):

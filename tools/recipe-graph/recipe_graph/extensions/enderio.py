@@ -77,3 +77,17 @@ after_scripts = enderio_smelting
 BLOCKED = {
     "enderio:fire_crafting": "火焰合成需要底部方块和维度条件",
 }
+
+
+def balance(typ, raw, add):
+    if typ == "enderio:alloy_smelting":
+        for obj in raw["inputs"]:
+            add(obj)
+        add(raw["output"], True)
+    elif typ == "enderio:sag_milling":
+        add(raw["input"])
+        for obj in raw["outputs"]:
+            add(obj, True)
+    else:
+        return False
+    return True

@@ -6,11 +6,8 @@ from fractions import Fraction
 from math import gcd
 
 from recipe_graph.graph.quantities import effective
-from recipe_graph.graph.mobdrops import parse_slot, wood_ingredient
-
-
-class Unsupported(Exception):
-    pass
+from recipe_graph.graph.mobdrops import parse_slot
+from recipe_graph.checks.balance_shapes import Unsupported, shaped, shapeless
 
 
 def stack(obj, tags, kind="item", probability=1):
@@ -18,13 +15,12 @@ def stack(obj, tags, kind="item", probability=1):
         obj = {"tag": obj[1:]} if obj.startswith("#") else {"id": obj}
     if not isinstance(obj, dict) or any(obj.get(k) for k in ("components", "nbt", "conditions")):
         raise Unsupported
-    if obj.get("type") == "moonlight:block_type_swap":
-        return stack(wood_ingredient(obj), tags, kind, probability)
-    if obj.get("type") == "immersiveengineering:fluid_stack":
-        kind = "fluid"
-        obj = {k: v for k, v in obj.items() if k != "type"}
-    if obj.get("type") not in (None, "neoforge:tag", "minecraft:item", "minecraft:fluid"):
-        raise Unsupported
+    typ = obj.get("type")
+    if typ not in (None, "neoforge:tag", "minecraft:item", "minecraft:fluid"):
+        unwrap = getattr(for_type(typ), "balance_stack", None) if isinstance(typ, str) else None
+        if not unwrap or not (decoded := unwrap(obj, kind)):
+            raise Unsupported
+        return stack(decoded[0], tags, decoded[1], probability)
     chance = obj.get("chance", probability)
     if not isinstance(chance, (int, float)) or not 0 < chance <= 1:
         raise Unsupported
@@ -80,104 +76,20 @@ def balances(record, tags, *, gross=False):
                 raise Unsupported
             inputs[choices] += count * repeat
 
-    if typ in ("forestry:carpenter", "forestry:fabricator"):
-        if raw.get("box"):
-            add(raw["box"])
-        for fluid in ("liquid", "molten"):
-            if raw.get(fluid):
-                add(raw[fluid], kind="fluid")
-        if "result" in raw:
-            raise Unsupported
-        raw = raw["recipe"]
-        typ = "minecraft:crafting_shaped"
-    if typ in ("immersiveengineering:fermenter", "immersiveengineering:squeezer"):
-        add(raw["input"])
-        if raw.get("fluid"):
-            add(raw["fluid"], True, kind="fluid")
-        if raw.get("result"):
-            add(raw["result"], True)
-    elif typ == "immersiveengineering:coke_oven":
-        add(raw["input"])
-        add(raw["result"], True)
-        if raw.get("creosote", 0) > 0:
-            add({"fluid": "immersiveengineering:creosote", "amount": raw["creosote"]}, True)
-    elif typ == "minecraft:smithing_transform":
+    if typ == "minecraft:smithing_transform":
         for key in ("template", "base", "addition"):
             add(raw[key])
         add(raw["result"], True)
-    elif typ in ("mekanismelements:infinity_ore_reprocessing", "mekanism:metallurgic_infusing"):
-        if typ == "mekanism:metallurgic_infusing" and raw.get("per_tick_usage") is not False:
-            raise Unsupported
-        add(raw["item_input"])
-        chemical = raw["chemical_input"]
-        if not isinstance(chemical.get("chemical"), str):
-            raise Unsupported
-        add({"id": "chem:" + chemical["chemical"], "count": chemical["amount"]})
-        add(raw["output"], True)
-    elif typ == "enderio:alloy_smelting":
-        for obj in raw["inputs"]:
-            add(obj)
-        add(raw["output"], True)
-    elif typ == "farmersdelight:cutting":
-        for obj in raw["ingredients"]:
-            add(obj)
-        for obj in raw["result"]:
-            add(obj, True)
-    elif typ in ("minecraft:crafting_shaped", "mekanism:mek_data", "immersiveengineering:shaped_fluid"):
-        for symbol, times in Counter("".join(raw["pattern"])).items():
-            if symbol != " ":
-                add(raw["key"][symbol], repeat=times)
-        add(raw["result"], True)
-    elif typ in ("minecraft:crafting_shapeless", "immersiveengineering:shapeless_fluid", "ltxi:grinding", "ltxi:fabricating"):
-        if any("fluid" in k and raw[k] for k in raw):
-            raise Unsupported
-        for obj in raw["ingredients"]:
-            add(obj)
-        for obj in raw.get("item_results", [raw.get("result")]):
-            add(obj, True)
+    elif typ == "minecraft:crafting_shaped":
+        shaped(raw, add)
+    elif typ == "minecraft:crafting_shapeless":
+        shapeless(raw, add)
     elif typ in ("minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
                  "minecraft:campfire_cooking", "minecraft:stonecutting"):
         add(raw["ingredient"])
         add(raw["result"], True)
-    elif typ in ("mekanism:crushing", "mekanism:enriching", "mekanism:sawing",
-                 "enderio:sag_milling", "immersiveengineering:crusher"):
-        add(raw["input"])
-        if typ == "enderio:sag_milling":
-            for obj in raw["outputs"]:
-                add(obj, True)
-        elif typ == "immersiveengineering:crusher":
-            add(raw["result"], True)
-            for obj in raw.get("secondaries", []):
-                add(obj, True)
-        elif typ == "mekanism:sawing":
-            add(raw["main_output"], True)
-            if "secondary_output" in raw:
-                add(raw["secondary_output"], True, chance=raw["secondary_chance"])
-        else:
-            add(raw["output"], True)
     elif hasattr(provider := for_type(typ), "balance") and provider.balance(typ, raw, add):
         pass
-    elif typ == "mmcr:machine_recipe":
-        for req in raw["requirements"]:
-            if "energy" in req["type"]:
-                continue
-            if req["type"] not in ("minecraft:item", "minecraft:fluid") or req.get("per_tick"):
-                raise Unsupported
-            io = req.get("io", "input")
-            if io not in ("input", "output"):
-                raise Unsupported
-            kind = req["type"].split(":")[1]
-            if kind == "fluid" and isinstance(req.get("fluid"), dict):
-                # The quantity lives on the requirement, outside the fluid predicate.
-                fluid = req["fluid"]
-                if fluid.get("type") not in (None, "neoforge:single") or "amount" not in req:
-                    raise Unsupported
-                if "amount" in fluid and fluid["amount"] != req["amount"]:
-                    raise Unsupported
-                value = {k: v for k, v in fluid.items() if k != "type"}
-                add(dict(value, amount=req["amount"]), io == "output", kind=kind, chance=req.get("chance", 1))
-            else:
-                add(req, io == "output", kind=kind)
     elif typ in ACTIVE.assembly_types:
         for group in ("inputs", "outputs"):
             for kind, stacks in raw[group].items():

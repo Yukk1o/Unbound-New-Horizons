@@ -67,3 +67,11 @@ def seawater(data, dimensions, state):
              "outputs": [FLUID], "fluidOutputs": {FLUID: 200},
              "mining": {"dimension": DIM, "block": PUMP, "sources": {PUMP: ", ".join(habitats)},
                         "conditions": [reason]}}], {"evidence": evidence}
+
+
+def balance(typ, raw, add):
+    if typ != "mekanismelements:infinity_ore_reprocessing":
+        return False
+    from .mekanism import chemical_balance
+    chemical_balance(raw, add)
+    return True
