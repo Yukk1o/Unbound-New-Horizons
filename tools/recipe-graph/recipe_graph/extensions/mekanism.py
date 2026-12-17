@@ -1,4 +1,7 @@
 from recipe_graph.checks.balance_shapes import Unsupported, shaped
+from recipe_graph.graph.ingredients import ITEM_SETS
+from recipe_graph.graph.quantities import positive
+
 
 def ore_settings(cfg):
     settings = {"ore_" + name + "_" + variant: bool(
@@ -44,7 +47,58 @@ def mining_notes(block, evidence, conditions):
     return []
 
 
+ITEM_CHEM = {"item_input": "item", "chemical_input": "chem"}
+TWO_CHEM = {"left_input": "chem", "right_input": "chem"}
+ITEM = {"output": "item"}
+CHEM = {"output": "chem"}
+TICK_TYPES = {"mekanism:" + name for name in (
+    "painting", "injecting", "metallurgic_infusing", "purifying", "compressing", "nucleosynthesizing", "dissolution")}
+LAYOUTS = {
+    **{typ: (ITEM_CHEM, CHEM if typ == "mekanism:dissolution" else ITEM) for typ in TICK_TYPES},
+    "mekanism:pigment_extracting": ({"input": "item"}, CHEM),
+    "mekanism:pigment_mixing": (TWO_CHEM, CHEM),
+    "mekanism:chemical_infusing": (TWO_CHEM, CHEM),
+    "mekanism:combining": ({"main_input": "item", "extra_input": "item"}, ITEM),
+    "mekanism:washing": ({"fluid_input": "fluid", "chemical_input": "chem"}, CHEM),
+    "mekanism:reaction": ({**ITEM_CHEM, "fluid_input": "fluid"}, {"item_output": "item", "chemical_output": "chem"}),
+}
+
+
+def valid_fields(typ, raw):
+    inputs, outputs = LAYOUTS[typ]
+    allowed = {"type", "neoforge:conditions", "duration", "energy_required", "energyRequired"}
+    if typ in TICK_TYPES:
+        allowed.add("per_tick_usage")
+    return not raw.keys() - inputs.keys() - outputs.keys() - allowed
+
+
 def variants(rid, type_, raw, parse_slot, _dedupe):
+    if type_ in LAYOUTS:
+        inputs, outputs = LAYOUTS[type_]
+        if not inputs.keys() <= raw.keys():
+            return [dict(id=rid, type=type_, inputs=[], outputs=[], ok=False)]
+        slots, products = [], []
+        for field, obj in raw.items():
+            if field not in inputs:
+                continue
+            kind = inputs[field]
+            ids = parse_slot(obj, kind)
+            if not ids:
+                return [dict(id=rid, type=type_, inputs=[], outputs=[], ok=False)]
+            value = obj if isinstance(obj, dict) else {}
+            count = value.get("count", 1) if kind == "item" else value.get("amount")
+            slot = dict(raw=_dedupe(ids), alts=[], count=count)
+            if kind == "item" and value.get("type") in ITEM_SETS:
+                slot["itemPredicate"] = value
+            if kind == "chem" and type_ in TICK_TYPES and raw.get("per_tick_usage") is not False:
+                slot["unit"] = "每刻" if raw.get("per_tick_usage") is True else "用量待核实"
+            slots.append(slot)
+        for field, kind in outputs.items():
+            products.extend(parse_slot(raw.get(field), kind, True) or [])
+        row = dict(id=rid, type=type_, inputs=slots, outputs=_dedupe(products), ok=True)
+        if not valid_fields(type_, raw):
+            row["blockedReason"] = "Mekanism 配方含未识别字段，需核实前置"
+        return [row]
     if type_ == "mekanism:rotary":
         # Mekanism 旋转冷凝器一条 JSON 写双向：chemical_input → fluid_output，fluid_input → chemical_output。
         # 不能把四个字段都当 AND 输入（否则液体↔化学品互锁成自环），拆成两条单向配方。
@@ -69,20 +123,53 @@ ORE_JAR = "Mekanism-1.21.1-10.7.19.85.jar"
 ORE_CONFIG = ("Mekanism/world.toml", None)
 
 
+def account_stack(obj, kind, out, add):
+    if kind == "item" and isinstance(obj, str):
+        obj = {"tag": obj[1:]} if obj.startswith("#") and not out else {"item": obj}
+    if not isinstance(obj, dict):
+        raise Unsupported("mekanism.invalid_stack")
+    field = "count" if kind == "item" else "amount"
+    if not positive(obj.get(field, 1 if kind == "item" else None)):
+        raise Unsupported("mekanism.invalid_quantity")
+    if kind == "item" and not out and obj.get("type") in ITEM_SETS:
+        add(obj, item_predicate=True)
+        return
+    keys = obj.keys() - {field}
+    resource = {"item": "item", "fluid": "fluid", "chem": "chemical"}[kind]
+    if len(keys) != 1 or not keys <= ({resource, "id"} if out else {resource, "id", "tag"}):
+        raise Unsupported("mekanism.invalid_stack")
+    name = obj[next(iter(keys))]
+    if not isinstance(name, str) or not name or name.startswith("#"):
+        raise Unsupported("mekanism.invalid_stack")
+    try:
+        add(obj, out=out, kind=kind)
+    except Unsupported as exc:
+        raise Unsupported("mekanism.unresolved_tag" if "tag" in keys else "mekanism.invalid_stack") from exc
+
+
 def chemical_balance(raw, add):
-    add(raw["item_input"])
-    chemical = raw["chemical_input"]
-    if not isinstance(chemical, dict) or not isinstance(chemical.get("chemical"), str):
-        raise Unsupported
-    add({"id": "chem:" + chemical["chemical"], "count": chemical["amount"]})
-    add(raw["output"], True)
+    for key, kind in ITEM_CHEM.items():
+        account_stack(raw[key], kind, False, add)
+    account_stack(raw["output"], "item", True, add)
 
 
 def balance(typ, raw, add):
-    if typ == "mekanism:metallurgic_infusing":
-        if raw.get("per_tick_usage") is not False:
-            raise Unsupported
-        chemical_balance(raw, add)
+    if typ in LAYOUTS:
+        if not isinstance(raw, dict):
+            raise Unsupported("mekanism.invalid_record")
+        inputs, outputs = LAYOUTS[typ]
+        if typ in TICK_TYPES and raw.get("per_tick_usage") is not False:
+            raise Unsupported("mekanism.per_tick_usage" if raw.get("per_tick_usage") is True
+                              else "mekanism.unknown_usage")
+        if not valid_fields(typ, raw):
+            raise Unsupported("mekanism.unknown_fields")
+        for key, kind in inputs.items():
+            account_stack(raw.get(key), kind, False, add)
+        if not outputs.keys() & raw.keys():
+            raise Unsupported("mekanism.missing_output")
+        for key, kind in outputs.items():
+            if key in raw:
+                account_stack(raw[key], kind, True, add)
     elif typ == "mekanism:mek_data":
         shaped(raw, add)
     elif typ in ("mekanism:crushing", "mekanism:enriching"):

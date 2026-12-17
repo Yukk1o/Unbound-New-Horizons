@@ -23,6 +23,7 @@ from recipe_graph.adapters import ACTIVE
 from recipe_graph.paths import EXPORT_FILE, OUT_DIR, rule_path
 import argparse
 from recipe_graph.graph.quantities import effective
+from recipe_graph.graph.ingredients import item_choices
 from recipe_graph import extensions
 from recipe_graph.sources.source_rules import classify
 from recipe_graph.graph.structures import attach
@@ -450,6 +451,12 @@ def resolve_tags(recipes, tags):
                         counts[x].add(slot["countByInput"].get(a))
             if "countByInput" in slot:
                 slot["countByInput"] = {x: next(iter(v)) for x, v in counts.items() if len(v) == 1 and None not in v}
+            if predicate := slot.pop("itemPredicate", None):
+                try:
+                    alts = item_choices(predicate, tags)
+                except (KeyError, TypeError, ValueError):
+                    alts = []
+                    slot["unresolved"] = True
             slot["alts"] = _dedupe(alts)
             if had_tag:
                 stats["input_slots_with_tag"] += 1

@@ -5,6 +5,7 @@ from fractions import Fraction
 from math import gcd
 
 from recipe_graph.graph.quantities import effective
+from recipe_graph.graph.ingredients import item_choices
 from recipe_graph.graph.mobdrops import parse_slot
 from recipe_graph.checks.balance_shapes import Unsupported, shaped, shapeless
 
@@ -56,9 +57,15 @@ def balances(record, tags, *, gross=False, enabled=None):
     inputs, outputs = Counter(), Counter()
     uncertain = False
 
-    def add(obj, out=False, repeat=1, kind="item", chance=1, catalyst=False):
+    def add(obj, out=False, repeat=1, kind="item", chance=1, catalyst=False, item_predicate=False):
         nonlocal uncertain
-        if isinstance(obj, list) and not out:
+        if item_predicate:
+            try:
+                choices = item_choices(obj, tags)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise Unsupported("ingredient.unresolved_predicate") from exc
+            choices, count, prob = tuple(choices), obj.get("count", 1), 1
+        elif isinstance(obj, list) and not out:
             options = [stack(x, tags, kind) for x in obj]
             if not options or len({(n, p) for _, n, p in options}) != 1:
                 raise Unsupported

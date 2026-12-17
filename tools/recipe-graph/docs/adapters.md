@@ -46,7 +46,7 @@ python ci.py static --out out/demo
 | `mbd2` | 识别机器类型和通用序列化器，统一建图、批次用量及冲突检查的资源解析 |
 | `mmcr` | 结构和无原料多方块的条件 |
 | `immersiveengineering` | 多方块模板、矿脉、附加掉落 |
-| `mekanism` | 矿脉和双向转换 |
+| `mekanism` | 矿脉、双向转换、颜料加工、化学注入、多原料配方和批次用量 |
 | `mekanismelements` | 海水泵和空气压缩机，核对版本、机器和海水泵的主世界海洋及水源条件，供电与摆放待实测 |
 | `unbound` | 土星大白斑事件的临时云塔矿石，复用通行、采掘和掉落检查 |
 | `supplementaries` | 木材变体 |
@@ -60,6 +60,8 @@ python ci.py static --out out/demo
 特殊原料包装由 `balance_stack(obj, kind)` 解包，返回更内层的原料和资源类型，无法识别时返回 `None`。仅按记录类型解析的 Farmer’s Delight 和 Moonlight 在 `CODECS` 登记，不改变建图扩展清单，也不据此推断世界来源。
 
 MBD2 的机器类型可能使用整合包命名空间。`MACHINE_CODECS` 登记这类跨命名空间解析器。存在清单时仅匹配已启用的扩展，独立记录按配方结构识别。`decode` 统一读取资源通道和机器条件。`chance=0` 的输入作为可复用工具保留在前置图中。物料带 `perTick` 时，单批数量按配方声明的正整数时长计算，未模拟机器升级和并行。概率输出按期望值比较，库存试算不保证取得。能量不参与物料倍率比较。冲突检查仍跳过逐刻物料和随机消耗或产出。
+
+Mekanism 的 `LAYOUTS` 指明输入和产出分别属于物品、流体或化学品。`item_predicate=True` 表示带数量的复合物品原料，建图和核算共用 `graph/ingredients.py` 展开交集、差集和并集。同一个槽位只选一种符合条件的物品。无法展开时保留未解析前置，跳过产量比较。`per_tick_usage` 控制的配方仅在明确为 `false` 时按批次核算。
 
 ### 新增模组
 

@@ -3,40 +3,13 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from recipe_graph.extensions import module
-
-PREFIX = {"item": "", "fluid": "fluid:", "chemical": "chem:"}
+from recipe_graph.graph.ingredients import members
 
 
 def positive(n):
     if type(n) not in (int, float) or n <= 0 or int(n) != n:
         raise ValueError
     return int(n)
-
-
-def members(value, kind, tags):
-    if isinstance(value, list):
-        if not value:
-            raise ValueError
-        return frozenset().union(*(members(x, kind, tags) for x in value))
-    if isinstance(value, str):
-        value = {"tag": value[1:]} if value.startswith("#") else {kind: value}
-    typ = value.get("type")
-    if typ == "neoforge:intersection" and set(value) == {"type", "children"}:
-        choices = frozenset.intersection(*(members(x, kind, tags) for x in value["children"]))
-    elif typ == "neoforge:difference" and set(value) == {"type", "base", "subtracted"}:
-        choices = members(value["base"], kind, tags) - members(value["subtracted"], kind, tags)
-    elif set(value) == {"tag"}:
-        choices = tags[kind][value["tag"]]
-    elif set(value) in ({kind}, {"id"}):
-        choices = [next(iter(value.values()))]
-    else:
-        raise ValueError
-    if not choices or isinstance(choices, str) or any(
-            not isinstance(x, str) or not x or x.startswith("#") for x in choices):
-        raise ValueError
-    if typ:
-        return choices
-    return frozenset(PREFIX[kind] + x for x in choices)
 
 
 @dataclass(frozen=True)
