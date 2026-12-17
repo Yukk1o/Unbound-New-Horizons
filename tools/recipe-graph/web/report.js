@@ -234,6 +234,47 @@ function trendRow(tbody,kind,title,trend){
   b.setAttribute('aria-label',`${title} · ${name} ${n} 项`)
  }
 }
+// 阻断项的人话说明：[这是什么, 建议怎么办]。键的书写顺序就是概览里的排列顺序。
+const KIND_GUIDE={
+ target:['主线要求的物品，按现有配方玩家做不出来。','点开查看缺了哪个前置，补上配方或来源。'],
+ dependency:['做甲要先有乙，做乙又要先有甲，在核实到别的来源之前，玩家两个都拿不到。','给环里任一物品补一个外部来源，例如掉落、交易或世界生成。'],
+ quest_cycle:['几个任务互为前置绕成了圈，玩家一个都接不了。','去掉圈里的某一条前置关系。'],
+ confirmed:['两个配方用同样的输入，机器默认只做其中一个，另一个可能永远做不出。','改掉其中一个配方的输入，或删掉多余的配方。'],
+ cycle:['物品来回加工后越变越多，可以无限刷。','核对这两步的产量和概率，让来回一圈不再赚。'],
+}
+function blockGroups(box){
+ const order=Object.keys(KIND_GUIDE),groups=new Map()
+ for(const [id,kind] of blocking)groups.set(kind,[...(groups.get(kind)||[]),id])
+ const rank=kind=>order.includes(kind)?order.indexOf(kind):order.length
+ const entries=[...cycles,...(gate?.questCycles||[]),...(audit?.active||[])]
+ let step=0
+ for(const [kind,ids] of [...groups].sort((a,b)=>rank(a[0])-rank(b[0]))){
+  const card=el('section',box,null,'blockGroup')
+  const head=el('h2',card,null,'blockHead')
+  el('i',head,String(++step))
+  el('span',head,gate.labels[kind]||kind)
+  el('small',head,fmt(ids.length)+' 项')
+  const guide=KIND_GUIDE[kind]
+  if(guide){
+   el('p',card,guide[0])
+   el('p',card,'怎么办：'+guide[1],'blockFix')
+  }
+  const list=el('div',card)
+  pageList(list,ids,id=>{
+   const r=entries.find(row=>row.id===id)
+   const row=btn(list,null,()=>reportPage(sectionFor(kind),id),'blockLink')
+   const item=r?.item||id
+   el('b',row,kind==='quest_cycle'?questTitle(item):label(item))
+   const changes=changeFor(id)
+   if(changes.length){
+    const c=changes[0]
+    const removed=c.removedUnreachable?.length
+    el('span',row,`循环组 ${c.before} → ${c.after} 个节点`+(removed?`，移出的节点中 ${removed} 个仍不可达`:''))
+   }else if(r?.verification)el('span',row,r.verification)
+   el('small',row,'查看证据 →')
+  },3)
+ }
+}
 function reportOverview(box){
  const verdict=el('div',box,null,'reportVerdict '+(reportBlocked?'failed':gate?'passed':'inactive'))
  const verdictHead=el('div',verdict,null,'verdictHead')
@@ -242,21 +283,10 @@ function reportOverview(box){
  if(gate?.trend?.baseline)el('span',verdictHead,'基线 '+gate.trend.baseline)
  if(!gate)el('p',verdict,'当前导出包含分析结果。运行循环门禁后，此处会显示阻断原因和基线变化。')
  if(gate&&!reportBlocked)el('p',verdict,'本图没有触发当前门禁。待核对项和其他 CI 阶段请分别查看。')
- const entries=[...cycles,...(gate?.questCycles||[]),...(audit?.active||[])]
- pageList(verdict,[...blocking],([id,kind])=>{
-  const r=entries.find(row=>row.id===id)
-  const key=sectionFor(kind)
-  const row=btn(verdict,null,()=>reportPage(key,id),'blockLink')
-  const text=kind==='quest_cycle'?questTitle(r?.item||id):label(r?.item||id)
-  el('b',row,(gate.labels[kind]||kind)+' · '+text)
-  const changes=changeFor(id)
-  if(changes.length){
-   const c=changes[0]
-   const removed=c.removedUnreachable?.length
-   el('span',row,`循环组 ${c.before} → ${c.after} 个节点`+(removed?`，移出的节点中 ${removed} 个仍不可达`:''))
-  }else if(r?.verification)el('span',row,r.verification)
-  el('small',row,'查看证据 →')
- },4)
+ if(blocking.size){
+  el('p',verdict,`共有 ${fmt(blocking.size)} 项需要处理。按下面的编号从上往下看，点任意一项查看证据。`)
+  blockGroups(verdict)
+ }
  if(gate?.probeFailure)noteBox(verdict,gate.probeFailure,'warn')
  if(dropBlock)btn(verdict,'严格掉落检查未通过 · '+pendingDrops.length+' 种物品 →',()=>reportPage('world'),'blockLink')
  if(diff?.stale||diff?.probeWarning)noteBox(box,diff.probeWarning||'本地脚本比服务端快照新，需重新导出核对。','warn')
