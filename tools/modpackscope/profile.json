@@ -1,0 +1,23 @@
+{
+  "name": "UBNH",
+  "adapter": "ubnh",
+  "platform": "neoforge-1.21.1",
+  "projectRoot": "../..",
+  "snapshots": "inputs/tools/recipe-graph/profiles/ubnh/data",
+  "aliases": "aliases.json",
+  "display": "display.json",
+  "exportFile": "ubnh_recipes.json",
+  "machines": "machines.json",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.267",
+  "release": {
+    "url": "https://github.com/knifeHD/Unbound-New-Horizons/releases/download/TEST-0.2.3/Unbound_NewHorizons_TEST-0.2.3.zip",
+    "sha256": "96dd0cf29cbaf9341c71ac2eadc0d43887203731f02a17ec3d1c8cc8d7f94bd1"
+  },
+  "serverConfigs": [],
+  "graph": "config.json",
+  "scenario": "iron_scenario.json",
+  "questRules": "quest_rules.json",
+  "audit": "audit_config.json",
+  "whitelist": "whitelist.json"
+}

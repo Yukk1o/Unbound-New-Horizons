@@ -1,0 +1,30 @@
+{
+  "targets": [
+    "minecraft:iron_ingot",
+    "minecraft:raw_iron",
+    "mmcr:void_miner_controller"
+  ],
+  "disableDrops": [
+    {
+      "mob": "minecraft:iron_golem",
+      "item": "minecraft:iron_ingot"
+    }
+  ],
+  "earlySources": ["fluid:minecraft:water"],
+  "earlyMobs": [
+    "minecraft:iron_golem",
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager"
+  ],
+  "earlyTypes": [
+    "minecraft:crafting_shaped",
+    "minecraft:crafting_shapeless",
+    "minecraft:smelting",
+    "recipe_graph:surface",
+    "recipe_graph:water_wash",
+    "enderio:fire_crafting",
+    "recipe_graph:mine",
+    "recipe_graph:salvage"
+  ]
+}

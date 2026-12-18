@@ -1,0 +1,482 @@
+{
+  "firstMachineProbes": {
+    "new_horizoncore:basic_laser_cutter": ["unbound:advanced_assembling", "unbound:assembling"],
+    "new_horizoncore:advanced_laser_cutter": ["unbound:advanced_assembling", "unbound:assembling"],
+    "kubejs:advanced_sensor": ["unbound:assembling", "unbound:advanced_assembling"],
+    "kubejs:flawless_diamond": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:chip_die": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:etched_wafer": ["new_horizoncore:basic_laser_cutting", "new_horizoncore:advanced_laser_cutting"],
+    "kubejs:soc_die": ["new_horizoncore:advanced_laser_cutting"],
+    "kubejs:soc_chip": ["unbound:advanced_assembling"],
+    "kubejs:soc_substrate": ["unbound:advanced_assembling"],
+    "new_horizoncore:electrode_press": ["unbound:advanced_assembling"]
+  },
+  "probePorts": {
+    "new_horizoncore:chemical_reactor": [
+      "new_horizoncore:lv_energy_port_in",
+      "new_horizoncore:lv_fluid_port_in",
+      "new_horizoncore:lv_fluid_port_out"
+    ]
+  },
+  "craftingTypes": {
+    "shaped": [
+      "enderio:shaped_entity_storage",
+      "enderio_evolution:machine_upgrade",
+      "excessive_utilities:keep_paintbrush",
+      "excessive_utilities:shaped_unstable",
+      "hilt:crafting_shaped_retextured",
+      "immersiveengineering:shaped_fluid",
+      "immersiveengineering:turn_and_copy",
+      "mekanism:mek_data",
+      "minecraft:crafting_shaped",
+      "modernfoundry:crafting_shaped_materials"
+    ],
+    "shapeless": [
+      "immersiveengineering:shapeless_fluid",
+      "minecraft:crafting_shapeless",
+      "modernfoundry:crafting_shapeless_materials"
+    ]
+  },
+  "disabledPools": [
+    "unboundmm:arc_alloy_furnace",
+    "unboundmm:basic_laser_engraver",
+    "unboundmm:plate_roller"
+  ],
+  "machinesByType": {
+    "cyber_ware_port:engineering": ["cyber_ware_port:cyberware_workbench"],
+    "cyber_ware_port:assembly": ["cyber_ware_port:cyberware_workbench"],
+    "ae2:charger": [
+      "ae2:charger"
+    ],
+    "ae2:inscriber": [
+      "ae2:inscriber"
+    ],
+    "automobility:auto_mechanic_table": [
+      "automobility:auto_mechanic_table"
+    ],
+    "cookingforblockheads:toaster": [
+      "cookingforblockheads:toaster"
+    ],
+    "dungeonsdelight:monster_cooking": [
+      "dungeonsdelight:monster_pot"
+    ],
+    "enderio:alloy_smelting": [
+      "enderio:alloy_smelter"
+    ],
+    "enderio:painting": [
+      "enderio:painting_machine"
+    ],
+    "enderio:sag_milling": [
+      "enderio:sag_mill"
+    ],
+    "enderio:slicing": [
+      "enderio:slice_and_splice"
+    ],
+    "enderio:soul_binding": [
+      "enderio:soul_binder"
+    ],
+    "enderio:vat_fermenting": [
+      "enderio:vat"
+    ],
+    "excessive_utilities:enchanter": [
+      "excessive_utilities:enchanter"
+    ],
+    "excessive_utilities:qed": [
+      "excessive_utilities:qed"
+    ],
+    "excessive_utilities:resonator": [
+      "excessive_utilities:resonator"
+    ],
+    "farmersdelight:cooking": [
+      "farmersdelight:cooking_pot"
+    ],
+    "farmersdelight:cutting": [
+      "farmersdelight:cutting_board"
+    ],
+    "forestry:carpenter": [
+      "forestry:carpenter"
+    ],
+    "forestry:centrifuge": [
+      "forestry:centrifuge"
+    ],
+    "forestry:fabricator": [
+      "forestry:thermionic_fabricator"
+    ],
+    "forestry:fermenter": [
+      "forestry:fermenter"
+    ],
+    "forestry:squeezer": [
+      "forestry:squeezer"
+    ],
+    "forestry:still": [
+      "forestry:still"
+    ],
+    "immersiveengineering:blueprint": [
+      "immersiveengineering:workbench"
+    ],
+    "immersiveengineering:cloche": [
+      "immersiveengineering:cloche"
+    ],
+    "immersiveengineering:hammer_crushing": [
+      "immersiveengineering:hammer"
+    ],
+    "ltxi:assembling": [
+      "ltxi:assembler"
+    ],
+    "ltxi:chemical_reacting": [
+      "ltxi:chem_lab"
+    ],
+    "ltxi:electro_centrifuging": [
+      "ltxi:electrocentrifuge"
+    ],
+    "ltxi:fabricating": [
+      "ltxi:auto_fabricator"
+    ],
+    "ltxi:garden_simulating": [
+      "ltxi:digital_garden"
+    ],
+    "ltxi:geo_synthesis": [
+      "ltxi:geo_synthesizer"
+    ],
+    "ltxi:grinding": [
+      "ltxi:grinder"
+    ],
+    "ltxi:material_fusing": [
+      "ltxi:material_fusing_chamber"
+    ],
+    "ltxi:mixing": [
+      "ltxi:mixer"
+    ],
+    "mekanism:activating": [
+      "mekanism:solar_neutron_activator"
+    ],
+    "mekanism:centrifuging": [
+      "mekanism:isotopic_centrifuge"
+    ],
+    "mekanism:chemical_infusing": [
+      "mekanism:chemical_infuser"
+    ],
+    "mekanism:combining": [
+      [
+        "mekanism:basic_combining_factory",
+        "mekanism:advanced_combining_factory",
+        "mekanism:elite_combining_factory",
+        "mekanism:ultimate_combining_factory"
+      ]
+    ],
+    "mekanism:compressing": [
+      [
+        "mekanism:basic_compressing_factory",
+        "mekanism:advanced_compressing_factory",
+        "mekanism:elite_compressing_factory",
+        "mekanism:ultimate_compressing_factory"
+      ]
+    ],
+    "mekanism:crushing": [
+      [
+        "mekanism:basic_crushing_factory",
+        "mekanism:advanced_crushing_factory",
+        "mekanism:elite_crushing_factory",
+        "mekanism:ultimate_crushing_factory"
+      ]
+    ],
+    "mekanism:crystallizing": [
+      "mekanism:chemical_crystallizer"
+    ],
+    "mekanism:dissolution": [
+      "mekanism:chemical_dissolution_chamber"
+    ],
+    "mekanism:enriching": [
+      [
+        "mekanism:basic_enriching_factory",
+        "mekanism:advanced_enriching_factory",
+        "mekanism:elite_enriching_factory",
+        "mekanism:ultimate_enriching_factory"
+      ]
+    ],
+    "mekanism:evaporating": [
+      "mekanism:thermal_evaporation_controller"
+    ],
+    "mekanism:injecting": [
+      [
+        "mekanism:basic_injecting_factory",
+        "mekanism:advanced_injecting_factory",
+        "mekanism:elite_injecting_factory",
+        "mekanism:ultimate_injecting_factory"
+      ]
+    ],
+    "mekanism:metallurgic_infusing": [
+      [
+        "mekanism:basic_infusing_factory",
+        "mekanism:advanced_infusing_factory",
+        "mekanism:elite_infusing_factory",
+        "mekanism:ultimate_infusing_factory"
+      ]
+    ],
+    "mekanism:nucleosynthesizing": [
+      "mekanism:antiprotonic_nucleosynthesizer"
+    ],
+    "mekanism:oxidizing": [
+      "mekanism:chemical_oxidizer"
+    ],
+    "mekanism:painting": [
+      "mekanism:painting_machine"
+    ],
+    "mekanism:pigment_extracting": [
+      "mekanism:pigment_extractor"
+    ],
+    "mekanism:pigment_mixing": [
+      "mekanism:pigment_mixer"
+    ],
+    "mekanism:purifying": [
+      [
+        "mekanism:basic_purifying_factory",
+        "mekanism:advanced_purifying_factory",
+        "mekanism:elite_purifying_factory",
+        "mekanism:ultimate_purifying_factory"
+      ]
+    ],
+    "mekanism:reaction": [
+      "mekanism:pressurized_reaction_chamber"
+    ],
+    "mekanism:rotary": [
+      "mekanism:rotary_condensentrator"
+    ],
+    "mekanism:sawing": [
+      [
+        "mekanism:basic_sawing_factory",
+        "mekanism:advanced_sawing_factory",
+        "mekanism:elite_sawing_factory",
+        "mekanism:ultimate_sawing_factory"
+      ]
+    ],
+    "mekanism:separating": [
+      "mekanism:electrolytic_separator"
+    ],
+    "mekanism:washing": [
+      "mekanism:chemical_washer"
+    ],
+    "mekanismelements:infinity_ore_reprocessing": [
+      "mekanismelements:infinity_ore_reprocessing"
+    ],
+    "minecraft:blasting": [
+      "minecraft:blast_furnace"
+    ],
+    "minecraft:campfire_cooking": [
+      [
+        "minecraft:campfire",
+        "minecraft:soul_campfire"
+      ]
+    ],
+    "minecraft:smelting": [
+      "minecraft:furnace"
+    ],
+    "minecraft:smithing_transform": [
+      "minecraft:smithing_table"
+    ],
+    "minecraft:smoking": [
+      "minecraft:smoker"
+    ],
+    "minecraft:stonecutting": [
+      "minecraft:stonecutter"
+    ],
+    "unbound:electrolysis": [
+      ["unbound:electrolyzer_mk1", "unbound:electrolyzer_mk2", "unbound:electrolyzer_mk3", "unbound:electrolyzer_mk4"]
+    ],
+    "modernfoundry:alloy": [
+      "modernfoundry:smeltery_controller"
+    ],
+    "modernfoundry:basin_casting_composite": [
+      "modernfoundry:scorched_basin"
+    ],
+    "modernfoundry:basin_casting_material": [
+      "modernfoundry:scorched_basin"
+    ],
+    "modernfoundry:basin_tool_casting": [
+      "modernfoundry:scorched_basin"
+    ],
+    "modernfoundry:casting_basin": [
+      "modernfoundry:scorched_basin"
+    ],
+    "modernfoundry:casting_table": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:casting_table_potion": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:damagable_melting": [
+      [
+        "modernfoundry:seared_melter",
+        "modernfoundry:smeltery_controller",
+        "modernfoundry:foundry_controller"
+      ]
+    ],
+    "modernfoundry:item_part_builder": [
+      "modernfoundry:part_builder"
+    ],
+    "modernfoundry:material_melting": [
+      [
+        "modernfoundry:seared_melter",
+        "modernfoundry:smeltery_controller",
+        "modernfoundry:foundry_controller"
+      ]
+    ],
+    "modernfoundry:melting": [
+      [
+        "modernfoundry:seared_melter",
+        "modernfoundry:smeltery_controller",
+        "modernfoundry:foundry_controller"
+      ]
+    ],
+    "modernfoundry:molding_table": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:ore_melting": [
+      [
+        "modernfoundry:seared_melter",
+        "modernfoundry:smeltery_controller",
+        "modernfoundry:foundry_controller"
+      ]
+    ],
+    "modernfoundry:part_builder": [
+      "modernfoundry:part_builder"
+    ],
+    "modernfoundry:part_builder_recycling": [
+      "modernfoundry:part_builder"
+    ],
+    "modernfoundry:retextured_casting_basin": [
+      "modernfoundry:scorched_basin"
+    ],
+    "modernfoundry:retextured_casting_table": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:table_casting_composite": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:table_casting_material": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "modernfoundry:table_tool_casting": [
+      [
+        "modernfoundry:seared_table",
+        "modernfoundry:scorched_table"
+      ]
+    ],
+    "new_horizoncore:advanced_arc_furnacing": [
+      "new_horizoncore:advanced_arc_furnace"
+    ],
+    "new_horizoncore:advanced_chemical_oxidizer": [
+      "new_horizoncore:advanced_chemical_oxidizer"
+    ],
+    "new_horizoncore:advanced_electrolyzer": [
+      "new_horizoncore:advanced_electrolyzer"
+    ],
+    "new_horizoncore:advanced_filling": [
+      "new_horizoncore:advanced_filling_machine"
+    ],
+    "new_horizoncore:advanced_fluid_solidifying": [
+      "new_horizoncore:advanced_fluid_solidifier"
+    ],
+    "new_horizoncore:advanced_laser_cutting": [
+      "new_horizoncore:advanced_laser_cutter"
+    ],
+    "new_horizoncore:advanced_lathe": [
+      "new_horizoncore:advanced_lathe"
+    ],
+    "new_horizoncore:advanced_pressing": [
+      "new_horizoncore:advanced_press"
+    ],
+    "new_horizoncore:advanced_pressurized_chamber": [
+      "new_horizoncore:advanced_pressurized_chamber"
+    ],
+    "new_horizoncore:aluminothermic": [
+      "new_horizoncore:aluminothermic_reactor"
+    ],
+    "new_horizoncore:basic_arc_furnacing": [
+      "new_horizoncore:basic_arc_furnace"
+    ],
+    "new_horizoncore:basic_filling": [
+      "new_horizoncore:basic_filling_machine"
+    ],
+    "new_horizoncore:basic_laser_cutting": [
+      "new_horizoncore:basic_laser_cutter"
+    ],
+    "new_horizoncore:basic_lathe": [
+      "new_horizoncore:basic_lathe"
+    ],
+    "new_horizoncore:basic_pressing": [
+      "new_horizoncore:basic_press"
+    ],
+    "new_horizoncore:chemical_reactor": [
+      "new_horizoncore:chemical_reactor"
+    ],
+    "new_horizoncore:coking": [
+      "new_horizoncore:coking_unit"
+    ],
+    "new_horizoncore:combustion": [
+      "new_horizoncore:vacuum_combustor"
+    ],
+    "new_horizoncore:electron_beam": [
+      "new_horizoncore:electron_beam_melter"
+    ],
+    "new_horizoncore:htr": [
+      "new_horizoncore:htr"
+    ],
+    "new_horizoncore:implosion_compressor": [
+      "new_horizoncore:implosion_compressor"
+    ],
+    "new_horizoncore:tree_yard": [
+      "new_horizoncore:tree_cultivation_yard"
+    ],
+    "new_horizoncore:vacuum_gas_turbine": [
+      "new_horizoncore:vacuum_gas_turbine"
+    ],
+    "sophisticatedbackpacks:smithing_backpack_upgrade": [
+      "minecraft:smithing_table"
+    ],
+    "spaceploitation:compressing": [
+      "spaceploitation:compressor"
+    ],
+    "spaceploitation:planet_simulator": [
+      "spaceploitation:planet_simulator_controller",
+      "spaceploitation:planet_simulator_casing",
+      "spaceploitation:planet_simulator_frame"
+    ],
+    "unbound:advanced_assembling": [
+      "unbound:advanced_assembler"
+    ],
+    "unbound:advanced_rotary": [
+      "unbound:advanced_rotary_condenser"
+    ],
+    "unbound:assembling": [
+      "unbound:basic_assembler"
+    ],
+    "unbound:crushing": [
+      [
+        "unbound:crusher_mk1",
+        "unbound:crusher_mk2",
+        "unbound:crusher_mk3",
+        "unbound:crusher_mk4"
+      ]
+    ]
+  },
+  "machinesByRecipe": {}
+}

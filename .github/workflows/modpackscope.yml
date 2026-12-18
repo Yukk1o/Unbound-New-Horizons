@@ -1,0 +1,86 @@
+name: ModpackScope
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'kubejs/**'
+      - 'config/ftbquests/**'
+      - 'tools/modpackscope/**'
+      - '.github/workflows/modpackscope.yml'
+  push:
+    paths:
+      - 'kubejs/**'
+      - 'config/ftbquests/**'
+      - 'tools/modpackscope/**'
+      - '.github/workflows/modpackscope.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modpackscope-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: 配方与任务静态检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: 获取 TEST-0.2.3 静态输入快照
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Yukk1o/Unbound-New-Horizons
+          ref: fdd13fc837b7dd8630adb00e701c244b50590cc8
+          path: tools/modpackscope/inputs
+          sparse-checkout: /tools/recipe-graph/profiles/ubnh/data/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: 对 PR 优先使用目标分支的基线
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          file=tools/modpackscope/baseline/ci_baseline.json
+          git cat-file -e "$BASE_SHA^{commit}"
+          if git cat-file -e "$BASE_SHA:$file" 2>/dev/null; then
+            git restore --source="$BASE_SHA" --worktree -- "$file"
+          fi
+
+      - name: 检查新增循环与主线可达性
+        uses: Yukk1o/ModpackScope@9f63628db13560036abd0d70407dd525f5114fb7 # v0.1.0-alpha.1
+        with:
+          stage: static
+          profile: tools/modpackscope/profile.json
+          adapter: tools/modpackscope/adapter
+          gate-mode: incremental
+          baseline: tools/modpackscope/baseline
+          out: tools/modpackscope/out
+          artifact-name: ''
+
+      - name: 保留离线报告与检查依据
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: modpackscope-static
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            tools/modpackscope/out/index.html
+            tools/modpackscope/out/gate.json
+            tools/modpackscope/out/ci_baseline.json
+            tools/modpackscope/out/ci_trend.*
+            tools/modpackscope/out/*_report.*
+            tools/modpackscope/out/normalization_coverage.json
+            tools/modpackscope/out/pending_roots.json
+            tools/modpackscope/out/unreachable.json
+            tools/modpackscope/out/harness_result.json
+            tools/modpackscope/out/simulation.*

@@ -1,0 +1,44 @@
+{
+  "checks": [
+    {
+      "name": "钢碎片直接烧炼",
+      "quest": "30044D893C36D0F2",
+      "before": [
+        "5A8B187CE72D37B8"
+      ],
+      "alsoCheck": [
+        "#c:ingots/steel"
+      ],
+      "sources": [
+        "minecraft:oak_log",
+        "minecraft:furnace",
+        "modernfoundry:steel_shard"
+      ],
+      "types": [
+        "minecraft:smelting",
+        "minecraft:crafting_shaped",
+        "minecraft:crafting_shapeless"
+      ]
+    },
+    {
+      "name": "匠魂熔化与浇铸",
+      "quest": "30044D893C36D0F2",
+      "before": [
+        "5A8B187CE72D37B8"
+      ],
+      "alsoCheck": [
+        "#c:ingots/steel"
+      ],
+      "sources": [
+        "modernfoundry:steel_shard",
+        "modernfoundry:smeltery_controller",
+        "modernfoundry:ingot_sand_cast",
+        "modernfoundry:seared_table"
+      ],
+      "types": [
+        "modernfoundry:melting",
+        "modernfoundry:casting_table"
+      ]
+    }
+  ]
+}

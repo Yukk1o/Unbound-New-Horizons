@@ -1,0 +1,70 @@
+{
+  "conflicts": {"failOn": "none"},
+  "progression": {
+    "includeOtherTypes": true,
+    "sources": [
+      "fluid:minecraft:water"
+    ],
+    "types": [
+      "minecraft:*",
+      "immersiveengineering:shaped_fluid",
+      "immersiveengineering:shapeless_fluid",
+      "immersiveengineering:coke_oven",
+      "mekanism:mek_data",
+      "immersiveengineering:blast_furnace",
+      "enderio:sag_milling",
+      "modernfoundry:melting",
+      "modernfoundry:casting_table",
+      "modernfoundry:casting_basin",
+      "mekanism:crushing",
+      "mekanism:enriching",
+      "unbound:assembling",
+      "unbound:advanced_assembling"
+    ],
+    "dimensions": {
+      "minecraft:overworld": {
+        "start": true,
+        "name": "主世界",
+        "mobs": []
+      },
+      "minecraft:the_nether": {
+        "name": "下界",
+        "requires": [
+          "minecraft:obsidian",
+          "minecraft:flint_and_steel"
+        ],
+        "mobs": [
+          "minecraft:blaze",
+          "minecraft:piglin_brute"
+        ]
+      },
+      "minecraft:the_end": {
+        "name": "末地",
+        "requires": [
+          "minecraft:ender_eye"
+        ],
+        "mobs": [
+          "minecraft:shulker",
+          "minecraft:ender_dragon"
+        ]
+      },
+      "unbound:mercury": {"name": "水星", "requires": ["unbound:heavy_rocket"]},
+      "unbound:jupiter": {"name": "木星", "requires": ["unbound:heavy_rocket"]},
+      "unbound:venus": {"name": "金星", "requires": ["unbound:interplanetary_rocket"]},
+      "unbound:mars": {"name": "火星", "requires": ["unbound:interplanetary_rocket"]},
+      "unbound:saturn": {"name": "土星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:uranus": {"name": "天王星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:neptune": {"name": "海王星", "requires": ["unbound:deep_space_rocket"]},
+      "unbound:moon": {
+        "name": "月球",
+        "requires": [
+          "unbound:lunar_rocket"
+        ],
+        "mobs": []
+      }
+    }
+  },
+  "yield": {
+    "minMultiplier": 2
+  }
+}
